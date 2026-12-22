@@ -1,0 +1,272 @@
+"""Sample-level expression contrasts and comparisons of ranked gene lists."""
+
+from __future__ import annotations
+
+import itertools
+import logging
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, cast
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+from scipy import sparse, stats
+
+from .data.prepare import target_values
+from .data.quality import require_ids
+from .errors import DataError
+from .files import IMPORTANCE_FILE
+
+logger = logging.getLogger(__name__)
+
+
+def _pseudobulk(cells: ad.AnnData, by: str, sample: str) -> tuple[np.ndarray, np.ndarray]:
+    """Sum counts per sample, then compute log2(CPM + 1)."""
+    ids = target_values(cells, sample)
+    labels = target_values(cells, by).groupby(ids, sort=False)
+    if (labels.min() != labels.max()).any():
+        raise DataError(f"Each '{sample}' must belong to one '{by}' group. Check sample IDs.")
+    codes, names = pd.factorize(ids, sort=False)
+    n = cells.n_obs
+    design = sparse.csr_matrix((np.ones(n), (codes, np.arange(n))), shape=(len(names), n))
+    counts = cells.X
+    values = (
+        sparse.csr_matrix(cast(Any, counts)).data if sparse.issparse(counts) else np.asarray(counts)
+    )
+    if not np.isfinite(values).all() or (values < 0).any():
+        raise DataError("Use finite nonnegative raw counts for differential expression")
+    if np.issubdtype(values.dtype, np.floating) and (values != np.floor(values)).any():
+        raise DataError("Pseudobulk requires raw integer counts. Check the selected layer.")
+    sums = design @ counts
+    matrix = (
+        sparse.csr_matrix(cast(Any, sums)).toarray() if sparse.issparse(sums) else np.asarray(sums)
+    )
+    size = matrix.sum(axis=1, keepdims=True)
+    if (size <= 0).any():
+        raise DataError("At least one sample has no counts")
+    return np.log2(1 + matrix * (1e6 / size)), labels.first().reindex(names).to_numpy()
+
+
+def _welch(case: np.ndarray, control: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    p = np.full(case.shape[1], np.nan)
+    q = p.copy()
+    if min(len(case), len(control)) < 2:
+        logger.warning("Only one sample in a group. Showing effects without p-values.")
+        return p, q
+    variable = (np.ptp(case, axis=0) > 0) | (np.ptp(control, axis=0) > 0)
+    if variable.any():
+        p[variable] = stats.ttest_ind(
+            case[:, variable], control[:, variable], equal_var=False
+        ).pvalue
+        valid = np.isfinite(p)
+        if valid.any():
+            q[valid] = stats.false_discovery_control(p[valid], method="bh")
+    return p, q
+
+
+def differential_expression(
+    data: ad.AnnData | str | Path,
+    *,
+    by: str,
+    reference: str,
+    sample: str | None = None,
+    layer: str | None = None,
+    cell_level: bool = False,
+) -> pd.DataFrame:
+    """Compare each group with a reference in a single matched stratum.
+
+    Use independent animals or libraries for sample. Mean log2(CPM + 1)
+    differences and two-sided Welch tests give each sample equal weight.
+    BH adjustment is per contrast. This exploratory unpaired screen cannot
+    adjust for covariates, repeated measures or confounding. With one library
+    in a group only the effect is returned and the p and q columns are NaN.
+
+    Explicit cell_level=True reproduces a historical Scanpy Wilcoxon screen.
+    Cells from one animal are correlated. Its p-values are descriptive only.
+    """
+    cells = ad.read_h5ad(data) if isinstance(data, str | Path) else data
+    require_ids(cells)
+    if layer is not None:
+        if layer not in cells.layers:
+            raise DataError(f"No expression layer {layer!r}")
+        cells = ad.AnnData(cells.layers[layer], obs=cells.obs, var=cells.var)
+    groups = target_values(cells, by)
+    if reference not in set(groups) or groups.nunique() < 2:
+        raise DataError("Need a reference and at least one comparison group")
+    if cell_level:
+        if sample:
+            raise DataError("Choose a sample-level analysis or explicit cell_level=True")
+        return _cell_screen(cells, by, reference)
+    if not sample:
+        raise DataError(
+            "Give sample= for independent replicates. Cell counts are not sample sizes."
+        )
+    matrix, labels = _pseudobulk(cells, by, sample)
+    control = matrix[labels == reference]
+    tables = []
+    for group in sorted(set(labels) - {reference}):
+        treated = matrix[labels == group]
+        p, q = _welch(treated, control)
+        tables.append(
+            pd.DataFrame(
+                {
+                    "gene": cells.var_names,
+                    "group": group,
+                    "reference": reference,
+                    "samples": len(treated),
+                    "reference_samples": len(control),
+                    "delta_log2_cpm": treated.mean(axis=0) - control.mean(axis=0),
+                    "p": p,
+                    "q": q,
+                    "method": "sample_welch",
+                }
+            )
+        )
+    return pd.concat(tables, ignore_index=True)
+
+
+def _cell_screen(cells: ad.AnnData, by: str, reference: str) -> pd.DataFrame:
+    import scanpy as sc
+
+    logger.warning("Cell-level Wilcoxon treats cells as independent. No sample-level inference.")
+    scratch = ad.AnnData(cells.X.copy(), obs=cells.obs[[by]].copy(), var=cells.var.copy())
+    scratch.obs[by] = scratch.obs[by].astype(str).astype("category").cat.remove_unused_categories()
+    sc.pp.normalize_total(scratch, target_sum=1e4)
+    sc.pp.log1p(scratch)
+    sc.tl.rank_genes_groups(scratch, by, reference=reference, method="wilcoxon", use_raw=False)
+    frame: pd.DataFrame = sc.get.rank_genes_groups_df(scratch, group=None)
+    if "group" not in frame:
+        frame["group"] = next(iter(set(scratch.obs[by]) - {reference}))
+    return frame.rename(columns={"names": "gene", "pvals": "p", "pvals_adj": "q"}).assign(
+        reference=reference, method="cell_wilcoxon_descriptive"
+    )
+
+
+def gene_overlap(left: set[str], right: set[str], *, universe: set[str]) -> dict[str, Any]:
+    """One-sided Fisher enrichment with an explicit tested gene universe."""
+    if not universe or not (left | right) <= universe:
+        raise DataError("The gene universe must include all genes in both sets")
+    shared = left & right
+    table = [[len(shared), len(left - right)], [len(right - left), len(universe - (left | right))]]
+    return {
+        "universe": len(universe),
+        "left_size": len(left),
+        "right_size": len(right),
+        "overlap": len(shared),
+        "expected": len(left) * len(right) / len(universe),
+        "fisher_p": float(stats.fisher_exact(table, alternative="greater").pvalue),
+        "shared": sorted(shared),
+    }
+
+
+def gene_importance(value: str | Path | pd.Series | pd.DataFrame) -> pd.Series:
+    """Return mean importance per gene, ranked by decreasing score then gene ID.
+
+    Accept a run directory, a CSV file with the gene ID first, or a
+    gene-indexed table or Series. Numeric columns represent model outputs.
+    """
+    if isinstance(value, str | Path):
+        path = Path(value)
+        # 'nan' is the FlyBase symbol for nanchung. Parse missing values only in scores.
+        table = pd.read_csv(
+            path / IMPORTANCE_FILE if path.is_dir() else path, keep_default_na=False, dtype=str
+        )
+        value = table.set_index(table.columns[0])
+    try:
+        value = value.astype(float)
+    except (TypeError, ValueError) as exc:
+        raise DataError("Importance values must be numeric and finite") from exc
+    if not np.isfinite(value.to_numpy()).all():
+        raise DataError("Importance values must be finite")
+    scores = value.mean(axis=1) if isinstance(value, pd.DataFrame) else value
+    if (
+        scores.index.has_duplicates
+        or scores.index.isna().any()
+        or scores.index.astype(str).str.strip().isin([""]).any()
+        or not np.isfinite(scores).all()
+    ):
+        raise DataError("Gene IDs must be unique and nonempty and importance values finite")
+    scores = scores.rename(index=str)
+    if scores.index.has_duplicates:
+        raise DataError("Gene IDs must be unique when read as text")
+    return scores.sort_index().sort_values(ascending=False, kind="stable")
+
+
+def compare_rankings(
+    rankings: Mapping[str, str | Path | pd.Series | pd.DataFrame], *, top: int = 100
+) -> pd.DataFrame:
+    """Compare each pair of runs, gene-indexed importance tables or score Series.
+
+    Restrict to genes measured by both models before selecting the top N.
+    Break ties by gene ID for membership. Spearman uses average ranks over all
+    shared genes. Fisher p-values are unadjusted and assume exchangeable genes.
+    """
+    if len(rankings) < 2 or top < 1:
+        raise DataError("Provide at least two rankings and a positive top size")
+    scores = {name: gene_importance(value) for name, value in rankings.items()}
+    rows = []
+    for left, right in itertools.combinations(scores, 2):
+        a, b = scores[left].sort_index().align(scores[right], join="inner")
+        if len(a) < top:
+            raise DataError(f"Only {len(a)} common genes, fewer than top={top}")
+        overlap = gene_overlap(
+            set(a.nlargest(top).index), set(b.nlargest(top).index), universe=set(a.index)
+        )
+        rho = a.corr(b, method="spearman") if min(a.nunique(), b.nunique()) > 1 else np.nan
+        rows.append({"left": left, "right": right, "spearman": rho, **overlap})
+    return pd.DataFrame(rows)
+
+
+def ranking_stability(
+    rankings: Mapping[str, str | Path | pd.Series | pd.DataFrame],
+    *,
+    top: int = 100,
+    reference: Sequence[str] | None = None,
+) -> pd.DataFrame:
+    """Count top-N appearances across fits, optionally flagging a reference gene list.
+
+    Rank only genes present in every input, with gene ID breaking ties. Use
+    the same probe and background across seeds to isolate training variability.
+    Rows cover the common universe, including genes with zero appearances.
+    A reference list only annotates the result and cannot restrict the rankings.
+    """
+    if len(rankings) < 2 or not isinstance(top, int) or top < 1:
+        raise DataError("Provide at least two rankings and a positive integer top size")
+    scores = {name: gene_importance(value) for name, value in rankings.items()}
+    common = set.intersection(*(set(s.index) for s in scores.values()))
+    if len(common) < top:
+        raise DataError(f"Only {len(common)} common genes, fewer than top={top}")
+    ranks = {}
+    for name, series in scores.items():
+        shared = series[series.index.isin(common)]
+        if shared.iloc[0] == shared.iloc[-1] and len(shared) > 1:
+            raise DataError(f"No variation in importance for {name} on the common genes")
+        if top < len(shared) and shared.iloc[top - 1] == shared.iloc[top]:
+            logger.warning("Tie at the top-%d boundary in %s. Using gene ID order.", top, name)
+        ranks[f"rank_{name}"] = pd.Series(np.arange(1, len(shared) + 1), index=shared.index)
+    table = pd.DataFrame(ranks).sort_index().rename_axis("gene")
+    appearances = table.le(top).sum(axis=1)
+    result = table.assign(
+        top_count=appearances,
+        top_fraction=appearances / len(scores),
+        mean_rank=table.mean(axis=1),
+        best_rank=table.min(axis=1),
+        worst_rank=table.max(axis=1),
+    )
+    if reference is not None:
+        if isinstance(reference, str):
+            raise DataError("Supply a list of reference gene IDs")
+        ids = pd.Index(reference)
+        if ids.hasnans or not len(ids) or ids.astype(str).str.strip().isin([""]).any():
+            raise DataError("Reference gene IDs must be nonempty")
+        ids = ids.astype(str)
+        if not ids.is_unique:
+            raise DataError("Reference gene IDs must be unique")
+        missing = ids.difference(result.index)
+        if len(missing):
+            raise DataError(
+                f"{len(missing)} reference genes outside the common set, including {missing[0]!r}"
+            )
+        result["in_reference"] = result.index.isin(ids)
+    return result.sort_values("mean_rank", kind="stable")

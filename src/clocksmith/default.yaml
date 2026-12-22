@@ -1,0 +1,151 @@
+# clocksmith configuration.
+#
+# Every key is optional: anything left out takes the value shown here.
+# Commands read ./clocksmith.yaml when it exists, or the file given with
+# `clocksmith <command> -c my.yaml`.
+#
+# Results go to <output.root>/<data.name>/: one folder per run, a table of
+# every run (summary.csv) and the list of held-out cells (split.json).
+
+seed: 42
+device: auto              # auto | cpu | cuda | xpu | mps
+
+data:
+  file: null              # your .h5ad file; or give it on the command line:
+                          #   clocksmith train cells.h5ad
+  name: null              # names the results folder; defaults to the file's name
+  layer: null             # the layer holding raw counts, e.g. counts; null uses .X
+  target: age             # column in .obs to predict
+  sex: all                # all | male | female
+  include_mixed_sex: true # false excludes cells labelled "mix" in .obs["sex"]
+  cell_type: all          # "all", or one value of cell_type_column
+  cell_type_column: afca_annotation_broad
+  batch_corrected: false  # train on the scVI output of `clocksmith batch-correct`
+  where: {}               # keep only matching cells, e.g. {dataset: [AFCA]}
+  max_cells: null         # subsample training cells; null keeps all
+  max_genes: null         # keep only the first N genes; null keeps all
+
+  # How cells are assigned to training and evaluation.
+  #   holdout: train on every cell outside the held-out set, evaluate on it.
+  #   column:  train on cells whose <column> is in <train>, and evaluate on
+  #            held-out cells whose <column> is in <test>.
+  split:
+    method: holdout
+    column: null
+    train: []
+    test: []
+
+# Which cells are held out for evaluation. They are chosen the first time a
+# model is trained on a dataset (or by `clocksmith setup`), recorded in
+# split.json and kept from then on, so every model is scored on the same cells.
+holdout:
+  n_cells: 5000            # integer count or fraction of all cells, e.g. 0.1
+  stratify_by: null        # columns to balance the held-out cells on; null: the target
+
+  # Set group_by to keep every cell of a library (or animal, or donor) on one
+  # side of the split, so the evaluation set holds only groups the model never
+  # saw. Whole groups are held out, so n_cells becomes a target.
+  group_by: null          # .obs column naming each cell's group
+  group_pattern: null     # if .obs has no such column: a regular expression
+                          # whose first (...) picks the group out of the cell
+                          # name, e.g. '^[ACGTN]+-[0-9a-f]+_+(.+)$'
+
+  # Optional fixed groups for completely independent validation and testing.
+  # Set both lists with group_by. These override the two fractional sizes.
+  test_groups: []
+  validation_groups: []
+
+# Settings for `clocksmith batch-correct`, which trains an scVI model on the
+# training partition only and writes a corrected copy of the dataset.
+batch_correction:
+  portable: true          # deterministic frozen decoder for new raw samples
+  batch_column: dataset   # .obs column naming each cell's batch
+  n_latent: 25
+  n_hidden: 256
+  n_layers: 2
+  dropout: 0.15
+  max_epochs: null        # null lets scVI choose and stop early
+  library_size: 10000     # counts per cell that corrected expression is scaled to
+
+genes:
+  remove_sex: false               # drop the genes listed in sex_genes
+  remove_autosomal: false         # drop the genes listed in autosomal_genes
+  remove_unaccounted: false       # drop genes in neither list
+  only_lnc: false                 # keep only genes whose name starts with "lnc"
+  remove_lnc: false
+  balance_autosomal_to_sex: false # sample as many autosomal genes as sex genes
+  balance_non_lnc_to_lnc: false   # sample as many coding genes as lncRNA genes
+  shuffle: false                  # permute gene order (control experiment)
+  highly_variable: null           # keep the N most variable genes; null keeps all
+  sex_genes: null                 # file listing sex-chromosome genes, one per line
+  autosomal_genes: null           # file listing autosomal genes, one per line
+
+target_sum: null          # scale selected counts per cell to this total and log1p
+normalize: false          # log1p, then standardise each gene
+
+model:
+  name: cnn               # see clocksmith catalog for the supported models
+  adapter: null           # name of a registered custom or custom_torch factory
+  options: {}             # regularization, ordinal or custom estimator parameters
+  task: classification    # classification | regression
+
+training:
+  epochs: 100
+  batch_size: 32
+  learning_rate: 0.001
+  patience: 8             # epochs without a better validation loss before stopping
+  validation_fraction: 0.2
+
+cnn:
+  filters: [32]
+  kernel_sizes: [3]
+  strides: [1]
+  paddings: [same]
+  pool_sizes: [2]
+  pool_strides: [2]
+  dense_units: [128]
+  dropout: 0.5
+  activation: relu
+
+# A CNN that slides along the gene axis; see the models guide before using it.
+gene_cnn:
+  filters: [16, 32, 64]
+  kernel_sizes: [9, 9, 9]
+  pool_sizes: [4, 4, 4]
+  dense_units: [128]
+  dropout: 0.5
+  activation: relu
+
+# Shared by mlp and gated_mlp. For gated_mlp the first width must be even.
+mlp:
+  hidden_layers: [512, 256, 128]
+  dropout: 0.2
+  activation: relu
+
+# The sections below are passed straight to the estimator's constructor, so
+# any argument the library accepts can be set here.
+logistic:
+  max_iter: 1000
+  C: 1.0
+
+random_forest:
+  n_estimators: 100
+  n_jobs: -1
+
+xgboost:
+  n_estimators: 100
+  max_depth: 6
+  learning_rate: 0.1
+  subsample: 0.8
+  colsample_bytree: 0.8
+
+evaluation:
+  baselines: true         # compare against trivial predictors
+  plots: true
+  shap: false             # per-gene attributions (slow)
+  shap_background: 100    # training cells used as the SHAP background
+  shap_cells: 500         # evaluation cells to explain
+  group_by: []            # also score each value of these columns, e.g. [sex]
+
+output:
+  root: results

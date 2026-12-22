@@ -1,0 +1,535 @@
+"""Apply trusted local runs and study ensembles to independent cohorts."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+
+from ..clocks import fetch_clock
+from ..data.prepare import MissingGenes, Preprocessor
+from ..data.quality import require_ids
+from ..errors import DataError
+from ..files import PREPROCESSOR_FILE
+from ..frozen import TRANSFORM, required_genes
+from ..pipeline import load_run_config, predict
+from .combine import bootstrap_deltas, combine, probability_columns, sample_scores, score
+from .inputs import Source, cell_quality, pseudobulk, read_data
+from .study import reject_predictions
+
+
+@dataclass
+class TransferResult:
+    """A scored cohort with identity, provenance and comparison tables."""
+
+    predictions: pd.DataFrame
+    target: str
+    units: str
+    sample: str | None
+    provenance: str
+    compatibility: dict[str, Any] = field(default_factory=dict)
+    tables: dict[str, pd.DataFrame] = field(default_factory=dict)
+
+    @property
+    def value(self) -> str:
+        """Name of the native numeric reading, when one exists."""
+        expected = f"expected_{self.target}"
+        if probability_columns(self.predictions) and expected not in self.predictions:
+            raise DataError("Age contrasts require regression or numeric ordered ages")
+        return expected if expected in self.predictions else "predicted"
+
+    def _sample(self, sample: str | None) -> str:
+        key = sample or self.sample
+        if key is None or key not in self.predictions or self.predictions[key].isna().any():
+            raise DataError("Choose a complete sample column")
+        return key
+
+    def scores(self, *, sample: str | None = None) -> dict[str, float]:
+        """Measure descriptive performance against observed ages."""
+        return score(self.predictions, self.target, self._sample(sample))
+
+    def compare(
+        self,
+        treatment: str,
+        reference: str,
+        *,
+        within: Sequence[str] = (),
+        sample: str | None = None,
+    ) -> pd.DataFrame:
+        """Compare independent sample means in matched strata."""
+        from .analysis import matched
+
+        result = matched(
+            self.predictions, treatment, reference, self._sample(sample), self.value, within
+        )
+        self.tables["matched"] = result
+        return result
+
+    def composition(
+        self,
+        treatment: str,
+        reference: str,
+        *,
+        cell_type: str,
+        within: Sequence[str] = (),
+        sample: str | None = None,
+    ) -> pd.DataFrame:
+        """Report whole tissue, within-type and fixed-composition contrasts."""
+        from .analysis import composition
+
+        result = composition(
+            self.predictions,
+            treatment,
+            reference,
+            self._sample(sample),
+            self.value,
+            within,
+            cell_type,
+        )
+        self.tables["composition"] = result
+        return result
+
+    def calibration(
+        self,
+        reference: pd.Series | np.ndarray,
+        *,
+        sample: str | None = None,
+        group: str | None = None,
+    ) -> pd.DataFrame:
+        """Evaluate a new reference curve for each held-out control animal or date."""
+        from .analysis import calibration_review
+
+        result = calibration_review(
+            self.predictions, self.target, self._sample(sample), self.value, reference, group
+        )
+        self.tables["calibration"] = result
+        return result
+
+    def publication_report(self, output: str | Path = "results/transfer") -> Path:
+        """Export a self-contained transfer report including any analyses just run."""
+        from .report import write_transfer
+
+        return write_transfer(self, Path(output))
+
+
+def import_predictions(
+    table: pd.DataFrame,
+    *,
+    target: str,
+    sample: str,
+    units: str,
+    provenance: str,
+    classes: Sequence[str] | None = None,
+    expected_ids: Sequence[str] | None = None,
+    training_samples: Sequence[str] = (),
+) -> TransferResult:
+    """Read external estimates or probabilities as explicitly labelled descriptive results."""
+    if (
+        not table.columns.is_unique
+        or not units.strip()
+        or not provenance.strip()
+        or not target.strip()
+        or sample not in table
+        or table[sample].isna().any()
+        or table[sample].astype(str).str.strip().eq("").any()
+    ):
+        raise DataError(
+            "Supply unique columns, units, target, sample IDs and source or fold provenance"
+        )
+    if expected_ids is not None and (
+        len(expected_ids) != len(table) or set(expected_ids) != set(table.index)
+    ):
+        raise DataError("Prediction IDs differ from the requested observations")
+    if set(map(str, training_samples)) & set(table[sample].astype(str)):
+        raise DataError("Training samples overlap the external cohort")
+    cols = probability_columns(table)
+    requested = ["probability_" + str(c) for c in classes] if classes is not None else []
+    if set(cols) != set(requested) or len(requested) != len(cols):
+        raise DataError("Declare the exact class labels in probability order")
+    arranged = table[[k for k in table if k not in cols] + requested]
+    return TransferResult(
+        combine([arranged], target), target, units, sample, "Imported, unverified · " + provenance
+    )
+
+
+def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
+    """Validate shared observations and their labels before pooling or comparing."""
+    if not results:
+        raise DataError("No components supplied")
+    first = results[0]
+    for r in results:
+        if (r.units, r.target, r.sample) != (
+            first.units,
+            first.target,
+            first.sample,
+        ) or r.units == "unspecified":
+            raise DataError("Declare a common target, sample column and age units")
+        table = r.predictions
+        if (
+            not table.index.is_unique
+            or table.index.hasnans
+            or not table.columns.is_unique
+            or len(table) != len(first.predictions)
+            or not first.predictions.index.isin(table.index).all()
+        ):
+            raise DataError("Predictions need unique, identical observation IDs and unique columns")
+        if set(probability_columns(table)) != set(probability_columns(first.predictions)):
+            raise DataError("Cannot mix targets, class labels, regression and probabilities")
+        for field_name in [first.target, first.sample, "clocksmith_fold", "fold"]:
+            if (
+                field_name
+                and (field_name in first.predictions or field_name in r.predictions)
+                and (
+                    field_name not in first.predictions
+                    or field_name not in r.predictions
+                    or not first.predictions[field_name].equals(
+                        table[field_name].reindex(first.predictions.index)
+                    )
+                )
+            ):
+                raise DataError(f"Incompatible {field_name} annotations or fold membership")
+    return first
+
+
+def compare_clocks(
+    results: Mapping[str, TransferResult], *, reference: str, seed: int = 42, repeats: int = 2000
+) -> pd.DataFrame:
+    """Compare fixed clocks on identical held-out observations and samples.
+
+    The primary metric is accuracy per sample for classification and absolute
+    error of each sample mean for regression. Delta is the equal-sample average
+    of candidate minus reference. Positive favors higher accuracy and negative
+    favors lower error. Intervals resample paired samples conditional on the fits.
+    They assume independent samples and cannot validate training provenance.
+    """
+    if len(results) < 2 or reference not in results or repeats < 1:
+        raise DataError("Choose at least two clocks, a named reference and positive repeats")
+    base = _check_alignment(
+        [results[reference], *(v for k, v in results.items() if k != reference)]
+    )
+    sample = base._sample(None)
+    table = base.predictions
+    if (
+        isinstance(table.index, pd.RangeIndex)
+        or table.index.astype(str).str.strip().isin([""]).any()
+    ):
+        raise DataError("Set explicit observation IDs before pairing clocks")
+    if table[sample].astype(str).str.strip().eq("").any():
+        raise DataError("Sample IDs must be nonempty")
+    for fold in ("clocksmith_fold", "fold"):
+        if fold in table and (
+            table[fold].isna().any()
+            or table[fold].astype(str).str.strip().eq("").any()
+            or table.groupby(sample, observed=True)[fold].nunique().gt(1).any()
+        ):
+            raise DataError(f"Every sample must have a single complete {fold} label")
+    columns = probability_columns(table)
+    metric = "accuracy" if columns else "mae"
+    direction = 1 if columns else -1
+    paired = {}
+    rows: dict[str, dict[str, Any]] = {}
+    for name, result in results.items():
+        if result.compatibility.get("overlap"):
+            raise DataError(f"{name} contains samples used in training")
+        # Recompute class calls in the reference label order, including exact ties.
+        data = result.predictions.reindex(table.index)
+        if columns:
+            data = data[[c for c in data if c not in columns] + columns]
+        clean = combine([data], base.target)
+        scores = score(clean, base.target, sample)
+        per_unit = sample_scores(clean, base.target, sample)[metric]
+        if not np.isfinite(per_unit).all():
+            raise DataError("Sample scores must be finite")
+        paired[name] = per_unit
+        worst = str((direction * per_unit).idxmin())
+        rows[name] = dict(
+            **scores,
+            observations=len(clean),
+            samples=len(per_unit),
+            worst_sample=worst,
+            worst_score=per_unit.loc[worst],
+            metric="unit_" + metric,
+            reference=reference,
+            provenance=result.provenance,
+        )
+    differences = pd.DataFrame(paired).sub(paired[reference], axis=0)
+    intervals = bootstrap_deltas(differences, seed=seed, repeats=repeats)
+    for name in results:
+        values = differences[name]
+        rows[name].update(
+            delta=values.mean(),
+            lower=intervals[name].iloc[0],
+            upper=intervals[name].iloc[1],
+            wins=int((direction * values > 0).sum()),
+            ties=int((values == 0).sum()),
+            losses=int((direction * values < 0).sum()),
+        )
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis("clock")
+
+
+def ensemble(
+    results: Sequence[TransferResult], weights: Sequence[float] | None = None
+) -> TransferResult:
+    """Pool same-unit external predictions with strict identity and metadata checks."""
+    first = _check_alignment(results)
+    merged = combine([r.predictions for r in results], first.target, weights)
+    return TransferResult(
+        merged,
+        first.target,
+        first.units,
+        first.sample,
+        "Ensemble · " + " + ".join(r.provenance for r in results),
+    )
+
+
+@dataclass
+class Clock:
+    """A local run or an ensemble of saved runs, with no fitting on query data."""
+
+    runs: tuple[Path, ...]
+    weights: tuple[float, ...]
+    card: dict[str, Any]
+
+    def describe(self) -> dict[str, Any]:
+        """Read the model card without deserializing an estimator."""
+        return {**self.card, "fits": len(self.runs)}
+
+    def describe_markdown(self) -> str:
+        """Summarize intended use, fitted components and evidence limits."""
+        card = self.card
+        return f"""# {card["recipe"]}
+
+Target {card["target"]} ({card["units"]}) · {card["task"]} · {len(self.runs)} saved fits
+
+Preprocessing follows the saved {card["preprocessing"]} recipe. Each component stores its
+training feature order and scale. Weights are normalized when used. The study manifest records
+the individual members.
+
+Training age labels were {", ".join(card["ages"]) or "unrecorded"}. The supplied study
+annotations were {json.dumps(card.get("details", {}), ensure_ascii=False)}.
+
+This is a local research artifact. The grouped study scores describe validation-based selection
+and do not establish independent transfer performance of the pooled model. Check assay, cell
+types, feature identifiers, sample overlap and age support before reuse. No redistribution
+license is implied.
+"""
+
+    def _features(self, prep: list[Preprocessor]) -> tuple[set[str], bool]:
+        genes = set().union(*(set(fit.genes) for fit in prep))
+        portable = True
+        for path, fit in zip(self.runs, prep, strict=True):
+            if fit.layer:
+                if (path / TRANSFORM).is_file():
+                    genes.update(required_genes(path))
+                else:
+                    portable = False
+        return genes, portable
+
+    def _compatibility(
+        self,
+        cells: ad.AnnData,
+        sample: str | None,
+        details: Mapping[str, str],
+        important: Sequence[str],
+    ) -> dict[str, Any]:
+        require_ids(cells)
+        prep = [Preprocessor.load(d / PREPROCESSOR_FILE) for d in self.runs]
+        genes, portable = self._features(prep)
+        missing = sorted(genes - set(cells.var_names))
+        data = self.card
+        key = sample or data.get("sample")
+        overlap = []
+        if key in cells.obs:
+            overlap = sorted(set(cells.obs[key].astype(str)) & set(data["training_samples"]))
+        age = data["target"]
+        ages = pd.to_numeric(data["ages"], errors="coerce")
+        outside = None
+        if len(ages) and np.isfinite(ages).all() and age in cells.obs:
+            query = pd.to_numeric(cells.obs[age], errors="coerce")
+            outside = int((~query.between(min(ages), max(ages))).sum())
+        mismatches = {
+            k: [v, details[k]]
+            for k, v in data["details"].items()
+            if k in details and details[k] != v
+        }
+        warnings = []
+        qc = cell_quality(cells, None, mito_prefix=None)
+        fractional = bool(qc.fractional.any())
+        incompatible = fractional and data["preprocessing"] in {"raw", "log", "auto"}
+        if incompatible:
+            warnings.append("Fractional values detected where the clock expects raw counts.")
+        if not data.get("training_samples"):
+            warnings.append("Training IDs unavailable. Check sample independence manually.")
+        if missing:
+            warnings.append(
+                f"{len(missing)} required genes are absent. Review before zero filling."
+            )
+        if overlap:
+            warnings.append("Sample identifiers occur in the development cohort.")
+        if mismatches:
+            warnings.append("Study annotations differ. Check domain and feature identity.")
+        if outside:
+            warnings.append(f"{outside} rows lack age support or numeric labels.")
+        if not portable:
+            warnings.append("Missing frozen scVI transform. Refit this clock for raw queries.")
+        elif any(fit.layer for fit in prep):
+            incompatible = fractional
+            warnings.append(
+                "Frozen scVI uses raw counts and requires the complete encoder gene set."
+            )
+        return {
+            "rows": cells.n_obs,
+            "samples": int(cells.obs[key].nunique()) if key in cells.obs else None,
+            "required_genes": len(genes),
+            "fractional_expression": fractional,
+            "scale_mismatch": incompatible,
+            "zero_profiles": int(qc.total_counts.eq(0).sum()),
+            "training_ages": data["ages"],
+            "units": data["units"],
+            "coverage": 1 - len(missing) / len(genes),
+            "missing_genes": missing,
+            "missing_important": sorted(set(missing) & set(important)),
+            "overlap": overlap,
+            "outside_age_support": outside,
+            "mismatches": mismatches,
+            "training": data["details"],
+            "unverified_fields": sorted(set(data["details"]) - set(details)),
+            "corrected": any(fit.layer for fit in prep),
+            "portable": portable,
+            "warnings": warnings,
+        }
+
+    def _read(self, data: Source, sample: str | None, reader: dict[str, Any]) -> ad.AnnData:
+        prepared = reader.pop("aggregated", False)
+        keep = reader.pop("keep", ())
+        cells = read_data(data, **reader)
+        reject_predictions(cells.obs)
+        rule = self.card.get("aggregation")
+        if not rule or prepared:
+            return cells
+        key = sample or self.card.get("sample")
+        if not key or key not in cells.obs:
+            raise DataError("Pseudobulk clock needs query sample identifiers")
+        fields = [self.card["target"]] if self.card["target"] in cells.obs else []
+        by = [self.card["cell_type"]] if rule["by_cell_type"] else []
+        return pseudobulk(
+            cells, sample=key, by=by, keep=[*fields, *keep], min_cells=rule["min_cells"]
+        )
+
+    def check_compatibility(
+        self,
+        data: Source,
+        *,
+        sample: str | None = None,
+        details: Mapping[str, str] | None = None,
+        important: Sequence[str] = (),
+        **reader: Any,
+    ) -> dict[str, Any]:
+        """Audit identifiers, gene coverage, domain annotations and age support."""
+        cells = self._read(data, sample, reader)
+        return self._compatibility(cells, sample, details or {}, important)
+
+    def apply(
+        self,
+        data: Source,
+        *,
+        sample: str | None = None,
+        details: Mapping[str, str] | None = None,
+        important: Sequence[str] = (),
+        missing_genes: MissingGenes = "error",
+        device: str = "auto",
+        **reader: Any,
+    ) -> TransferResult:
+        """Apply the saved feature transforms and models, retaining query annotations."""
+        cells = self._read(data, sample, reader)
+        check = self._compatibility(cells, sample, details or {}, important)
+        if not check["portable"]:
+            raise DataError("Missing frozen scVI transform. Refit the correction and clock.")
+        if check["corrected"] and check["missing_genes"]:
+            raise DataError("All frozen scVI encoder genes are required, even with zero filling.")
+        if not check["coverage"] or missing_genes not in ("error", "zero"):
+            raise DataError("Check gene identifiers and choose error or zero for missing genes")
+        if check["missing_genes"] and missing_genes == "error":
+            raise DataError(
+                f"{len(check['missing_genes'])} missing genes. Inspect check_compatibility "
+                "before zero filling."
+            )
+        check["missing_policy"] = missing_genes
+        if check["scale_mismatch"]:
+            raise DataError("This clock expects raw counts. Specify the correct layer.")
+        frames = [predict(path, cells, device, missing_genes=missing_genes) for path in self.runs]
+        table = combine(frames, self.card["target"], self.weights)
+        return TransferResult(
+            table,
+            self.card["target"],
+            self.card["units"],
+            sample or self.card.get("sample"),
+            "Frozen local clock · " + self.card["recipe"],
+            check,
+        )
+
+    def predict(self, data: Source, **options: Any) -> pd.DataFrame:
+        """Return the aligned cell-level prediction table."""
+        return self.apply(data, **options).predictions
+
+    def validate(self, data: Source, **options: Any) -> TransferResult:
+        """Score a labelled cohort, requiring independent sample identifiers."""
+        result = self.apply(data, **options)
+        if result.compatibility["overlap"]:
+            raise DataError("Development sample IDs overlap the validation cohort")
+        key = result._sample(None)
+        result.tables["samples"] = sample_scores(
+            result.predictions, result.target, key
+        ).reset_index()
+        result.tables["performance"] = pd.DataFrame([result.scores()])
+        return result
+
+
+def load_clock(path: str | Path, *, sha256: str | None = None) -> Clock:
+    """Open a trusted study folder, individual run, or verified Clocksmith archive.
+
+    Classical estimators use joblib. Only load local runs you trust.
+    """
+    source = Path(path)
+    if source.name == "pretrained.json" or (source / "pretrained.json").is_file():
+        from ..pretrained import load_pretrained
+
+        return load_pretrained(path, sha256=sha256)
+    if not source.is_dir() and source.name != "clock.json":
+        source = fetch_clock(path, sha256=sha256)
+    folder = source.parent if source.name == "clock.json" else source
+    manifest = folder / "clock.json"
+    if manifest.exists():
+        card = json.loads(manifest.read_text("utf8"))
+        runs = tuple((folder / m["run"]).resolve() for m in card["members"])
+        weights = tuple(float(m["weight"]) for m in card["members"])
+        if (
+            card.get("format") != 1
+            or not runs
+            or any(
+                not d.is_relative_to(folder.resolve()) or not (d / PREPROCESSOR_FILE).is_file()
+                for d in runs
+            )
+        ):
+            raise DataError("Incomplete or invalid Clocksmith study manifest")
+        return Clock(runs, weights, card)
+    cfg = load_run_config(folder)
+    fit = Preprocessor.load(folder / PREPROCESSOR_FILE)
+    card = {
+        "recipe": cfg.model.name,
+        "target": fit.target,
+        "task": fit.task,
+        "units": "unspecified",
+        "sample": cfg.holdout.group_by,
+        "training_samples": [],
+        "preprocessing": "run",
+        "details": {},
+        "ages": list(fit.classes or []),
+    }
+    return Clock((folder,), (1.0,), card)

@@ -1,0 +1,7 @@
+# Copy beside cells.h5ad. These runs share a random-cell test set.
+# For a new-sample analysis, use explicit validation and test groups in a base config.
+data: cells.h5ad
+runs:
+  linear: {model.name: logistic, holdout.n_cells: 0.1}
+  mlp: {model.name: mlp, holdout.n_cells: 0.1}
+  cnn: {model.name: cnn, holdout.n_cells: 0.1}

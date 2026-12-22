@@ -1,0 +1,409 @@
+"""Portable HTML, editable tables and vector figures generated from run records."""
+
+from __future__ import annotations
+
+import base64
+import json
+import platform
+from html import escape
+from importlib import metadata
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import pandas as pd
+from matplotlib.figure import Figure
+
+from .._version import __version__
+from .combine import bootstrap, probability_columns, sample_scores, score
+from .controls import controls, permutation_check
+
+if TYPE_CHECKING:
+    from .engine import Benchmark
+    from .study import Study
+    from .transfer import TransferResult
+
+CSS = """
+*{box-sizing:border-box}body{background:#f5f5ef;color:#152f35;font:16px/1.6 system-ui;
+margin:0 auto;padding:4vw;max-width:1240px}header{border-top:6px solid #13776a;
+padding-top:18px}h1,h2{font:normal 2rem/1.12 Georgia,serif;letter-spacing:-.03em}
+h1{font-size:clamp(38px,6vw,72px);margin:28px 0 16px}h2{margin:38px 0 12px}
+p{max-width:85ch;margin:.6em 0}a{color:#006658;text-underline-offset:3px}
+b{color:#006658;font-size:12px;text-transform:uppercase;letter-spacing:.14em}
+div{overflow:auto;background:white;border-radius:8px;padding:10px 18px;margin:12px 0}
+table{border-collapse:collapse;text-align:left;white-space:nowrap;
+font:14px/1.6 system-ui;font-variant-numeric:tabular-nums;width:100%}
+td,th{padding:8px 12px;border-bottom:1px solid #e4e8df;text-align:right}
+td:first-child,th:first-child{text-align:left}th{color:#36635c}
+img{display:block;width:100%;max-width:900px;margin:1em auto}
+aside{color:#774220;background:#ffebcc;border-left:4px solid #b15320;padding:10px 16px}
+@media print{div{overflow:visible}table{white-space:normal;font-size:9px}img{max-width:680px}}
+"""
+
+
+def _table(frame: pd.DataFrame, limit: int = 30) -> str:
+    note = (
+        f"<p>Showing the first {limit} of {len(frame):,} rows. See the CSV for all rows.</p>"
+        if len(frame) > limit
+        else ""
+    )
+    return (
+        "<div>"
+        + frame.head(limit).to_html(
+            index=False, escape=True, border=0, na_rep="—", float_format=lambda x: f"{x:,.4f}"
+        )
+        + "</div>"
+        + note
+    )
+
+
+def _page(path: Path, title: str, body: str, links: list[str]) -> Path:
+    nav = " &nbsp; · &nbsp; ".join(f'<a href="{escape(name)}">{escape(name)}</a>' for name in links)
+    path.write_text(
+        f"""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)} |
+Clocksmith</title>
+<style>{CSS}</style><header><b>Clocksmith &nbsp; / &nbsp; {escape(__version__)}</b>
+<h1>{escape(title)}</h1></header><main>{body}</main><h2>Files</h2><nav>{nav}</nav></html>""",
+        encoding="utf8",
+    )
+    return path
+
+
+def _warnings(items: list[str]) -> str:
+    if not items:
+        return ""
+    return "<aside>" + "".join(f"<p>{escape(x)}</p>" for x in items) + "</aside>"
+
+
+def write_review(s: Study, path: Path, summary: dict[str, Any]) -> Path:
+    """Save all inclusion decisions and show retention by annotation."""
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "checks.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf8")
+    s.audit.to_csv(path / "inclusion.csv", index_label="observation")
+    s.retention().to_csv(path / "retention.csv")
+    keep = s.audit.keep
+    fields = list(dict.fromkeys(x for x in [s.age, s.batch, s.sex, s.cell_type] if x))
+    rows = []
+    for key in fields:
+        for label, group in keep.groupby(s.audit["obs." + key], observed=True):
+            rows.append(
+                {
+                    "field": key,
+                    "level": label,
+                    "input": len(group),
+                    "retained": int(group.sum()),
+                    "excluded": int((~group).sum()),
+                }
+            )
+    by = pd.DataFrame(rows)
+    by.to_csv(path / "retention-by-group.csv", index=False)
+    body = (
+        f"<p>{len(keep):,} input rows · {int(keep.sum()):,} retained · "
+        f"{s.cells.n_vars:,} genes · {s.check.n_samples or 'unknown'} samples</p>"
+    )
+    body += _warnings(list(s.check.warnings))
+    body += "<h2>Retention by annotation</h2>" + _table(by)
+    body += "<h2>Individual samples</h2>" + _table(s.retention().reset_index())
+    return _page(
+        path / "review.html",
+        "Cohort review",
+        body,
+        ["checks.json", "inclusion.csv", "retention.csv", "retention-by-group.csv"],
+    )
+
+
+def _figure(fig: Figure, folder: Path, name: str, alt: str) -> str:
+    fig.savefig(folder / (name + ".svg"), format="svg", bbox_inches="tight")
+    png = folder / (name + ".png")
+    fig.savefig(png, dpi=180, bbox_inches="tight")
+    image = base64.b64encode(png.read_bytes()).decode()
+    return f'<img alt="{escape(alt)}" src="data:image/png;base64,{image}">'
+
+
+def _sample_plot(units: pd.DataFrame, folder: Path, units_name: str) -> str:
+    fig = Figure(figsize=(8, 3.5), layout="constrained")
+    ax = fig.subplots()
+    if "estimate" in units:
+        x = pd.to_numeric(units.observed)
+        ax.plot([x.min(), x.max()], [x.min(), x.max()], ls="--", color="#968571")
+        ax.scatter(x, units.estimate, color="#087968", s=56, alpha=0.78, edgecolor="white")
+        ax.set_xlabel(f"Observed age ({units_name})")
+        ax.set_ylabel("Mean clock reading")
+    else:
+        order = units.sort_values("accuracy")
+        ax.bar(range(len(order)), order.accuracy, color="#087968")
+        ax.set_xlabel("Samples, ordered by accuracy")
+        ax.set_ylabel("Fraction correct")
+        ax.set_ylim(0, 1.02)
+    ax.spines[["right", "top"]].set_visible(False)
+    return _figure(fig, folder, "samples", "One held-out prediction summary per sample")
+
+
+def _by_group(result: Benchmark) -> pd.DataFrame:
+    s = result.plan.study
+    assert s.sample
+    table = result.predictions
+    fields = [s.age, s.sex, s.batch, s.cell_type, "tissue"]
+    rows = []
+    for field in dict.fromkeys(k for k in fields if k and k in table):
+        for key, sub in table.groupby(field, observed=True):
+            metrics = score(sub, s.age, s.sample)
+            rows.append(
+                {
+                    "field": field,
+                    "level": key,
+                    "cells": len(sub),
+                    "samples": sub[s.sample].nunique(),
+                    **{k: v for k, v in metrics.items() if k.startswith("unit_")},
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _versions() -> dict[str, str]:
+    packages = {"python": platform.python_version(), "clocksmith": __version__}
+    for name in (
+        "numpy",
+        "scipy",
+        "pandas",
+        "anndata",
+        "scanpy",
+        "scikit-learn",
+        "torch",
+        "scvi-tools",
+        "xgboost",
+    ):
+        try:
+            packages[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            continue
+    return packages
+
+
+def _methods(result: Benchmark, units: pd.DataFrame) -> str:
+    p = result.plan
+    s = p.study
+    scaling = {
+        "auto": "Selected counts were scaled per row to 10,000 and log1p transformed.",
+        "log": "Selected counts were scaled per row to 10,000 and log1p transformed.",
+        "scvi": (
+            "scVI was fitted on each training partition using the specified batch. "
+            "Corrected counts were log1p transformed and standardized using training moments."
+        ),
+        "raw": "Counts were used without log transformation.",
+        "manual": "Expression was supplied in its analysis scale.",
+    }
+    models = ", ".join(p.variants)
+    ensemble = " A fixed-weight ensemble was also eligible." if p.weights else ""
+    aggregation = (
+        f"Counts were summed from {len(s.parent.audit):,} input cells using {s.aggregation}."
+        if s.parent
+        else ""
+    )
+    return f"""# Methods draft
+
+{aggregation} Clocksmith {__version__} processed {len(s.audit):,} profiles and retained
+{len(result.predictions):,} across {len(units):,} distinct {s.sample} IDs. The target was
+{s.age} ({s.units}). {scaling[s.recipe]} The recorded QC thresholds were {s.decisions["qc"]}.
+The input comprised {s.cells.n_vars:,} features. The requested number of highly variable genes
+was {s.settings["genes.highly_variable"] or "unrestricted"}. Learned transformations were
+fitted within training partitions.
+
+We assigned whole {s.sample} groups to {len(p.folds)} test folds. In each rotation the
+following fold was used for validation. Remaining groups were used for fitting. Candidate
+{p.task} models were {models}. Predictions were averaged over seeds {p.seeds}.{ensemble} The
+validation objective was {p.objective}. Only the selected recipe in each rotation was evaluated
+on that rotation's test samples.
+
+Reported outer scores describe this selection procedure. Sample accuracy is the mean of
+within-sample fractions correct. Sample age error is computed after averaging readings within
+sample. Intervals use 2,000 percentile bootstrap resamples of held-out samples with fixed
+predictions. They omit training variability. Repeated cells, folds and seeds do not add
+independent animals. Expected ages from a classifier are weighted class values and do not
+establish aging rates.
+
+The frozen clock pools the recipe with the best mean validation score across folds, using its
+saved fits. Assess it on an independent cohort before making a transfer claim.
+"""
+
+
+def _diagnostics(result: Benchmark) -> str:
+    path = result.plan.output
+    pred = result.predictions
+    cols = probability_columns(pred)
+    if not cols:
+        return ""
+    y = pred[result.plan.study.age].astype(str)
+    cm = pd.crosstab(y, pred.predicted)
+    cm.to_csv(path / "confusion.csv")
+    levels = pred[cols].max(axis=1)
+    df = pd.DataFrame({"confidence": levels, "correct": pred.predicted.eq(y)})
+    bins = df.groupby(
+        pd.cut(levels, np.linspace(0, 1, 11).tolist(), include_lowest=True), observed=True
+    )
+    cal = bins.agg(
+        rows=("correct", "size"),
+        mean_confidence=("confidence", "mean"),
+        accuracy=("correct", "mean"),
+    )
+    cal.to_csv(path / "reliability.csv", index_label="bin")
+    return (
+        "<h2>Confusion matrix</h2>"
+        + _table(cm.reset_index())
+        + "<h2>Confidence and accuracy</h2>"
+        + _table(cal.reset_index(drop=True))
+    )
+
+
+def write_benchmark(result: Benchmark) -> Path:
+    """Create a standalone report without uploading any research data."""
+    p = result.plan
+    s = p.study
+    assert s.sample is not None
+    path = p.output
+    if s.aggregation_audit is not None:
+        s.aggregation_audit.to_csv(path / "bulk-inclusion.csv", index_label="observation")
+    units = sample_scores(result.predictions, s.age, s.sample)
+    unit_intervals = bootstrap(units)
+    per_group = _by_group(result)
+    board = result.leaderboard()
+    ctrl = controls(p)
+    metric = ctrl.columns[-1]
+    baseline = ctrl.groupby("control")[[metric]].mean().reset_index()
+    result.predictions.to_csv(path / "predictions.csv", index_label="observation")
+    units.to_csv(path / "samples.csv")
+    board.to_csv(path / "leaderboard.csv")
+    for name, frame in (
+        ("validation", result.validation),
+        ("outer", result.choices),
+        ("by-group", per_group),
+        ("intervals", unit_intervals),
+        ("controls", ctrl),
+    ):
+        frame.to_csv(path / f"{name}.csv", index=False)
+    if p.permutations:
+        permutation_check(units, p.permutations).to_csv(path / "permutations.csv", index=False)
+    for name, obj in (
+        ("versions", _versions()),
+        ("scores", result.scores()),
+        ("plan", p.preview()),
+    ):
+        (path / f"{name}.json").write_text(json.dumps(obj, indent=2), encoding="utf8")
+    (path / "methods.md").write_text(_methods(result, units), encoding="utf8")
+    (path / "model-card.md").write_text(result.best().describe_markdown(), encoding="utf8")
+    body = (
+        f"<p>{len(units):,} held-out samples · {len(result.predictions):,} "
+        f"profiles · {len(p.folds)} folds · {p.preview()['fits']} fits</p>"
+    )
+    body += _warnings(list(s.check.warnings))
+    if s.parent:
+        body += '<p><a href="input-cells/review.html">Review input cells</a>.</p>'
+        body += _warnings(list(s.parent.check.warnings))
+    fits = pd.read_csv(path / "fits.csv", keep_default_na=False)
+    warnings = fits.loc[fits.warnings.ne(""), "warnings"].nunique()
+    if warnings:
+        body += f'<p>Review {warnings} warnings in <a href="fits.csv">fits.csv</a>.</p>'
+    body += (
+        "<h2>Performance on unseen samples</h2><p>Each row was tested once. "
+        "Accuracy gives each sample equal weight. Age error is measured after "
+        "averaging within each sample. Intervals resample samples, keeping fits "
+        "fixed.</p>"
+    )
+    body += _table(unit_intervals) + _sample_plot(units, path, s.units)
+    body += (
+        f"<h2>Validation ranking</h2><p>Ranked by {escape(p.objective)}. The saved "
+        f"recipe is {escape(str(board.index[0]))}. Its pooled predictions need an "
+        "independent evaluation.</p>"
+    )
+    cost = fits.groupby("model").seconds.sum().rename("fit_seconds")
+    body += _table(board.join(cost).reset_index())
+    if "ensemble" in board.index:
+        body += "<p>Ensembles reuse their component fits. The times exclude prediction.</p>"
+    body += "<h2>Test results by fold</h2>" + _table(result.choices)
+    body += (
+        "<h2>Simple controls</h2><p>One input per sample. These controls were "
+        "excluded from selection.</p>" + _table(baseline)
+    )
+    body += "<h2>Where the clock struggles</h2>" + _table(
+        units.sort_values(
+            "mae" if "mae" in units else "accuracy", ascending="mae" not in units
+        ).reset_index(),
+        10,
+    )
+    body += _diagnostics(result) + "<h2>Performance by subgroup</h2>" + _table(per_group)
+    body += (
+        "<p>Use the cohort review to check replication and confounding. These "
+        "research estimates cannot establish a biological aging rate or treatment "
+        "effect.</p>"
+    )
+    command = "clocksmith study study.yaml"
+    if s.source is None:
+        command += " --data PATH_TO_ORIGINAL_INPUT"
+    (path / "reproduce.txt").write_text(
+        "From this study folder, using the same environment and inputs, run\n" + command + "\n",
+        encoding="utf8",
+    )
+    links = sorted(f.name for f in path.iterdir() if f.is_file() and f.name != "index.html")
+    return _page(path / "index.html", "Grouped clock study", body, links)
+
+
+def write_transfer(result: TransferResult, folder: Path) -> Path:
+    """Save native scores, coverage, censoring and independent-unit estimates."""
+    folder.mkdir(parents=True, exist_ok=True)
+    result.predictions.to_csv(folder / "predictions.csv", index_label="observation")
+    (folder / "compatibility.json").write_text(
+        json.dumps(result.compatibility, indent=2), encoding="utf8"
+    )
+    (folder / "versions.json").write_text(json.dumps(_versions(), indent=2), encoding="utf8")
+    body = (
+        f"<p>{escape(result.provenance)} · {len(result.predictions):,} profiles · "
+        f"{escape(result.units)}</p>"
+    )
+    body += _warnings(result.compatibility.get("warnings", []))
+    if "coverage" in result.compatibility:
+        body += f"<p>Model gene coverage {result.compatibility['coverage']:.1%}</p>"
+    methods = [
+        "# Transfer methods",
+        f"Clocksmith {__version__} used {len(result.predictions):,} profiles. "
+        f"Source {result.provenance}.",
+        f"The response was {result.target} in {result.units}. Sample identifier "
+        f"was {result.sample}.",
+        "Native contrasts average within independent samples before comparison. A "
+        "difference in clock readings does not establish a change in aging rate.",
+    ]
+    for name, table in result.tables.items():
+        table.to_csv(folder / f"{name}.csv", index=False)
+        body += "<h2>" + escape(name.title()) + "</h2>" + _table(table)
+        if name == "samples":
+            body += _sample_plot(table, folder, result.units)
+        if name == "calibration":
+            good = table.status.eq("supported")
+            message = (
+                f"Only {int(good.sum())} of {len(good)} controls could be calibrated out "
+                "of sample. Contrasts stay on the native clock scale."
+            )
+            body += "<p>" + message + "</p>"
+            methods.append("Control curves excluded each held group in turn. " + message)
+        if name == "composition":
+            methods.append(
+                "Standardization used the mean reference sample fractions on types "
+                "present in every subject in the stratum. Coverage is the retained "
+                "reference fraction."
+            )
+        if name == "matched":
+            methods.append(
+                "Differences use independent sample means and Welch intervals. Unmatched "
+                "strata and unreplicated comparisons are marked."
+            )
+    body += (
+        "<p>Contrasts are descriptive. Review matching, calibration support and "
+        "tissue composition before interpreting shifts.</p>"
+    )
+    (folder / "methods.md").write_text("\n\n".join(methods) + "\n", encoding="utf8")
+    return _page(
+        folder / "index.html",
+        "Clock transfer",
+        body,
+        sorted(f.name for f in folder.iterdir() if f.is_file() and f.name != "index.html"),
+    )

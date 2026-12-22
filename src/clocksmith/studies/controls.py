@@ -1,0 +1,85 @@
+"""Negative controls using one feature row per independent sample."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression, Ridge
+
+from ..errors import DataError
+from .folds import Fold
+from .plan import Plan
+
+
+def _features(p: Plan) -> tuple[pd.Series, dict[str, pd.DataFrame]]:
+    s = p.study
+    key = s.cells.obs[s.sample].astype(str)
+    labels = s.cells.obs[s.age].astype(str).groupby(key).first()
+    depth = s.audit.loc[key.index, "total_counts"].groupby(key).median()
+    views = {"depth": np.log1p(depth).to_frame()}
+    for name, column in (("batch", s.batch), ("composition", s.cell_type)):
+        if column:
+            views[name] = pd.crosstab(key, s.cells.obs[column].astype(str), normalize="index")
+    return labels, views
+
+
+def _predict_control(
+    p: Plan, fold: Fold, labels: pd.Series, features: pd.DataFrame | None
+) -> np.ndarray:
+    y = labels.loc[list(fold.train)]
+    regression = p.task == "regression"
+    if regression:
+        y = pd.to_numeric(y)
+    if features is None:
+        return np.repeat(y.median() if regression else y.mode().iloc[0], len(fold.test))
+    train = features.loc[list(fold.train)]
+    used = train.columns[train.ne(0).any()]
+    if not len(used):
+        return _predict_control(p, fold, labels, None)
+    model = Ridge() if regression else LogisticRegression(max_iter=2000, random_state=42)
+    model.fit(train[used], y)
+    return np.asarray(model.predict(features.loc[list(fold.test), used]))
+
+
+def controls(p: Plan) -> pd.DataFrame:
+    """Use training-only nuisance predictors, never available for model selection."""
+    labels, views = _features(p)
+    baseline = "median" if p.task == "regression" else "majority"
+    result = []
+    for name, x in [(baseline, None), *views.items()]:
+        for fold in p.folds:
+            values = _predict_control(p, fold, labels, x)
+            for key, y in zip(fold.test, values, strict=True):
+                result.append(
+                    {
+                        "control": name,
+                        "sample": key,
+                        "fold": fold.number,
+                        "observed": labels.loc[key],
+                        "predicted": y,
+                    }
+                )
+    frame = pd.DataFrame(result)
+    if p.task == "regression":
+        frame["unit_mae"] = (frame.predicted - pd.to_numeric(frame.observed)).abs()
+    else:
+        frame["unit_accuracy"] = frame.predicted.eq(frame.observed).astype(float)
+    return frame
+
+
+def permutation_check(units: pd.DataFrame, repeats: int, *, seed: int = 42) -> pd.DataFrame:
+    """Shuffle true ages across sample means. This is a diagnostic with predictions fixed."""
+    if "estimate" not in units:
+        raise DataError("Fixed-score age permutation requires continuous estimates")
+    rng = np.random.default_rng(seed)
+    y = pd.to_numeric(units.observed).to_numpy()
+    predictions = units.estimate.to_numpy()
+    return pd.DataFrame(
+        {
+            "iteration": range(repeats + 1),
+            "unit_mae": [
+                float(np.abs(predictions - (rng.permutation(y) if i else y)).mean())
+                for i in range(repeats + 1)
+            ],
+        }
+    )

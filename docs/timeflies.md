@@ -1,0 +1,69 @@
+# TimeFlies
+
+TimeFlies classifies the age of a fruit fly from the RNA profile of a single head nucleus. It was developed for *Drosophila melanogaster* using the Aging Fly Cell Atlas. The [published study](https://doi.org/10.1038/s41598-026-48613-0) also investigated how the genes used for prediction vary across cell types and sexes.
+
+## Choose an implementation
+
+| Goal | Use |
+|---|---|
+| Read the study or examine the historical code | [Scientific Reports article and supplements](https://www.nature.com/articles/s41598-026-48613-0) and the [TimeFlies TensorFlow repository](https://github.com/rsinghlab/TimeFlies) |
+| Train a new model with the Clocksmith recipe | The `timeflies` preset and `examples/timeflies_accuracy.py` |
+| Compare cell types, sexes, gene sets and model families | The [TimeFlies notebook](notebooks.md#work-with-experimental-data) |
+| Test whether predictions generalize to another library | `examples/timeflies_libraries.py` and the [grouped evaluation guide](guide/studies.md) |
+
+The original repository evolved during and after the study. Record the revision, environment and settings for any historical run. Clocksmith implements a PyTorch recipe. A new fit has its own parameters even when the seed matches a TensorFlow run.
+
+## Model card
+
+| Property | Clocksmith recipe |
+|---|---|
+| Input | Raw counts in an AnnData matrix, with nuclei in rows and unique gene identifiers in columns |
+| Reference | [Aging Fly Cell Atlas](https://doi.org/10.1126/science.adg0934), head subset |
+| Outcome | Four age classes, 5, 30, 50 and 70 days |
+| Model | One-dimensional CNN, three convolution blocks and two dense hidden layers in this preset |
+| Prediction | A probability for each age class and the selected class for each nucleus |
+| Intended use | Research on age classification and associations between gene expression and prediction |
+| Distribution | Training recipe. These pages distribute no fitted parameters or study data. |
+
+The input uses genes as channels. See [model configuration](guide/models.md) for the tensor layout. A class probability describes membership in one of the four training ages. An intermediate value calculated from the probabilities needs calibration before it can be interpreted in days.
+
+## Inspect the recipe
+
+```python
+import clocksmith as cs
+
+config = cs.load_config(preset="timeflies")
+print(config.cnn.filters)
+print(config.cnn.dense_units)
+print(config.holdout.n_cells)
+```
+
+Prepare a head atlas with unique nucleus identifiers, raw counts, `age`, `sex`, `dataset` and `afca_annotation_broad`. Check the library labels and their relationship to the biological samples before splitting. The library example accepts an explicit `library` column or the original barcode format.
+
+## Choose the test unit
+
+**Held-out nuclei.** The reference script uses an 80/10/10 split and repeats model fitting with five seeds on a common test set. Nuclei from a single library can be present in different partitions. This measures performance on other nuclei from the sampled material.
+
+```bash
+python examples/timeflies_accuracy.py atlas.h5ad --recipe paper --output results/reference
+```
+
+**Held-out libraries.** The second script rotates whole libraries through validation and testing. It runs a four-age analysis and a separate three-age analysis. Check the [cohort definitions](guide/collection.md#fly-head) before comparing scores. Several libraries can share biological material.
+
+```bash
+python examples/timeflies_libraries.py atlas.h5ad --output results/libraries
+```
+
+These commands fit models. Start them from a checkout or notebook workspace with the data and compute resources available. Give each input version its own results directory. Keep the split file alongside the model and evaluation.
+
+## Interpret the results
+
+The notebook includes comparisons by cell type, train and test sex, model family and selected gene set. A SHAP ranking describes how a fitted model uses its inputs. [Rank stability](guide/evaluation.md) helps distinguish genes that recur across fits from those peculiar to one fit.
+
+[Figure 4](https://www.nature.com/articles/s41598-026-48613-0/figures/4) compares age-predictive genes with expression differences in fly models of Alzheimer's disease. Estimating age in a different cohort is a separate [transfer analysis](guide/transfer.md). The notebook covers selected computational analyses. The publication describes the pathway enrichment and the independent lifespan experiment.
+
+## Citation
+
+Nikolai Tennant, Ananya Pavuluri, Gunjan Singh, Kaitlyn Cortez, Kate O’Connor-Giles, Erica Larschan and Ritambhara Singh. [An snRNA-seq aging clock for the fruit fly head sheds light on sex-biased aging](https://doi.org/10.1038/s41598-026-48613-0). *Scientific Reports* **16**, 17434 (2026).
+
+When reporting a new fit, cite the data source and the study. Include the software version, model configuration, split unit, seeds and any fitted transformations.

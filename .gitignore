@@ -1,0 +1,58 @@
+# OS
+.DS_Store
+
+# Data
+/data/
+*.h5ad
+*.npy
+!tests/fixtures/*/tiny_*.h5ad
+!tests/fixtures/*/tiny_*_metadata.json
+
+# Python
+src/clocksmith/_version.py
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+docs/_build/
+
+# Keep local research files and fitted models out of source commits.
+/research/
+*.h5
+*.keras
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.joblib
+*.npz
+*.zarr/
+.env.*
+
+# Outputs
+/outputs/
+tests/outputs/
+*.pkl
+*.log
+.coverage
+coverage/
+htmlcov/
+
+# Tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.benchmarks/
+.env
+
+# IDE
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# Results written by examples and by clocksmith run from the repository root
+/results/
+examples/results/

@@ -1,0 +1,43 @@
+name: Release
+
+# Publishing a GitHub release builds the package and uploads it to PyPI.
+# PyPI trusts this workflow directly ("trusted publishing"), so no password
+# or token is stored anywhere. One-time setup on pypi.org: add a trusted
+# publisher for the project with this repository, the workflow file name
+# release.yml and the environment name pypi.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version is read from the release tag
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # proves to PyPI which workflow is uploading
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

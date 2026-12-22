@@ -1,0 +1,101 @@
+"""Exercise a built wheel outside any checkout on every supported operating system."""
+
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def installed_test() -> None:
+    """Check imports, packaged defaults, training, artifact verification and prediction."""
+    import anndata as ad
+    import numpy as np
+    import pandas as pd
+
+    import clocksmith as cs
+
+    assert Path(cs.__file__).is_relative_to(Path(sys.prefix))
+    assert cs.load_config().batch_correction.portable
+    assert "gated_mlp" in cs.catalog()["models"]
+    cells = ad.AnnData(
+        np.random.default_rng(4).poisson(2, (100, 20)).astype(np.float32),
+        obs=pd.DataFrame({"age": np.tile([3, 14], 50)}, index=[f"c{i}" for i in range(100)]),
+    )
+    run = cs.train(
+        cells,
+        model="gated_mlp",
+        dataset="tiny",
+        device="cpu",
+        settings={
+            "training.epochs": 1,
+            "holdout.n_cells": 20,
+            "evaluation.plots": False,
+            "mlp.hidden_layers": [16, 8],
+        },
+    )
+    sha = cs.package_clock(
+        run.run_dir,
+        "demo",
+        name="smoke",
+        version="1",
+        species="test",
+        tissue="test",
+        units="days",
+        citation="demo",
+        license="private",
+        description="Synthetic",
+    )
+    fresh = cs.load_pretrained("demo", sha256=sha)
+    from clocksmith.utils.device import resolve_device
+
+    # Compare the original and packaged weights on each backend independently.
+    reference = None
+    for backend in dict.fromkeys(("cpu", str(resolve_device()))):
+        before = cs.predict(run.run_dir, cells, device=backend)
+        after = fresh.predict(cells, device=backend)
+        keys = ["probability_3", "probability_14", "expected_age"]
+        np.testing.assert_allclose(before[keys], after[keys], atol=1e-5)
+        np.testing.assert_array_equal(before.predicted, after.predicted)
+        if reference is None:
+            reference = before.expected_age
+        drift = np.max(np.abs(reference - before.expected_age))
+        sys.stdout.write(f"Round trip passed on {backend}, max age difference from CPU {drift}\n")
+    cells.obs["animal"] = [f"mouse-{i % 10}" for i in range(len(cells))]
+    study = cs.prepare(cells, age="age", sample="animal", units="months")
+    assert not cs.inspect_data(cells)["layers"]
+    assert study.bulk().cells.n_obs == 10
+    sys.stdout.write(f"{sys.platform} {sys.version} {cs.__version__} {cs.__file__}\n")
+
+
+def check_wheel() -> None:
+    """Use a separate virtual environment with only wheel dependencies."""
+    (wheel,) = Path("dist").resolve().glob("clocksmith-*.whl")
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        env = folder / "env"
+        scripts = env / ("Scripts" if os.name == "nt" else "bin")
+        python = scripts / ("python.exe" if os.name == "nt" else "python")
+        cli = scripts / ("clocksmith.exe" if os.name == "nt" else "clocksmith")
+        os.environ["CLOCKSMITH_CACHE"] = str(folder / "cache")
+        subprocess.run(["uv", "venv", "--python", "3.12", env], check=True, cwd=folder)
+        subprocess.run(["uv", "pip", "install", "--python", python, wheel], check=True, cwd=folder)
+        subprocess.run(["uv", "pip", "check", "--python", python], check=True, cwd=folder)
+        subprocess.run([cli, "--version"], check=True, cwd=folder)
+        subprocess.run(
+            [python, "-I", Path(__file__).resolve(), "--installed"], check=True, cwd=folder
+        )
+        subprocess.run(
+            ["uv", "pip", "install", "--python", python, f"{wheel}[lab]"], check=True, cwd=folder
+        )
+        subprocess.run(["uv", "pip", "check", "--python", python], check=True, cwd=folder)
+        script = Path(__file__).with_name("launcher_check.py").resolve()
+        cwd = Path(sys.base_prefix) if os.name == "nt" else folder
+        subprocess.run([python, "-I", script], check=True, cwd=cwd)
+
+
+if __name__ == "__main__":
+    if "--installed" in sys.argv:
+        installed_test()
+    else:
+        check_wheel()

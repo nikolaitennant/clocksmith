@@ -1,0 +1,83 @@
+# Contributing
+
+## Setting up
+
+clocksmith uses [uv](https://docs.astral.sh/uv/) for environments.
+
+```bash
+git clone https://github.com/nikolaitennant/clocksmith
+cd clocksmith
+uv sync                 # creates .venv with the package and the dev tools
+uv run pre-commit install
+```
+
+On macOS, XGBoost also needs `brew install libomp`.
+
+For launcher work, run `uv sync --extra lab` and `uv run --extra lab clocksmith launch --workspace "outputs/dev project"`. The wheel check installs both the core and optional workspace in a separate temporary environment. It creates a temporary shortcut and shuts down its own test server.
+
+## Checks
+
+The same three commands run in CI:
+
+```bash
+uv run pytest           # tests; warnings are errors
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+```
+
+The documentation in `docs/` is built with Sphinx, and CI fails on any
+warning:
+
+```bash
+uv sync --group docs
+uv run --group docs sphinx-build -W -b html docs docs/_build/html
+```
+
+### Publishing the manual
+
+The [public manual](https://nikolaitennant.com/clocksmith/) uses GitHub Pages.
+Build into a fresh folder with `uv run --group docs python docs/build_pages.py outputs/pages-review`.
+Review the generated pages, API text, search index and file list before publishing.
+Keep study results, weights, source modules and local paths out of that directory.
+The build checks file types and common private paths. It cannot judge research sensitivity.
+
+Publish only the reviewed contents, including `.nojekyll`, to the separate
+`gh-pages` branch. Use a fresh checkout of that branch, review the diff
+and push a normal commit. Never merge the source branch into it.
+Check the live quick start, search and TimeFlies page after deployment.
+
+The tests generate their own small dataset, so none of them need real data.
+They train each model for a few seconds and check that it recovers a signal
+planted in that dataset, which is how a change that breaks learning gets
+caught rather than one that merely breaks the code.
+
+## Conventions
+
+- Docstrings follow the [numpydoc](https://numpydoc.readthedocs.io/) style.
+- Errors caused by a user's config or data raise a `ClocksmithError` subclass
+  with a message that says what to do next. The command line prints those
+  without a traceback; anything else is treated as a bug.
+- PyTorch and XGBoost are imported only inside the functions that need them.
+  On macOS the two cannot share a process (see `utils/openmp.py`), and
+  `import clocksmith` should stay fast.
+- Anything fitted to data (gene selection, scaling, class order) belongs in
+  `Preprocessor` and must be fitted on training cells only.
+- Add a line to `CHANGELOG.md` under *Unreleased* for any change a user
+  would notice.
+
+## Releasing
+
+1. Move the *Unreleased* entries in `CHANGELOG.md` under a new version heading.
+2. Tag the commit `vX.Y.Z` and push the tag. The version number is read from
+   the tag; there is nothing else to edit.
+3. Publish a GitHub release for the tag. The `Release` workflow builds the
+   package and uploads it to PyPI; PyPI trusts the workflow itself, so no
+   password or token is stored anywhere. This needs a one-time "trusted
+   publisher" entry on pypi.org naming this repository, `release.yml` and the
+   environment `pypi`.
+
+## Licensing of contributions
+
+Contributions are accepted under the same [BSD 3-Clause License](LICENSE) as
+the rest of the package. Opening a pull request is taken as agreeing to that;
+you keep the copyright in what you wrote.

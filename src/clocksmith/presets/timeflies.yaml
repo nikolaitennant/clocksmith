@@ -1,0 +1,37 @@
+# TimeFlies: the fruit-fly head clock of Tennant et al., Scientific Reports
+# (2026), as a recipe for training.
+#
+# Use it with `clocksmith train --preset timeflies`, which applies these
+# settings on top of your own config file, or copy this file with
+# `clocksmith init --preset timeflies` and edit it. Keys left out take the
+# defaults that `clocksmith init` shows.
+#
+# Use a fresh results folder for the 80/10/10 split. Existing splits are kept.
+# Repeat over seeds 42, 11, 1, 100 and 999 with `-s seed=11` or `clocksmith compare`.
+
+holdout:
+  n_cells: 0.1
+
+model:
+  name: cnn
+  task: classification
+
+training:
+  epochs: 15
+  batch_size: 250
+  learning_rate: 0.001
+  patience: 3
+  validation_fraction: 0.1111111111111111  # one ninth of the remaining 90%
+
+cnn:
+  filters: [32, 64, 128]
+  kernel_sizes: [3, 3, 3]
+  strides: [1, 1, 1]
+  paddings: [same, same, same]
+  pool_sizes: [2, 2, 2]
+  pool_strides: [2, 2, 2]
+  dense_units: [128, 64]
+  dropout: 0.5
+  activation: relu
+
+normalize: false

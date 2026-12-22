@@ -1,0 +1,71 @@
+# Using your own data
+
+For an aging study, start with a count matrix, an age label and the identifier
+of the biological sample that contributed each cell. In an
+[AnnData](https://anndata.readthedocs.io/) file those labels belong in `.obs`.
+Use the column names and units from your dataset.
+
+```python
+import clocksmith as cs
+
+study = cs.prepare(
+    "my_cells.h5ad", age="donor_age", sample="donor_id",
+    units="years", layer="counts",
+)
+print(study.retention().head())
+```
+
+Use `layer="X"` if the raw counts are in `.X`. Keep all cells from a donor in
+the same partition in a [grouped study](studies.md). For a goal such as
+classifying cell types within one dataset, the single-run example below
+uses a cell-level split.
+
+## A worked example
+
+This runs on the small human blood dataset that ships with scanpy, so there
+is nothing to download:
+
+```python
+import anndata as ad
+import scanpy as sc
+import clocksmith
+
+pbmc = sc.datasets.pbmc68k_reduced()
+ad.AnnData(pbmc.raw.X, obs=pbmc.obs, var=pbmc.raw.var[[]]).write_h5ad("pbmc68k.h5ad")
+
+for model in ["cnn", "logistic"]:
+    clocksmith.train(
+        "pbmc68k.h5ad",
+        target="bulk_labels",
+        model=model,
+        epochs=30,
+        settings={"holdout.n_cells": 140},
+    )
+
+clocksmith.runs("pbmc68k.h5ad")
+```
+
+Open `results/pbmc68k/summary.csv` to compare the two models on the same
+held-out cells. Check both against the most common class and sequencing
+depth alone. This example illustrates cell classification. It does not
+measure age prediction on new donors.
+
+## What is specific to the fly atlas
+
+A few conveniences assume its conventions. None is needed on other data.
+
+| Setting | Assumes | Otherwise |
+|---|---|---|
+| `data.sex`, `data.include_mixed_sex` | an `.obs` column `sex` with `male`, `female`, `mix` | ignored when there is no `sex` column; filter with `data.where` |
+| `data.cell_type` | the column named in `data.cell_type_column` | set `data.cell_type_column`, or leave `cell_type: all` |
+| `genes.only_lnc`, `genes.remove_lnc` | lncRNA genes named `lnc...` | leave off |
+| `genes.remove_sex`, `genes.remove_autosomal` | lists of sex-chromosome and autosomal genes | point `genes.sex_genes` and `genes.autosomal_genes` at your own |
+| `batch_correction.batch_column` | a column `dataset` | name your batch column |
+| `preset="timeflies"` | the fly head's model and training settings | uses the dataset's own genes and classes and requests an 80/10/10 split |
+
+## Before trusting a result on new data
+
+Run `clocksmith eda` first and read [](checks.md). The checks there
+(confounders, the depth baseline, held-out libraries or donors) matter more
+on a dataset nobody has examined yet than on one that has been studied for
+years.

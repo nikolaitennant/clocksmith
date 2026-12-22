@@ -1,0 +1,130 @@
+"""Reading a dataset, and where its results go.
+
+A dataset is one AnnData file (``data.file``), or an AnnData object passed
+from memory. Everything clocksmith writes about it goes to one folder,
+``<output.root>/<data.name>/``::
+
+    split.json              the held-out cells, chosen once
+    summary.csv             every run, with what it predicted and its scores
+    <run>/                  one folder per run
+    batch_corrected.h5ad    written by `clocksmith batch-correct`
+    eda/                    written by `clocksmith eda`
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import anndata as ad
+import pandas as pd
+
+from ..config import Config
+from ..errors import DataError
+
+BATCH_CORRECTED_FILE = "batch_corrected.h5ad"
+# Marks cells whose .X already holds the counts layer, so it is not moved twice.
+_FROM_LAYER = "clocksmith_counts_layer"
+
+
+def named_layers(cells: ad.AnnData) -> list[str]:
+    """List extra expression sources. AnnData 0.13 also maps the main X matrix to None."""
+    return [key for key in cells.layers if key is not None]
+
+
+def dataset_name(config: Config) -> str:
+    """Name of the dataset's results folder: ``data.name``, or the file's name."""
+    if config.data.name:
+        name = config.data.name
+    elif config.data.file is not None:
+        name = Path(config.data.file).stem
+    else:
+        raise DataError(
+            "No dataset given. Pass a .h5ad file (clocksmith train cells.h5ad), set "
+            "data.file, or name the data with data.name when passing an AnnData."
+        )
+    return re.sub(r"[^\w.-]+", "_", name)
+
+
+def dataset_dir(config: Config) -> Path:
+    """Folder holding everything written about the dataset."""
+    return config.output.root / dataset_name(config)
+
+
+def load(config: Config, adata: ad.AnnData | None = None) -> ad.AnnData:
+    """Return the cells a run uses: the batch-corrected copy if asked for, else the data.
+
+    Parameters
+    ----------
+    config
+        Names the file, and whether to use the batch-corrected copy.
+    adata
+        Cells already in memory, used instead of reading ``data.file``.
+    """
+    if config.data.batch_corrected:
+        path = dataset_dir(config) / BATCH_CORRECTED_FILE
+        if not path.exists():
+            raise DataError(f"No batch-corrected data at {path}. Run `clocksmith batch-correct`.")
+        return ad.read_h5ad(path)
+    if adata is not None:
+        return _counts(adata, config)
+    if config.data.file is None:
+        raise DataError(
+            "This run was trained on cells passed from memory, so clocksmith cannot read "
+            "them again: pass the cells as well, e.g. clocksmith.evaluate(run, adata)."
+        )
+    path = Path(config.data.file)
+    if not path.is_file():
+        raise DataError(f"data.file is {path}, which does not exist")
+    return _counts(ad.read_h5ad(path), config)
+
+
+def _counts(adata: ad.AnnData, config: Config) -> ad.AnnData:
+    """Put the layer named by ``data.layer`` in ``.X``, without copying the cells."""
+    layer = config.data.layer
+    if layer is None or adata.uns.get(_FROM_LAYER) == layer:
+        return adata
+    if layer not in adata.layers:
+        raise DataError(
+            f"data.layer is '{layer}', which is not a layer of this dataset. "
+            f"Layers: {named_layers(adata) or 'none'}"
+        )
+    return ad.AnnData(
+        adata.layers[layer],
+        obs=adata.obs,
+        var=adata.var,
+        obsm=dict(adata.obsm),
+        uns={_FROM_LAYER: layer},
+    )
+
+
+@dataclass(frozen=True)
+class GeneLists:
+    """Chromosome annotation used by the gene filters.
+
+    A list the enabled filters never consult is ``None`` rather than empty,
+    so a filter cannot silently treat an unread list as holding no genes.
+    """
+
+    autosomal: frozenset[str] | None = None
+    sex: frozenset[str] | None = None
+
+
+def read_gene_lists(config: Config) -> GeneLists:
+    """Read the gene-name files the enabled filters need, and only those."""
+    lists: dict[str, frozenset[str]] = {}
+    for name in sorted(config.genes.needed_gene_lists):
+        key = f"{name}_genes"
+        path = getattr(config.genes, key)
+        if path is None:
+            raise DataError(
+                f"The gene filters in this config need genes.{key}: a file listing "
+                f"{name} genes, one name per line"
+            )
+        if not Path(path).is_file():
+            raise DataError(f"genes.{key} is {path}, which does not exist")
+        lists[name] = frozenset(
+            pd.read_csv(path, header=None, dtype=str, keep_default_na=False)[0].str.strip()
+        )
+    return GeneLists(**lists)

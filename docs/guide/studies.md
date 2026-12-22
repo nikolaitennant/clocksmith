@@ -1,0 +1,220 @@
+# Build and test an aging clock
+
+Clocksmith connects three questions. Can these samples support a clock? What does the clock learn on animals it has never seen? Does that signal travel to a second experiment?
+
+Run `examples/build-a-clock.ipynb` from the checkout for a complete synthetic experiment, including an intervention that changes cell composition. The notebook downloads nothing. The [collection](collection.md) describes six research recipes and the source datasets.
+
+To compare donor-level pooling, save a versioned clock or validate a second cohort, follow [Freeze a clock](transfer.md) with `examples/transfer.ipynb`.
+
+## Start with the experimental unit
+
+Use one persistent ID for every animal or donor. Give related technical replicates the same ID. If the strongest available ID denotes a library, describe the result as generalization to other libraries. Repeated measurements of the same animal at different ages need a longitudinal design. This workflow requires one age per ID.
+
+```python
+import clocksmith as cs
+
+print(cs.inspect_data("brain.h5ad"))
+study = cs.prepare(
+    "brain.h5ad", age="age", sample="mouse", batch="batch",
+    cell_type="cell_type", sex="sex", units="months", layer="X",
+    preprocessing="auto", highly_variable=2000,
+)
+study.report("results/review")
+print(study.retention())
+```
+
+Read `review.html` before launching a queue. Omit optional fields that you lack. The reader suggests common aliases and asks for a choice when age or sample names are ambiguous. Check those choices, especially if the only available sample field is a library. The report counts repeated expression profiles, zero rows, missing replication and possible batch or depth effects. If one study contains all the youngest animals, additional model capacity cannot separate its effects from age.
+
+### Counts and labels
+
+| Input | How to read it |
+|---|---|
+| AnnData or `.h5ad` | Choose `layer="X"`, a named layer or `layer="raw"` for `.raw.X`. Verify that the source contains counts. |
+| 10x H5 | Use a `.h5` file. Set `gene_ids=True` for stable IDs. |
+| Matrix Market | Put `matrix.mtx`, `barcodes.tsv` and `features.tsv` or `genes.tsv` together. Compressed files are supported. The stored matrix is genes by cells. |
+| Labelled CSV or TSV | The first column holds observation IDs. Set `genes_in_rows=True` to transpose a gene by cell table. |
+| Separate annotations | Supply `metadata="samples.tsv"` or an indexed DataFrame with one row per exact observation ID. Prefix recurring barcodes with their sample identity at the source. |
+
+Duplicate IDs, blank IDs and mismatched annotation sets require a decision. Resolve gene aliases against the appropriate genome annotation before fitting. The loader never silently deduplicates or combines features.
+
+### Choose a processing recipe
+
+| Recipe | Consequence |
+|---|---|
+| `inspect` | Check the input without filtering or fitting. |
+| `auto` or `log` | Require nonnegative integer counts. Scale each profile to 10,000 across the selected model genes, then take log1p. A zero row stays zero. Integer values alone cannot prove the data are counts. |
+| `raw` | Pass counts through unchanged. Use the standalone `timeflies` preset for its original training recipe and split. |
+| `manual` | Accept already prepared nonnegative values. Supply the same scale and feature selection in the query. |
+| `scvi` | Specify a technical batch. Each fold and seed fits a correction on training data only. Every batch must occur there. The study takes log1p of corrected counts and standardizes genes using training statistics. Use this for a sensitivity study. New fits save a [portable transform](transfer.md) for complete raw query counts. |
+
+Variable genes are selected in training data separately for each fold. Auto never chooses scVI or removes outliers. To filter, add an explicit rule such as `qc={"min_counts": 200, "min_genes": 80}` after reviewing your own distributions. The audit includes per-sample median absolute deviation flags. Supply a verified `mito_prefix` for mitochondrial fractions or `doublets=True` for per-sample Scrublet scores. Optional limits include `max_mito_percent`, `max_doublet_score`, `max_counts` and `max_genes`. Numbers in this guide illustrate syntax. Set thresholds using your organism, assay and design.
+
+## Compare candidates fairly
+
+```python
+models = {
+    "linear": {"model.name": "ridge"},
+    "ordinal": {},
+    "dense": {"model.name": "mlp", "mlp.hidden_layers": [64, 32]},
+    "compact": {"model.name": "cnn", **cs.cnn_settings("small")},
+    "wide": {
+        "model.name": "cnn",
+        **cs.cnn_settings(filters=[32, 96], dense=[64], dropout=0.25),
+    },
+}
+queue = cs.plan(
+    study, models=models, folds=4, seeds=[42, 11], ensemble=True,
+    objective="unit_accuracy", settings={"training.epochs": 15},
+    details={"species": "mouse", "tissue": "brain", "gene_namespace": "symbols"},
+    output="results/brain",
+)
+print(queue.preview())
+comparison = cs.run_plan(queue)
+print(comparison.leaderboard())
+print(comparison.scores())
+```
+
+This example requests 40 model fits. `preview()` estimates one dense float32 expression matrix, numeric prediction arrays and dense correction layers. Disk usage also includes model weights, tables and reports. Peak memory depends on the architecture and batch size.
+
+A fold holds out a set of samples for testing. The next fold supplies separate validation samples for early stopping and model selection. All other samples supply training data. Default rotations distribute age groups across folds. For an existing design pass `folds=[["a", "b"], ["c", "d"], ["e", "f"]]` with every eligible sample exactly once. Classification requires three or more samples per class and class coverage in training. Use `cs.train` for a prespecified split outside this design.
+
+Seeds are repeated fits of the same cohort. An integer `seeds=5` expands to 42, 11, 1, 100 and 999. Use `seeds=[5]` for one fit with seed 5. Within a candidate, average class probabilities or regression estimates before scoring. `ensemble=True` adds an equal average of the candidates. Provide a mapping of positive, prespecified weights to change the mixture. The ensemble competes like any other candidate. Ties favor the first recipe. Disagreement records spread among components and has no confidence-interval interpretation.
+
+| Goal | Choose | Report |
+|---|---|---|
+| Classify unseen samples | `task="classification"`, `objective="unit_accuracy"` | Mean within-sample fraction correct. Also inspect macro F1, Brier score, reliability bins and confusion matrix. |
+| Estimate chronological age | `task="regression"`, `objective="unit_mae"` | Average predictions within each subject, then average absolute errors across subjects. |
+| Score numeric age classes | `objective="unit_mae"` with classification | Probability-weighted age. The classifier cannot validate intermediate ages that were never measured. |
+
+Other objectives include `accuracy`, `macro_f1`, `brier` and `mae`. The validation leaderboard weights folds equally. The outer predictions estimate performance of the entire selection process. Confidence intervals resample independent IDs with fixed predictions. They exclude the uncertainty from fitting new clocks. Never retune on the outer results and describe them as a fresh confirmation.
+
+### Change the model
+
+See [models](models.md) for the eleven built-in choices. `models="all"` includes applicable built-ins, omitting ordinal for nonnumeric targets or regression and XGBoost where unavailable or on macOS. Prefer a small, prespecified list. The default ridge and logistic classifiers can fit the same L2 model. Avoid giving identical choices duplicate votes.
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+def make_linear(*, seed, strength=0.25):
+    return LogisticRegression(C=strength, max_iter=5000, random_state=seed)
+
+cs.register_model("linear-v1", make_linear)
+custom = cs.plan(
+    study,
+    models={"linear-v1": {"model.options": {"strength": 0.1}}, "mlp": {}},
+    output="results/custom",
+)
+```
+
+A scikit-learn factory creates a fresh estimator for each fit and accepts the same dense or sparse feature matrix as the built-ins. Classification requires `predict_proba` and encoded `classes_` in order. Regression must return one finite number per row. For PyTorch use `kind="torch"` and accept `seed`, `n_genes` and `n_outputs`. Return a fresh `nn.Module` mapping a batch of expression vectors to logits or one regression output. Register the same versioned factory before restoring a custom network. Change the name when its implementation changes. Configuration files never import arbitrary Python paths. Load joblib files only from trusted sources.
+
+### Three experiments worth trying
+
+1. Compare cells against `study.bulk().benchmark(task="regression", models=["ridge", "elastic_net"], output="results/bulk")`. Pass the original test groups for a paired comparison. `study.bulk(by_cell_type=True, min_cells=20)` aggregates by sample and cell type while keeping every animal together. Raw counts are required. Retained sample metadata must be constant within each aggregate.
+2. Train separate clocks with `cs.train_by(study, group="cell_type", models=["ridge", "mlp"], output="results/types")`. Read `groups.csv` for groups with insufficient replication. Compare errors on shared samples before drawing conclusions.
+3. Compare the clock with the median or majority, depth, technical batch and cell-type composition controls. Each available control gets one feature row per subject. `permutations=1000` also shuffles numeric ages across held-out sample means with predictions fixed. This is a diagnostic. It does not refit the full selection pipeline under a null hypothesis.
+
+## Freeze and transfer
+
+```python
+clock = cs.load_clock("results/brain")  # equivalent to comparison.best()
+print(clock.describe())
+check = clock.check_compatibility(
+    "external.h5ad", sample="mouse", details={"species": "mouse", "tissue": "brain"},
+    important=["GeneA", "GeneB"], layer="X",
+)
+print(check)
+external = clock.validate("external.h5ad", sample="mouse", layer="X")
+external.publication_report("results/external")
+```
+
+The local clock averages the saved fits of the best mean-validation recipe across folds and seeds. Keep the whole study folder together. The reported outer scores belong to the selection procedure. Evaluate the pooled artifact on independent animals.
+
+Check gene coverage, absent high-importance genes, training age range, sample IDs, species, tissue, assay and feature namespace. Metadata checks compare supplied annotations. Missing declarations remain unknown. Duplicate names are rejected. Explicit `missing_genes="zero"` treats absent genes as undetected and can change normalization. Prefer validation with the same genes masked before relying on this assumption. No automatic cross-species mapping occurs.
+
+Use `clock.apply` for unlabelled data or native scores, and `clock.validate` for an external study with the original age column, compatible units and independent sample IDs. The latter rejects known overlapping IDs. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases. Pseudobulk clocks sum query counts by their recorded rule. Supply `keep=["arm", "sex"]` to retain constant annotations or `aggregated=True` for already summed counts.
+
+## Compare an intervention
+
+```python
+result = clock.apply("intervention.h5ad", sample="mouse", layer="X")
+controls = result.predictions["arm"].eq("control")
+print(result.calibration(controls, group="collection_date"))
+print(result.compare("arm", "control", within=["age", "sex", "cell_type"]))
+print(result.composition("arm", "control", within=["age", "sex"], cell_type="cell_type"))
+result.publication_report("results/intervention")
+```
+
+Calibration leaves out one control sample at a time or all controls from the same collection group. The ledger retains failed and out-of-range cases. Comparisons remain on the native clock scale. Use the [calibration guide](acceleration.md) before interpreting scores as days.
+
+Matched contrasts compare sample means within each stratum. Unmatched strata stay visible. One sample per arm is descriptive. With replication, Welch intervals describe uncertainty conditional on the observed composition. Standardized contrasts use the mean control fractions on types present in every subject in the stratum. The reported coverage is the fraction of the reference mixture retained. A change in a clock reading alone cannot establish a causal effect or a change in the rate of aging.
+
+### Bring predictions or pathway annotations
+
+```python
+import pandas as pd
+
+table = pd.read_csv("external-clock.csv", index_col=0)
+other = cs.import_predictions(
+    table, target="age", units="months", sample="mouse",
+    provenance="Independent experiment A, external estimator version 2",
+    classes=["3", "18", "24"], expected_ids=result.predictions.index,
+)
+```
+
+For classification supply `probability_3`, `probability_18` and `probability_24` in this example. For regression supply `predicted` and omit `classes`. Use `training_samples` to check known overlaps. Imported predictions remain explicitly unverified. `cs.ensemble([result, other])` aligns rows and classes and rejects conflicting age labels, fold IDs or units. For gene interpretation use `cs.gene_importance`, `cs.compare_rankings` and `cs.enrich(selected_genes, gene_sets, universe=tested_genes)`. The enrichment table includes unmeasured genes and Benjamini–Hochberg adjusted Fisher tests over the supplied sets.
+
+## Compare frozen clocks
+
+Use two results from `clock.validate` or `cs.import_predictions` on one labelled
+cohort. Both need the same observation IDs, sample column, observed ages, age
+units and prediction type. Set the index to explicit cell or sample IDs.
+A default row counter cannot verify pairing. For classification the class sets must match. The
+reference class order resolves exact probability ties. Preserve `fold` or
+`clocksmith_fold` when you import predictions from separate test folds.
+
+```python
+scores = cs.compare_clocks({"baseline": external, "candidate": other}, reference="baseline")
+print(scores[["metric", "delta", "lower", "upper", "wins", "ties", "losses"]])
+print(scores[["samples", "worst_sample", "worst_score"]])
+```
+
+For classification, calculate accuracy per sample and average the accuracies.
+A delta of 0.01 means a gain of one percentage point. For regression, average
+the predictions within each sample before taking the absolute error. A
+negative delta means a smaller error. The worst sample is the first in ID
+order if scores tie.
+
+The 95% interval resamples paired samples 2,000 times by default. It treats
+the fitted models as fixed and the samples as independent. A single sample
+gives no interval. Shared donors or pools can make the interval too narrow.
+An imported table cannot establish how training data were selected. Check
+sample independence and choose a reference before looking at test performance.
+The `examples/compare-clocks.ipynb` notebook runs a complete example.
+
+## Reproduce and share
+
+```bash
+clocksmith catalog
+clocksmith inspect cells.h5ad
+clocksmith study study.yaml --dry-run
+clocksmith study study.yaml --review
+clocksmith study study.yaml
+clocksmith catalog --html results
+clocksmith transfer results/study independent.h5ad --sample animal --check
+clocksmith transfer results/study independent.h5ad --sample animal --validate
+```
+
+Copy `examples/study.yaml` next to the data and adjust the fields. File paths in a plan resolve relative to its location. The same study runs from `cs.run_study("study.yaml")`. Resume from the same file in the same environment. To regenerate a study from a saved plan use `clocksmith study results/study/study.yaml`. In-memory studies need an equivalent source via `--data` or the original Python construction. Register custom factories in Python first.
+
+| Artifact | How to use it |
+|---|---|
+| `catalog.html` | Browse local results and six source-linked recipes after running the catalog command. |
+| `index.html`, `samples.svg`, `samples.png` | Read the results offline and reuse the sample-level figure. |
+| `review.html`, `inclusion.csv`, `retention-by-group.csv` | Check every filtering decision and retention by annotation. For pseudobulk inputs also see `input-cells/`. |
+| `study.yaml`, `study.sha256`, `splits.csv`, `fits.csv` | Verify the plan, identity, partitions, settings, fit time and warnings. |
+| `leaderboard.csv`, `validation.csv`, `outer.csv` | Separate selection from held-out performance. |
+| `samples.csv`, `predictions.csv`, `controls.csv`, `intervals.csv`, `by-group.csv` | Investigate failures and uncertainty. |
+| `clock.json`, `runs/`, `model-card.md`, `versions.json`, `methods.md` | Review the local clock, evidence and reproducibility record. |
+
+Reports and manifests may contain sample IDs, annotations and local paths. Review them before sharing. Existing [export restrictions](results.md) still apply. A local study does not grant permission to redistribute data or weights.

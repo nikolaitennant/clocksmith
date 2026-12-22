@@ -1,0 +1,36 @@
+# Copy next to your count matrix. Paths in this file are relative to this file.
+# Inspect before fitting with clocksmith inspect cells.h5ad
+# Preview with clocksmith study study.yaml --dry-run
+data: cells.h5ad
+prepare:
+  age: age
+  sample: animal
+  units: days
+  layer: X
+  batch: batch
+  sex: sex
+  cell_type: cell_type
+  preprocessing: auto
+  # Optional filters require explicit thresholds.
+  # qc: {min_counts: 100, min_genes: 40}
+  # highly_variable: 2000
+# Uncomment for one summed count vector per animal.
+# bulk: {by_cell_type: false, min_cells: 20}
+benchmark:
+  task: classification
+  objective: unit_accuracy
+  models:
+    ridge: {}
+    ordered: {model.name: ordinal}
+    dense: {model.name: mlp, mlp.hidden_layers: [64, 32]}
+    compact: {model.name: cnn, cnn.dropout: 0.25}
+  complexity: small
+  ensemble: true
+  folds: 3
+  seeds: [42]
+  settings:
+    training.epochs: 15
+    training.patience: 3
+    training.batch_size: 64
+  output: results/study
+  device: auto
