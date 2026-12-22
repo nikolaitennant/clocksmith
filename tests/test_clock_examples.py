@@ -95,3 +95,79 @@ def test_transfer_notebook_on_independent_animals(monkeypatch, tmp_path):
     assert scope["result"].predictions["animal"].nunique() == 9
     assert scope["bench"].scores.samples.tolist() == [18, 18, 18]
     assert len(scope["clock"].runs) == 3
+
+
+def test_validation_notebook_reports_missing_dates_and_intervals(monkeypatch, tmp_path):
+    monkeypatch.setenv("CLOCKSMITH_WORKSPACE", str(tmp_path))
+    book = json.loads((EXAMPLES / "validate-a-clock.ipynb").read_text(encoding="utf8"))
+    scope = {}
+    for cell in book["cells"]:
+        if cell["cell_type"] == "code":
+            exec(compile("".join(cell["source"]), cell["id"], "exec"), scope)
+    assert scope["comparison"].scores.samples.eq(18).all()
+    rows = scope["groups"]
+    assert (
+        rows.loc[(rows.method == "bounded") & (rows.held_group == "last"), "retained"].item() == 0
+    )
+    assert len(scope["intervals"]) == 6
+    assert scope["intervals"].n_calibration.eq(12).all()
+    assert "no supported controls in last" in scope["dates_report"].read_text(encoding="utf8")
+    assert (scope["intervals_report"].parent / "prediction_intervals.csv").exists()
+
+
+def test_feature_panels_read_annotation_before_training(monkeypatch, tmp_path):
+    import clocksmith as cs
+
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    import paper_panels as panels
+
+    atlas = tmp_path / "cells.h5ad"
+    cells = cs.datasets.synthetic()
+    cells.var["type"] = ["coding", "RNA"] * 24
+    cells.write_h5ad(atlas)
+    plan = panels.feature_variants(
+        annotation="type", version="v1", coding="coding", noncoding="RNA"
+    )
+    panels.check_features(atlas, plan)
+    assert len(plan) == 15
+    assert plan["variable-CNS-neuron"]["genes.highly_variable"] == 5000
+    plan["coding-CNS-neuron"]["genes.types"] = ["absent"]
+    with pytest.raises(cs.DataError, match="annotation types"):
+        panels.check_features(atlas, plan)
+
+
+def test_panels_require_matching_seeds_and_test_cells(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    import paper_figures as charts
+    import paper_panels as panels
+
+    panels_to_run = {"forest": {}, "logistic": {}}
+    folders = [tmp_path / key for key in panels_to_run]
+    for folder, ids in zip(folders, [["a", "b"], ["a", "c"]], strict=True):
+        folder.mkdir()
+        (folder / "run.json").write_text("{}")
+        pd.DataFrame({"cell": ids}).to_csv(folder / "predictions.csv", index=False)
+    scores = pd.DataFrame(
+        {
+            "variant": list(panels_to_run),
+            "seed": [11, 42],
+            "f1": 0.5,
+            "cells": 2,
+            "trained_on": "all",
+            "cell_type": "all",
+            "scored_on": "all",
+            "folder": folders,
+        }
+    )
+    coverage = panels.coverage(scores, panels_to_run, [42, 11])
+    assert coverage.missing.tolist() == [[42], [11]]
+    with pytest.raises(ValueError, match="Unequal seed"):
+        charts._scores(scores, list(panels_to_run))
+    scores["seed"] = 42
+    both = pd.concat([scores, scores.assign(seed=11)])
+    assert panels.coverage(both, panels_to_run, [42]).extra.tolist() == [[11], [11]]
+    assert panels.coverage(both, panels_to_run, [42]).complete.all()
+    with pytest.raises(ValueError, match="Different test cells"):
+        panels.write_manifest(scores, tmp_path, panels_to_run, [42])
+    pd.DataFrame({"cell": ["b", "a"]}).to_csv(folders[1] / "predictions.csv", index=False)
+    assert panels.write_manifest(scores, tmp_path, panels_to_run, [42]).complete.all()

@@ -87,3 +87,30 @@ epochs and keeps the weights from the best epoch. Runs are seeded.
 The `logistic`, `random_forest` and `xgboost` sections are passed straight to
 the estimator's constructor, so any argument the library accepts can be set
 there.
+
+## Test features from a frozen encoder
+
+An encoder can represent a cell by a vector of numbers. To see whether those numbers help predict age, compare them to RNA counts on the same animals. [Independent evaluations of single-cell foundation models](https://link.springer.com/article/10.1186/s13059-025-03574-x) make simple baselines especially useful.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+study = cs.prepare(
+    "cells.h5ad", age="age", sample="animal", units="months",
+    preprocessing="raw", layer="X",
+)
+vectors = pd.read_csv("vectors.csv", index_col="cell_id")
+bench = cs.embedding_benchmark(
+    study, {"encoder": vectors},
+    provenance={"encoder": "Study encoder v1, trained on cohort A, mean of last layer"},
+    task="regression", folds=3, output="results/features",
+)
+print(bench.scores)
+```
+
+Use exactly one row per retained cell and keep the original IDs. Generate the embeddings separately with a frozen model that did not see your evaluation data. Record the encoder version, training cohorts, input transformation and extraction layer. Clocksmith checks alignment and finite values. It cannot verify the encoder’s training history.
+
+Each animal contributes one mean embedding. The RNA comparator sums counts, scales each sample to 10,000 and applies `log1p`. A second comparator uses the log-transformed mean counts per cell and cell count. All representations share the same grouped splits, with scaling learned on training samples only. The fixed models use ridge regression or logistic classification. No hyperparameters are selected on validation or test animals.
+
+Open `scores.csv` for the paired comparison, `predictions.csv` for one test prediction per sample and method, and `inputs.json` for splits, input hashes and encoder details. Keep the sample IDs private. For a fully simulated example, run `validate-a-clock.ipynb`.

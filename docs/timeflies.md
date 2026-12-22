@@ -62,6 +62,18 @@ The notebook includes comparisons by cell type, train and test sex, model family
 
 [Figure 4](https://www.nature.com/articles/s41598-026-48613-0/figures/4) compares age-predictive genes with expression differences in fly models of Alzheimer's disease. Estimating age in a different cohort is a separate [transfer analysis](guide/transfer.md). The notebook covers selected computational analyses. The publication describes the pathway enrichment and the independent lifespan experiment.
 
+### What the notebook exports
+
+The default plan uses seed 42 for each comparison. The reference series has five seeds. Set `CLOCKSMITH_REPEAT=1` to request all five for each panel. `seed-coverage.csv` lists missing or extra seeds. The notebook checks that comparisons use the same held-out nuclei for a given cell type and scoring sex. Keep `panel-manifest.json` private. It contains cell identifiers, SHAP selections when recorded, file hashes and the analysis settings. An older fit may lack the SHAP background IDs.
+
+For the [Figure 4 design](https://pmc.ncbi.nlm.nih.gov/articles/PMC13237136/#Fig4), the notebook retains the top 50 genes for each sex and neuron type before matching. It reports higher and lower expression relative to controls separately for Aβ42 at day 20 and hTau at day 30. Read `directional-top50-seed42.csv` for individual genes and the accompanying counts file for totals. The wider top-100 screen stays in `descriptive-de-overlap.csv`. With one biological sample per arm, these cell-level comparisons are descriptive.
+
+For a new analysis by gene type, set `features` in the first code cell with your annotation release and labels. The resulting table compares all genes, coding genes, the specified noncoding class and highly variable genes selected within training. The earlier prefix filter leaves a mixture of gene types when it removes lncRNA names. See [gene selection and direction](guide/evaluation.md#select-a-gene-panel).
+
+The seed-42 confusion grid compares predictions across training and test sexes within each cell type. Read across a row for one observed age. See `confusion-counts-seed42.csv` for the raw counts and `lnc-membership-seed42.csv` for the genes shared by any combination of cell types under the historical name filter.
+
+These are reanalysis tools. Exact figure reproduction requires the original training artifacts, annotation, gene lists and analysis settings. The lifespan experiment requires separate survival data.
+
 ## Citation
 
 Nikolai Tennant, Ananya Pavuluri, Gunjan Singh, Kaitlyn Cortez, Kate O’Connor-Giles, Erica Larschan and Ritambhara Singh. [An snRNA-seq aging clock for the fruit fly head sheds light on sex-biased aging](https://doi.org/10.1038/s41598-026-48613-0). *Scientific Reports* **16**, 17434 (2026).

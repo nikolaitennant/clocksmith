@@ -41,6 +41,10 @@ is shown.
 
 .. autofunction:: clocksmith.predict
 
+.. autofunction:: clocksmith.embedding_benchmark
+
+.. autoclass:: clocksmith.EmbeddingResult
+
 .. autofunction:: clocksmith.acceleration
 
 .. autofunction:: clocksmith.calibrate
@@ -91,6 +95,10 @@ is shown.
 .. autofunction:: clocksmith.gene_importance
 
 .. autofunction:: clocksmith.gene_overlap
+
+.. autofunction:: clocksmith.directional_overlap
+
+.. autofunction:: clocksmith.read_gmt
 
 .. autofunction:: clocksmith.compare_rankings
 
@@ -154,6 +162,6 @@ See [the study guide](../guide/studies.md) for a complete experiment.
 .. autofunction:: clocksmith.ensemble
 .. autofunction:: clocksmith.compare_clocks
 .. autoclass:: clocksmith.TransferResult
-   :members: scores, calibration, compare, composition, publication_report
+   :members: scores, calibration, prediction_intervals, compare, composition, publication_report
 .. autofunction:: clocksmith.enrich
 ```

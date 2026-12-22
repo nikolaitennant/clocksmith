@@ -29,14 +29,14 @@ The documentation in `docs/` is built with Sphinx, and CI fails on any
 warning:
 
 ```bash
-uv sync --group docs
-uv run --group docs sphinx-build -W -b html docs docs/_build/html
+uv sync --locked --python 3.13 --no-dev --group docs
+uv run --python 3.13 --no-sync sphinx-build -W -b html docs docs/_build/html
 ```
 
 ### Publishing the manual
 
 The [public manual](https://nikolaitennant.com/clocksmith/) uses GitHub Pages.
-Build into a fresh folder with `uv run --group docs python docs/build_pages.py outputs/pages-review`.
+Build into a fresh folder with `uv run --python 3.13 --no-sync python docs/build_pages.py outputs/pages-review`.
 Review the generated pages, API text, search index and file list before publishing.
 Keep study results, weights, source modules and local paths out of that directory.
 The build checks file types and common private paths. It cannot judge research sensitivity.

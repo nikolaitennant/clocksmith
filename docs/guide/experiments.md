@@ -34,6 +34,34 @@ for train_sex, test_sex in [("female", "male"), ("male", "female")]:
 Each evaluation is written inside the run, under `evaluations/males/`
 (or whichever cells it scored), next to the run's own scores.
 
+## Reproduce a single fit
+
+```python
+import clocksmith
+
+run = clocksmith.train(
+    "cells.h5ad", target="age", model="mlp",
+    settings={"holdout.n_cells": 0.1}, skip_existing=True,
+)
+print(run.run_dir)
+print(clocksmith.runs("cells.h5ad"))
+```
+
+This example tests random cells. For a claim about new samples, reserve **whole samples for both validation and testing**. For example, with libraries A–F, use A and B to fit, C and D to stop training, and E and F to test. Make sure training includes every target class. Give each split its own dataset name.
+
+```python
+strict = clocksmith.train(
+    "cells.h5ad", dataset="by-library", target="age",
+    settings={
+        "holdout.group_by": "library",
+        "holdout.test_groups": ["E", "F"],
+        "holdout.validation_groups": ["C", "D"],
+    },
+)
+```
+
+Each dataset gets a folder in `results/` with `split.json`, `summary.csv` and a directory per run containing the model, preprocessing, configuration, scores and per-cell predictions. Choose models using validation scores. Reserve the test set for reporting.
+
 ## Preview and run a queue
 
 For a batch to leave running on a server, list the variants in a file:

@@ -90,6 +90,15 @@ def check_server(tmp, root):
     sys.stdout.write("Local login, direct notebook launch, kernel and reuse passed\n")
 
 
+def run_book(name):
+    book = json.loads(Path(name).read_text(encoding="utf8"))
+    scope = {}
+    for cell in book["cells"]:
+        if cell["cell_type"] == "code":
+            exec(compile("".join(cell["source"]), f"{name} {cell['id']}", "exec"), scope)
+    return scope
+
+
 def check_controls(root):
     import anndata as ad
     import numpy as np
@@ -103,12 +112,8 @@ def check_controls(root):
     cells = ad.AnnData(counts, obs=obs)
     cells.layers["counts"] = counts.copy()
     cells.write_h5ad(root / "data" / "example.h5ad")
-    scope = {}
     with contextlib.chdir(root / "examples"):
-        book = json.loads(Path("check-data.ipynb").read_text(encoding="utf8"))
-        for cell in book["cells"]:
-            if cell["cell_type"] == "code":
-                exec(compile("".join(cell["source"]), cell["id"], "exec"), scope)
+        scope = run_book("check-data.ipynb")
         scope["inspect_columns"]()
         assert scope["layer"].value is None
         scope["check_data"]()
@@ -124,6 +129,22 @@ def check_controls(root):
         assert list(root.glob("results/check-*/review.html"))
 
 
+def check_examples(root):
+    from clocksmith.launcher import BOOKS
+
+    with contextlib.chdir(root / "examples"):
+        for name in BOOKS:
+            if name == "check-data.ipynb":
+                continue
+            with contextlib.redirect_stdout(io.StringIO()):
+                result = run_book(name)
+            if name == "timeflies-paper.ipynb":
+                assert not result["TRAIN"]
+            sys.stdout.write(f"Ran {name}\n")
+    for report in ("quickstart", "validation/dates", "validation/intervals"):
+        assert (root / "results" / report / "index.html").is_file()
+
+
 if __name__ == "__main__":
     from clocksmith.shortcuts import install
 
@@ -137,6 +158,16 @@ if __name__ == "__main__":
         sys.stdout.write(f"{link.name} created in a temporary directory\n")
         check_server(tmp, root)
         if "--ui-only" not in sys.argv:
+            for key in tuple(os.environ):
+                if key.startswith("CLOCKSMITH_"):
+                    del os.environ[key]
+            os.environ.update(
+                CLOCKSMITH_WORKSPACE=str(root),
+                CLOCKSMITH_CACHE=str(tmp / "cache"),
+                MPLBACKEND="Agg",
+                OMP_NUM_THREADS="2",
+            )
             with contextlib.redirect_stdout(io.StringIO()):
                 check_controls(root)
             sys.stdout.write("File selection, layer choice and data check passed\n")
+            check_examples(root)

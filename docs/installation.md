@@ -1,6 +1,6 @@
 # Installation
 
-Use 64-bit Python 3.11–3.13 on macOS, Windows or Linux. Python 3.12 is a good starting point.
+Use 64-bit Python 3.11.5–3.13 on macOS, Windows or Linux. Python 3.12 is a good starting point.
 
 Download the development version from [GitHub](https://github.com/nikolaitennant/clocksmith). With Git installed, run the following commands.
 
@@ -50,7 +50,7 @@ JupyterLab opens `examples/quickstart.ipynb` directly. Choose **Run → Run All 
 
 By default the project lives in `~/Clocksmith`. Existing files stay intact. In the JupyterLab file browser you can find the following folders.
 
-- `examples` contains six notebooks, helper scripts and study plans. Start with `quickstart.ipynb`. Use `build-a-clock.ipynb` for a full study, `compare-clocks.ipynb` to compare models and genes, and `transfer.ipynb` to validate a frozen clock. The TimeFlies notebook previews a plan. A full run requires the source data and additional dependencies.
+- `examples` contains seven notebooks, helper scripts and study plans. Start with `quickstart.ipynb`. Use `build-a-clock.ipynb` for a full study, `compare-clocks.ipynb` to compare models and genes, and `transfer.ipynb` to validate a frozen clock. Try `validate-a-clock.ipynb` to check how it handles new samples and estimate uncertainty. The TimeFlies notebook previews a plan. A full run requires the source data and additional dependencies.
 - `data` is for your own files. Add a copy of an `.h5ad` file, open `examples/check-data.ipynb` and run all cells. Select **Inspect columns**, confirm the age, sample ID, count source and units, then choose **Check data**. Large matrices must fit in memory.
 - `results` contains saved reports, including `quickstart/index.html` and `check-…/review.html`. Read the review before fitting a model to your own data.
 - `docs/guide` contains the study and model guides.

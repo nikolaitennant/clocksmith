@@ -7,7 +7,7 @@ name = "clocksmith"
 dynamic = ["version"]
 description = "Build aging clocks from single-cell RNA-seq and check what they learned"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "Nikolai Tennant" }, { name = "Singh Lab, Brown University" }]
@@ -64,7 +64,8 @@ Paper = "https://doi.org/10.1038/s41598-026-48613-0"
 test = ["pytest>=8", "pytest-cov>=5"]
 lint = ["ruff>=0.9", "mypy>=1.13", "types-PyYAML", "pandas-stubs", "scipy-stubs"]
 docs = [
-    "sphinx>=8",
+    "sphinx>=9.2",
+    "docutils>=0.23.1",
     "furo",
     "myst-parser>=4",
     "sphinx-copybutton",
@@ -76,6 +77,10 @@ dev = [
     "pre-commit>=4",
     "clocksmith[xgboost,shap,tune]",
 ]
+
+# The documentation toolchain needs a newer interpreter than the library.
+[tool.uv.dependency-groups]
+docs = {requires-python = ">=3.13"}
 
 [tool.hatch.version]
 source = "vcs"
@@ -97,6 +102,7 @@ packages = ["src/clocksmith"]
 "examples/compare-clocks.ipynb" = "clocksmith/_starter/examples/compare-clocks.ipynb"
 "examples/timeflies-paper.ipynb" = "clocksmith/_starter/examples/timeflies-paper.ipynb"
 "examples/transfer.ipynb" = "clocksmith/_starter/examples/transfer.ipynb"
+"examples/validate-a-clock.ipynb" = "clocksmith/_starter/examples/validate-a-clock.ipynb"
 "examples/check-data.ipynb" = "clocksmith/_starter/examples/check-data.ipynb"
 "examples/paper_panels.py" = "clocksmith/_starter/examples/paper_panels.py"
 "examples/paper_figures.py" = "clocksmith/_starter/examples/paper_figures.py"
@@ -132,6 +138,7 @@ include = [
     "examples/compare-clocks.ipynb",
     "examples/timeflies-paper.ipynb",
     "examples/transfer.ipynb",
+    "examples/validate-a-clock.ipynb",
     "examples/check-data.ipynb",
     "examples/paper_panels.py",
     "examples/paper_figures.py",

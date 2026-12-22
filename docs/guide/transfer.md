@@ -84,3 +84,52 @@ clocksmith transfer models/brain-v1 controls.h5ad --sample mouse --layer X --val
 ```
 
 Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.
+
+## Check whether calibration helps
+
+A curve can appear accurate if it drops difficult samples. Use a separate cohort of known controls to check how often a calibration returns an estimate. With a collection date per animal, exclude all animals from the same date together.
+
+```python
+test = clock.validate(
+    "controls.h5ad", sample="mouse", layer="X", keep=["condition", "date", "sex"]
+)
+controls = test.predictions["condition"].eq("control")
+review = test.calibration(controls, group="date", by="sex")
+print(test.tables["calibration_summary"])
+print(test.tables["calibration_groups"])
+print(test.tables["control_order"])
+test.publication_report("results/calibration")
+```
+
+Supply the appropriate observation columns in your data. Omit `by` for a pooled age-order check. Omit `group` to hold out one independent sample at a time. A repeated reading is still part of the same sample.
+
+- **Native** uses the mean reading for each sample. **Linear** fits age as a function of that reading and may extrapolate. **Bounded** inverts a monotone reference curve within its supported range. Both fits leave out the group being scored.
+- **Coverage** counts every eligible sample. Inspect missing and partially supported groups. A missing estimate has no measurable prediction error.
+- **Matched group MAE** averages absolute errors on the same samples for every method, first within each group and then across groups with at least one shared sample. Check the denominator alongside the error. An empty comparison stays blank.
+- **Control order** compares the mean native reading at successive ages within each stratum. Increasing means are a diagnostic. They do not establish treatment effects.
+
+Choosing a calibration on this cohort makes it development data. Keep a separate cohort to test the chosen procedure.
+
+## Put intervals on individual predictions
+
+For a single fixed model, set aside independent calibration animals before training or choosing any transformation. Import their readings and those of new animals together. Only calibration animals need known ages.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+readings = pd.read_csv("readings.csv", index_col="id")
+result = cs.import_predictions(
+    readings, target="age", sample="animal", units="months",
+    provenance="Frozen ridge model, independent cohort, v1",
+)
+intervals = result.prediction_intervals(
+    readings["role"].eq("calibration"), coverage=0.90
+)
+print(intervals[["sample", "estimate", "lower", "upper"]])
+result.publication_report("results/intervals")
+```
+
+Include a numeric `predicted` column. Clocksmith takes one absolute error per calibration animal, using its mean reading. For target coverage *p* and *n* calibration animals it takes the error at rank ⌈(*n* + 1) *p*⌉ in ascending order. At 90% this needs at least nine animals even to yield a finite interval. More calibration data usually give a more useful estimate.
+
+[Split conformal prediction](https://arxiv.org/abs/2107.07511) targets marginal coverage under exchangeability. It gives no guarantee for a specific animal, subgroup or new experimental setting. Do not pool cross-validation predictions, fit an age mapping on these calibration animals or treat cells as independent animals. The worked example in `validate-a-clock.ipynb` uses separate simulations for the two exercises.

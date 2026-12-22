@@ -1,6 +1,6 @@
 # Notebooks
 
-The six notebooks cover different points in a study. Start with the first to see a complete experiment on a small simulated dataset. The data review and the TimeFlies analysis are independent of that exercise.
+The seven notebooks cover different points in a study. Start with the first to see a complete experiment on a small simulated dataset. The data review and the TimeFlies analysis are independent of that exercise.
 
 ## Open a notebook
 
@@ -20,6 +20,7 @@ JupyterLab opens the quick start. Select another notebook from `examples` in the
 | `build-a-clock.ipynb` | [Plan an experiment](guide/studies.md), compare controls and see how cell composition affects predicted age. |
 | `compare-clocks.ipynb` | Score two clocks on the same animals and check whether [SHAP rankings](guide/evaluation.md) survive a change of seed. |
 | `transfer.ipynb` | Save a clock, check input compatibility and [test an independent cohort](guide/transfer.md). |
+| `validate-a-clock.ipynb` | Compare saved cell features with RNA baselines, inspect missing controls and put [intervals on predictions](guide/transfer.md). |
 
 ## Work with experimental data
 

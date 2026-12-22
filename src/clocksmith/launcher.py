@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import webbrowser
+from collections.abc import Callable
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -17,6 +18,7 @@ BOOKS = (
     "build-a-clock.ipynb",
     "check-data.ipynb",
     "transfer.ipynb",
+    "validate-a-clock.ipynb",
     "compare-clocks.ipynb",
     "timeflies-paper.ipynb",
 )
@@ -131,7 +133,8 @@ def launch(workspace: Path | None, *, browser: bool = True, shortcut: bool = Fal
     from jupyterlab.labapp import LabApp
 
     sys.stdout.write(f"Opening Clocksmith in {root}\n")
-    LabApp.launch_instance(
+    launch_lab: Callable[..., None] = LabApp.launch_instance
+    launch_lab(
         argv=[
             "--ServerApp.ip=127.0.0.1",
             f"--ServerApp.root_dir={root}",

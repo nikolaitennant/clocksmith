@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Validation and interpretation
+
+- Compare frozen cell embeddings with summed counts and sequencing depth on the same animals. Try `validate-a-clock.ipynb` with simulated data.
+- Check how often a calibration returns an age estimate, including entire groups it misses. Add split conformal prediction intervals for a fixed model.
+- Choose a versioned gene list or annotation, save the retained features and compare a clock's top genes with increases and decreases in expression. Read local GMT pathway files.
+- Record SHAP reference cells and check the TimeFlies panels for missing seeds or mismatched test cells.
+- Use Python 3.11.5 or newer for Clocksmith and Python 3.13 for the documentation build.
+
 ### First public development version
 
 Clocksmith is a Python toolkit for building, interpreting and evaluating aging clocks from single-cell and single-nucleus RNA sequencing data.

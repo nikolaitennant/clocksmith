@@ -120,3 +120,43 @@ IDs must be measured. Use a stated mapping for renamed or missing genes.
 The table reports the fraction of fits containing each gene in the top N,
 its rank for each fit and its best, worst and mean ranks. Rank stability
 measures agreement between fits. Testing a mechanism requires separate evidence.
+
+## Select a gene panel
+
+To test a biological hypothesis, choose the panel before looking at held-out predictions. In this example, `study` is a [prepared study](studies.md). Substitute the annotation column and release from your own data.
+
+```python
+panels = {
+    "all": {"model.name": "ridge"},
+    "coding": {
+        "model.name": "ridge",
+        "genes.annotation": "gene_biotype",
+        "genes.types": ["protein_coding"],
+        "genes.version": "annotation release 1",
+    },
+}
+plan = cs.plan(study, models=panels, task="regression", ensemble=False, folds=3)
+print(plan.preview())
+```
+
+Alternatively use `"genes.include": ["gene-1", "gene-2"]` with `genes.version` in place of the annotation and types. Files use exact IDs in matrix order. The grouped plan checks the filters before fitting. Each versioned run writes `gene-panel.json` with absent IDs, missing annotations and the ordered features remaining after any training-only selection. To hold a gene permutation fixed across training seeds, set both `genes.shuffle` and `genes.shuffle_seed`.
+
+## Compare clock genes with expression changes
+
+Start with one ranking and one expression contrast, matched on sex, age and cell type where appropriate. In the example the contrast contains a `gene` column, signed `logfoldchanges` (case minus reference) and adjusted p-values in `q`.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+contrast = pd.read_csv("contrast.csv", keep_default_na=False, na_values=[""])
+ranking = cs.gene_importance("results/reference-fit")
+measured = set(contrast["gene"]) & set(ranking.index)
+hits = cs.directional_overlap(ranking, contrast, top=50, cutoff=0.05, universe=measured)
+print(hits["direction"].value_counts())
+hits.to_csv("directions.csv", index=False)
+```
+
+Ranks are fixed before matching. An unmeasured gene keeps its place in the top 50. The direction refers to expression in the contrast. SHAP importance alone gives no direction of effect. For a sample-level contrast from `cs.differential_expression`, pass `effect="delta_log2_cpm"`. With insufficient replication, restrict interpretation to descriptive differences and use `cutoff=None`.
+
+For a pathway analysis, read a local GMT file with `pathways = cs.read_gmt("pathways.gmt")`. Use `cs.enrich(selected, pathways, universe=measured)` with a nonempty set of selected genes and the appropriate eligible background. Record the gene identifier mapping, annotation release and selection rule. The enrichment calculation uses Fisher tests with Benjamini–Hochberg adjustment.
