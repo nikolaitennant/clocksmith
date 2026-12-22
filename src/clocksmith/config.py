@@ -196,9 +196,15 @@ class GeneConfig:
     highly_variable: int | None = None
     sex_genes: Path | None = None
     autosomal_genes: Path | None = None
+    annotation: str | None = None
+    types: tuple[str, ...] = ()
+    include: tuple[str, ...] = ()
+    version: str | None = None
+    shuffle_seed: int | None = None
 
     def __post_init__(self) -> None:
         _at_least_one("genes", self, "highly_variable")
+        self._check_panel()
         # A balancing filter chooses the genes itself, so nothing else can apply.
         balancing = [
             name
@@ -221,6 +227,32 @@ class GeneConfig:
             raise ConfigError(
                 f"genes.{first} samples its own set of genes, so it cannot be combined "
                 f"with {', '.join(f'genes.{name}' for name in others)}"
+            )
+
+    def _check_panel(self) -> None:
+        if self.shuffle_seed is not None and (not self.shuffle or self.shuffle_seed < 0):
+            raise ConfigError("genes.shuffle_seed requires shuffle=true and a nonnegative seed")
+        if bool(self.annotation) != bool(self.types) or (self.annotation and self.include):
+            raise ConfigError("Choose genes.annotation with genes.types or genes.include alone")
+        if not (self.types or self.include):
+            if self.version is not None or self.annotation is not None:
+                raise ConfigError("Specify genes.types or genes.include for a versioned panel")
+            return
+        if not self.version or not self.version.strip():
+            raise ConfigError("Specify genes.version for the annotation or gene list")
+        terms = self.include or self.types
+        if len(set(terms)) != len(terms) or any(not s or s != s.strip() for s in terms):
+            raise ConfigError("Gene IDs and types must be unique, nonempty and trimmed")
+        if any(
+            (
+                self.only_lnc,
+                self.remove_lnc,
+                self.balance_non_lnc_to_lnc,
+                self.balance_autosomal_to_sex,
+            )
+        ):
+            raise ConfigError(
+                "Use a versioned gene panel separately from prefix or balance filters"
             )
 
     @property

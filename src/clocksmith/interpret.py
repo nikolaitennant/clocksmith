@@ -61,6 +61,7 @@ def _cache_key(run_dir: Path, config: Config, adata: ad.AnnData | None) -> str:
     signature = _input_signature(config, adata)
     _verify_input(run_dir, signature)
     settings = {
+        "format": 2,
         "input_signature": signature,
         "holdout": config.to_dict()["holdout"],
         "validation_fraction": config.training.validation_fraction,
@@ -182,6 +183,7 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
         values=values.astype(np.float32),
         genes=np.asarray(preprocessor.genes),
         cells=held_out.obs_names.to_numpy(dtype=str),
+        background=training.obs_names[chosen].to_numpy(dtype=str),
         outputs=np.asarray(outputs),
         key=np.asarray(key),
     )

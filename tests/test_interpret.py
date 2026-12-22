@@ -44,6 +44,8 @@ def test_attributions_find_the_planted_genes(ready, model):
     assert list(saved["genes"]) == list(clocksmith.load_run(run_dir)[1].genes)
     split = json.loads((clocksmith.data.io.dataset_dir(ready) / "split.json").read_text())
     assert set(saved["cells"]) <= set(split["held_out"])
+    assert len(set(saved["background"])) == FAST["evaluation.shap_background"]
+    assert set(saved["background"]).isdisjoint(split["held_out"])
 
 
 def test_gene_names_follow_a_shuffled_gene_order(ready):

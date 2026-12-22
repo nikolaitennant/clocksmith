@@ -87,6 +87,9 @@ def cells_label(config: Config) -> str:
     if data.batch_corrected:
         parts.append("batch-corrected")
     parts += [label for flag, label in _GENE_LABELS.items() if getattr(genes, flag)]
+    if genes.version:
+        panel = (genes.version, genes.annotation, genes.types, genes.include)
+        parts.append("panel-" + hashlib.sha256(json.dumps(panel).encode()).hexdigest()[:10])
     if genes.highly_variable:
         parts.append(f"hvg{genes.highly_variable}")
     if data.max_genes:
@@ -128,6 +131,12 @@ def fingerprint(config: Config) -> str:
     values = config.to_dict()
     values.pop("device", None)
     values.pop("output", None)
+    # Preserve the identity of fits saved before versioned gene panels were available.
+    if config.genes.version is None:
+        for key in ("annotation", "types", "include", "version"):
+            values["genes"].pop(key, None)
+    if config.genes.shuffle_seed is None:
+        values["genes"].pop("shuffle_seed", None)
     for section, key in (("data", "file"), ("genes", "sex_genes"), ("genes", "autosomal_genes")):
         if values[section].get(key):
             values[section][key] = str(Path(values[section][key]).resolve())

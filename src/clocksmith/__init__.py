@@ -5,6 +5,7 @@ from ._version import __version__
 from .accelerate import Calibration, acceleration, calibrate
 from .clocks import export_clock, fetch_clock
 from .config import Config, load_config
+from .contrasts import directional_overlap, read_gmt
 from .data.checks import DataCheck, check
 from .data.holdout import create_holdout
 from .data.quality import qc_cells
@@ -24,6 +25,7 @@ from .results import runs
 from .search import compare as queue
 from .studies.analysis import enrich
 from .studies.catalog import catalog, gallery, read_plan, run_study
+from .studies.embeddings import EmbeddingResult, embedding_benchmark
 from .studies.engine import Benchmark, benchmark, run_plan, train_by
 from .studies.inputs import inspect_data, pseudobulk, read_data
 from .studies.plan import Plan, plan
@@ -47,6 +49,7 @@ __all__ = [
     "ConfigError",
     "DataCheck",
     "DataError",
+    "EmbeddingResult",
     "ExplanationPanel",
     "Plan",
     "PoolingResult",
@@ -66,6 +69,8 @@ __all__ = [
     "create_holdout",
     "datasets",
     "differential_expression",
+    "directional_overlap",
+    "embedding_benchmark",
     "enrich",
     "ensemble",
     "evaluate",
@@ -92,6 +97,7 @@ __all__ = [
     "queue",
     "ranking_stability",
     "read_data",
+    "read_gmt",
     "read_plan",
     "register_model",
     "run_plan",

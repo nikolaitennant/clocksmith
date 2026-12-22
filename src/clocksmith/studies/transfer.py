@@ -101,14 +101,53 @@ class TransferResult:
         *,
         sample: str | None = None,
         group: str | None = None,
+        by: str | None = None,
     ) -> pd.DataFrame:
-        """Evaluate a new reference curve for each held-out control animal or date."""
-        from .analysis import calibration_review
+        """Compare native, linear and bounded readings on held-out controls.
 
+        Hold out entire dates with group. Use by to check native age ordering
+        within each sex or another sample-level annotation. Inspect
+        tables["calibration_summary"] for coverage and paired errors.
+        """
+        from .analysis import _require, calibration_review
+        from .calibration import age_order, calibration_tables
+
+        unit = self._sample(sample)
         result = calibration_review(
-            self.predictions, self.target, self._sample(sample), self.value, reference, group
+            self.predictions, self.target, unit, self.value, reference, group
         )
+        ref = self.predictions.loc[np.asarray(reference, dtype=bool)]
+        if by is not None:
+            _require(ref, [by])
+        order = age_order(result, ref, unit, by)
+        self.tables.update(calibration_tables(result))
+        self.tables["control_order"] = order
         self.tables["calibration"] = result
+        return result
+
+    def prediction_intervals(
+        self,
+        calibration: pd.Series | np.ndarray,
+        *,
+        coverage: float = 0.9,
+        sample: str | None = None,
+    ) -> pd.DataFrame:
+        """Return sample-level split conformal intervals for a fixed clock.
+
+        Select independent, exchangeable calibration samples with a boolean
+        mask. Keep them outside training, preprocessing, selection and any age
+        mapping. Other samples receive intervals around their mean readings.
+        Numeric class probabilities use expected age. Coverage is marginal,
+        with no guarantee for a subgroup or a change of population.
+        """
+        from .calibration import conformal_intervals
+
+        if self.compatibility.get("overlap"):
+            raise DataError("Remove training samples before interval calibration")
+        result = conformal_intervals(
+            self.predictions, self.target, self._sample(sample), self.value, calibration, coverage
+        )
+        self.tables["prediction_intervals"] = result
         return result
 
     def publication_report(self, output: str | Path = "results/transfer") -> Path:

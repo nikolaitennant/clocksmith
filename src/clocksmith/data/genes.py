@@ -24,6 +24,7 @@ def select_genes(
     config: GeneConfig,
     gene_lists: GeneLists | None = None,
     *,
+    var: pd.DataFrame | None = None,
     max_genes: int | None = None,
     seed: int = 42,
 ) -> list[str]:
@@ -41,6 +42,8 @@ def select_genes(
     gene_lists
         Autosomal and sex-chromosome gene sets; required by the filters that
         refer to them.
+    var
+        Gene annotations aligned to var_names for versioned biotype filters.
     max_genes
         Keep only the first ``max_genes`` genes after filtering and shuffling.
     seed
@@ -67,10 +70,22 @@ def select_genes(
     else:
         keep = _removal_mask(config, is_sex, is_autosomal, is_lnc)
 
+    if config.annotation:
+        if var is None or not var.index.equals(var_names) or config.annotation not in var:
+            raise DataError(f"Need aligned gene annotations in .var[{config.annotation!r}]")
+        values = var[config.annotation]
+        absent = set(config.types).difference(values.dropna().unique())
+        if absent:
+            raise DataError(f"Unrecognized annotation types {sorted(absent)}")
+        keep &= values.isin(config.types).to_numpy()
+    if config.include:
+        keep &= var_names.isin(config.include)
     genes = var_names[keep].to_numpy()
     if not len(genes):
         raise DataError("The gene filters in this config remove every gene")
     if config.shuffle:
+        if config.shuffle_seed is not None:
+            rng = np.random.default_rng(config.shuffle_seed)
         genes = rng.permutation(genes)
     chosen: list[str] = genes[:max_genes].tolist()
     return chosen

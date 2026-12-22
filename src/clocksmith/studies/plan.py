@@ -16,6 +16,7 @@ import pandas as pd
 import yaml
 
 from ..config import Config, ModelName, Task
+from ..data.genes import select_genes
 from ..data.quality import profile_ids
 from ..errors import ConfigError, DataError
 from ..models.extensions import adapter, cnn_settings
@@ -37,6 +38,12 @@ ALLOWED = {
     "model.name",
     "model.adapter",
     "model.options",
+    "genes.annotation",
+    "genes.types",
+    "genes.include",
+    "genes.version",
+    "genes.shuffle",
+    "genes.shuffle_seed",
 }
 
 
@@ -284,5 +291,7 @@ def plan(
         permutations,
     )
     for label in variants:
-        result.config(groups[0], result.seeds[0], label)
+        config = result.config(groups[0], result.seeds[0], label)
+        if config.genes.version:
+            select_genes(study.cells.var_names, config.genes, var=study.cells.var)
     return result

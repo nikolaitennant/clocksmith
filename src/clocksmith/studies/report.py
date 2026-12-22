@@ -374,13 +374,53 @@ def write_transfer(result: TransferResult, folder: Path) -> Path:
     ]
     for name, table in result.tables.items():
         table.to_csv(folder / f"{name}.csv", index=False)
-        body += "<h2>" + escape(name.title()) + "</h2>" + _table(table)
+        body += "<h2>" + escape(name.replace("_", " ").title()) + "</h2>"
+        if name == "calibration_summary":
+            body += (
+                "<p>Coverage includes every eligible control. Group MAE gives each "
+                "represented group equal weight. Matched group MAE uses only the same "
+                "controls supported by all three methods. Missing groups contribute "
+                "to coverage only. The linear fit can extrapolate.</p>"
+            )
+            methods.append(
+                "Native sample means, a linear fit of age on those means and a bounded "
+                "inverse curve were compared with one control group held out at a time. "
+                "Matched errors average within group first, then across represented groups."
+            )
+        if name == "calibration_groups":
+            absent = table.loc[table.retained.eq(0)]
+            if not absent.empty:
+                body += _warnings(
+                    [
+                        f"{method} had no supported controls in "
+                        f"{', '.join(rows.held_group.astype(str))}."
+                        for method, rows in absent.groupby("method")
+                    ]
+                )
+        if name == "prediction_intervals":
+            first = table.iloc[0]
+            note = (
+                f"Split conformal intervals target {first['coverage']:.1%} marginal coverage. "
+                f"The radius uses {int(first['n_calibration'])} independent calibration samples. "
+                "These intervals assume exchangeable samples and a fixed clock. Coverage can "
+                "change across studies or subgroups."
+            )
+            methods.append(note)
+            body += "<p>" + escape(note) + "</p>"
+        if name == "control_order" and table.order.ne("increasing").any():
+            body += _warnings(
+                [
+                    "Age ordering failed or could not be checked in some controls. "
+                    "Do not interpret their shifts as changes in age."
+                ]
+            )
+        body += _table(table)
         if name == "samples":
             body += _sample_plot(table, folder, result.units)
         if name == "calibration":
             good = table.status.eq("supported")
             message = (
-                f"Only {int(good.sum())} of {len(good)} controls could be calibrated out "
+                f"{int(good.sum())} of {len(good)} controls could be calibrated out "
                 "of sample. Contrasts stay on the native clock scale."
             )
             body += "<p>" + message + "</p>"

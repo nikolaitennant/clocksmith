@@ -9,9 +9,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..accelerate import acceleration, calibrate
+from ..accelerate import acceleration
 from ..errors import DataError
 from ..genes import gene_overlap
+from .calibration import review_controls
 
 
 def _strata(
@@ -135,7 +136,6 @@ def calibration_review(
 ) -> pd.DataFrame:
     """Keep one animal or collection group out of the curve for each control score."""
     key = group or sample
-    _require(table, [age, sample, value, key])
     if isinstance(reference, pd.Series) and not reference.index.equals(table.index):
         raise DataError("Reference index differs from the predictions")
     if (
@@ -146,34 +146,8 @@ def calibration_review(
     ):
         raise DataError("Use an aligned, nonempty, complete boolean reference mask")
     ref = table.loc[np.asarray(reference, dtype=bool)].copy()
-    summary = ref.groupby(sample, observed=True)
-    if summary[age].nunique().gt(1).any() or summary[key].nunique().gt(1).any():
-        raise DataError("Each control sample needs one age and one calibration group")
-    rows = []
-    for label, held in ref.groupby(key, observed=True):
-        fit = None
-        reason = ""
-        try:
-            fit = calibrate(ref, ref[key].ne(label), age=age, value=value, sample=sample)
-        except DataError as exc:
-            reason = str(exc)
-        for subject, data in held.groupby(sample, observed=True):
-            actual = float(data[age].iloc[0])
-            reading = float(data[value].mean())
-            estimate = float(fit.apply(np.array([reading]))[0]) if fit else np.nan
-            rows.append(
-                {
-                    "sample": subject,
-                    "held_group": label,
-                    "observed": actual,
-                    "reading": reading,
-                    "calibrated": estimate,
-                    "absolute_error": abs(estimate - actual),
-                    "status": reason
-                    or ("supported" if np.isfinite(estimate) else "outside reference range"),
-                }
-            )
-    return pd.DataFrame(rows)
+    _require(ref, [age, sample, value, key])
+    return review_controls(ref, age, sample, value, key)
 
 
 def enrich(

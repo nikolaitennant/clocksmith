@@ -1,5 +1,6 @@
 """Rerunning work that has already been done, and scoring clocks on other cells."""
 
+import hashlib
 import json
 import logging
 
@@ -8,7 +9,7 @@ import pytest
 import yaml
 
 import clocksmith
-from clocksmith import search
+from clocksmith import results, search
 from clocksmith.cli import main
 from clocksmith.data import io
 from tests.conftest import make_adata
@@ -23,6 +24,21 @@ def quick(project):
 
 def run_folders(config):
     return sorted(path.name for path in io.dataset_dir(config).glob("*/run.json"))
+
+
+def test_unfiltered_fits_keep_their_original_fingerprint():
+    config = clocksmith.load_config()
+    old = config.to_dict()
+    del old["device"], old["output"]
+    for key in ("include", "types", "annotation", "version", "shuffle_seed"):
+        del old["genes"][key]
+    saved = hashlib.sha256(json.dumps(old, sort_keys=True).encode()).hexdigest()[:16]
+    assert results.fingerprint(config) == saved
+    selected = config.with_overrides({"genes.include": ["A"], "genes.version": "v1"})
+    assert results.fingerprint(selected) != saved
+    shuffled = config.with_overrides({"genes.shuffle": True})
+    zero = shuffled.with_overrides({"genes.shuffle_seed": 0})
+    assert results.fingerprint(zero) != results.fingerprint(shuffled)
 
 
 def test_an_identical_finished_run_is_skipped_when_asked(quick, caplog):

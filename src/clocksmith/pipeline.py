@@ -320,6 +320,7 @@ def _prepare(config: Config, adata: ad.AnnData | None) -> _Prepared:
         cells.var_names,
         config.genes,
         gene_lists,
+        var=cells.var,
         max_genes=config.data.max_genes,
         seed=config.seed,
     )
@@ -419,6 +420,24 @@ def _write_run(
             raise DataError("Frozen scVI transform missing or changed. Refit the correction.")
         shutil.copyfile(path, run_dir / TRANSFORM)
     prepared.preprocessor.save(run_dir / PREPROCESSOR_FILE)
+    if config.genes.version:
+        panel = config.genes
+        ids = prepared.cells.var_names
+        column = prepared.cells.var[panel.annotation] if panel.annotation else None
+        _write_json(
+            run_dir / "gene-panel.json",
+            {
+                "version": panel.version,
+                "annotation": panel.annotation,
+                "types": list(panel.types),
+                "requested": list(panel.include),
+                "unmatched": sorted(set(panel.include).difference(ids)),
+                "unannotated": ids[column.isna() | column.astype(str).str.strip().eq("")].tolist()
+                if column is not None
+                else [],
+                "retained": list(prepared.preprocessor.genes),
+            },
+        )
     model.save(run_dir)
     if config.evaluation.baselines:
         depth = evaluation.fit_depth_baseline(

@@ -74,7 +74,12 @@ genes:
   only_lnc: false                 # keep only genes whose name starts with "lnc"
   remove_lnc: false
   balance_autosomal_to_sex: false # sample as many autosomal genes as sex genes
-  balance_non_lnc_to_lnc: false   # sample as many coding genes as lncRNA genes
+  balance_non_lnc_to_lnc: false   # size-match other names to those starting with lnc
+  annotation: null                # column of .var with gene biotypes
+  types: []                       # exact values of that column to retain
+  include: []                     # alternatively, a list of exact gene identifiers
+  version: null                   # required source and release for either panel
+  shuffle_seed: null              # independent permutation seed when shuffle is true
   shuffle: false                  # permute gene order (control experiment)
   highly_variable: null           # keep the N most variable genes; null keeps all
   sex_genes: null                 # file listing sex-chromosome genes, one per line
