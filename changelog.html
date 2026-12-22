@@ -216,6 +216,7 @@
 <li class="toctree-l1"><a class="reference internal" href="guide/models.html">Models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/checks.html">Quality checks and controls</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/evaluation.html">Metrics and gene rankings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="guide/replication.html">Gene replication</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/transfer.html">External validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/acceleration.html">Age acceleration</a></li>
 </ul>
@@ -273,7 +274,16 @@
           <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
 <section id="id1">
-<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<span id="020"></span><h2>0.2.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Choose fixed gene lists in one study, compare them with expression changes and test their age trends on another cohort. The validation notebook now includes an interactive gene report.</p></li>
+<li><p>Check gene mapping, coverage and the influence of individual samples. Marker checks now count affected samples as well as cells.</p></li>
+<li><p>Require an equal number of cells per sample in pooling experiments with <code class="docutils literal notranslate"><span class="pre">equal_cells=True</span></code>. Save the counts for every fold.</p></li>
+<li><p>Accept sample tables whose grouping column has the same name as the index.</p></li>
+</ul>
+</section>
+<section id="id2">
+<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <section id="validation-and-interpretation">
 <h3>Validation and interpretation<a class="headerlink" href="#validation-and-interpretation" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -352,7 +362,8 @@
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Changelog</a><ul>
-<li><a class="reference internal" href="#id1">0.1.0</a><ul>
+<li><a class="reference internal" href="#id1">0.2.0</a></li>
+<li><a class="reference internal" href="#id2">0.1.0</a><ul>
 <li><a class="reference internal" href="#validation-and-interpretation">Validation and interpretation</a></li>
 <li><a class="reference internal" href="#getting-started">Getting started</a></li>
 <li><a class="reference internal" href="#working-with-timeflies">Working with TimeFlies</a></li>
@@ -369,7 +380,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=63867087"></script>
+</div><script src="_static/documentation_options.js?v=f1f9ae6c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

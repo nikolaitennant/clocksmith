@@ -214,6 +214,7 @@
 <li class="toctree-l1"><a class="reference internal" href="guide/models.html">Models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/checks.html">Quality checks and controls</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/evaluation.html">Metrics and gene rankings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="guide/replication.html">Gene replication</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/transfer.html">External validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/acceleration.html">Age acceleration</a></li>
 </ul>
@@ -279,8 +280,12 @@
 </li>
         <li><a href="reference/api.html#clocksmith.adapter">adapter() (in module clocksmith)</a>
 </li>
+        <li><a href="reference/api.html#clocksmith.age_trajectory">age_trajectory() (in module clocksmith)</a>
+</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="reference/api.html#clocksmith.AgeTrajectory">AgeTrajectory (class in clocksmith)</a>
+</li>
         <li><a href="reference/api.html#clocksmith.Calibration.apply">apply() (clocksmith.Calibration method)</a>
 
         <ul>
@@ -447,11 +452,13 @@
 </li>
         <li><a href="reference/api.html#clocksmith.gene_importance">gene_importance() (in module clocksmith)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api.html#clocksmith.gene_overlap">gene_overlap() (in module clocksmith)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api.html#clocksmith.models.networks.GeneCNN">GeneCNN (class in clocksmith.models.networks)</a>
+</li>
+        <li><a href="reference/api.html#clocksmith.GeneReplication">GeneReplication (class in clocksmith)</a>
 </li>
         <li><a href="reference/api.html#clocksmith.data.prepare.Preprocessor.genes">genes (clocksmith.data.prepare.Preprocessor attribute)</a>
 </li>
@@ -482,6 +489,8 @@
         <li><a href="reference/api.html#clocksmith.data.prepare.Preprocessor.layer">layer (clocksmith.data.prepare.Preprocessor attribute)</a>
 </li>
         <li><a href="reference/api.html#clocksmith.Benchmark.leaderboard">leaderboard() (clocksmith.Benchmark method)</a>
+</li>
+        <li><a href="reference/api.html#clocksmith.AgeTrajectory.leave_one_out">leave_one_out() (clocksmith.AgeTrajectory method)</a>
 </li>
         <li><a href="reference/api.html#clocksmith.data.prepare.Preprocessor.load">load() (clocksmith.data.prepare.Preprocessor class method)</a>
 </li>
@@ -579,6 +588,10 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api.html#clocksmith.Calibration.range">range (clocksmith.Calibration attribute)</a>
 </li>
+        <li><a href="reference/api.html#clocksmith.rank_gene_panels">rank_gene_panels() (in module clocksmith)</a>
+</li>
+        <li><a href="reference/api.html#clocksmith.RankedPanels">RankedPanels (class in clocksmith)</a>
+</li>
         <li><a href="reference/api.html#clocksmith.ranking_stability">ranking_stability() (in module clocksmith)</a>
 </li>
         <li><a href="reference/api.html#clocksmith.read_data">read_data() (in module clocksmith)</a>
@@ -593,9 +606,13 @@
 </li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="reference/api.html#clocksmith.replicate_genes">replicate_genes() (in module clocksmith)</a>
+</li>
         <li><a href="reference/api.html#clocksmith.Benchmark.report">report() (clocksmith.Benchmark method)</a>
 
         <ul>
+          <li><a href="reference/api.html#clocksmith.GeneReplication.report">(clocksmith.GeneReplication method)</a>
+</li>
           <li><a href="reference/api.html#clocksmith.Study.report">(clocksmith.Study method)</a>
 </li>
         </ul></li>
@@ -717,7 +734,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=63867087"></script>
+</div><script src="_static/documentation_options.js?v=f1f9ae6c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

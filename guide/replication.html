@@ -1,0 +1,434 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Freeze a clock and test another cohort" href="transfer.html"><link rel="prev" title="Evaluation" href="evaluation.html">
+        <link rel="canonical" href="https://nikolaitennant.com/clocksmith/guide/replication.html">
+        <link rel="prefetch" href="../_static/clocksmith-wordmark.svg" as="image">
+
+    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+        <title>Do the gene trends repeat? - Clocksmith documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    <link rel="stylesheet" type="text/css" href="../_static/manual.css?v=d116c9b3" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #1f2a44;
+  --color-brand-content: #2b5c8a;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #8fb1d6;
+  --color-brand-content: #91c6f2;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #8fb1d6;
+  --color-brand-content: #91c6f2;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">Clocksmith documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/clocksmith-wordmark.svg" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks.html">Notebooks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="your-data.html">Using your own data</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Designing a study</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="data.html">Data and splits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Grouped evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="checks.html">Quality checks and controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evaluation.html">Metrics and gene rankings</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Gene replication</a></li>
+<li class="toctree-l1"><a class="reference internal" href="transfer.html">External validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acceleration.html">Age acceleration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Clock collection</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../timeflies.html">TimeFlies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="collection.html">Six example recipes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Running experiments</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="configuration.html">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="single-runs.html">Single-run commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="experiments.html">Queues and tuning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results.html">The results folder</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          
+
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="do-the-gene-trends-repeat">
+<h1>Do the gene trends repeat?<a class="headerlink" href="#do-the-gene-trends-repeat" title="Link to this heading">¶</a></h1>
+<p>A clock may predict an animal’s age accurately even when the genes it uses change differently in another study. Test each claim separately. Use <a class="reference internal" href="transfer.html"><span class="std std-doc">external validation</span></a> for the age predictions. Use this workflow for changes in RNA abundance. The last exercise in <code class="docutils literal notranslate"><span class="pre">validate-a-clock.ipynb</span></code> runs the comparison on two sets of simulated animals.</p>
+<section id="choose-the-samples">
+<h2>Choose the samples<a class="headerlink" href="#choose-the-samples" title="Link to this heading">¶</a></h2>
+<p>Start with raw counts from one study. Identify the independent animal, donor or pool. Keep cells from one sample together. Review library provenance before assuming different libraries represent different animals. A single RNA profile per pool also works. In that case leave <code class="docutils literal notranslate"><span class="pre">min_cells=1</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">cohort</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">prefix</span><span class="p">):</span>
+    <span class="n">cells</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">synthetic</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">cells</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s2">&quot;animal&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">prefix</span> <span class="o">+</span> <span class="n">cells</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s2">&quot;animal&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
+        <span class="n">cells</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">preprocessing</span><span class="o">=</span><span class="s2">&quot;raw&quot;</span>
+    <span class="p">)</span>
+
+<span class="n">original</span> <span class="o">=</span> <span class="n">cohort</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="s2">&quot;first-&quot;</span><span class="p">)</span>
+<span class="n">source</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">age_trajectory</span><span class="p">(</span><span class="n">original</span><span class="p">)</span>
+<span class="n">source</span><span class="o">.</span><span class="n">samples</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>For your own data you can select a cell type, sex and age window explicitly. Set <code class="docutils literal notranslate"><span class="pre">gene_id</span></code> to a column of stable IDs in <code class="docutils literal notranslate"><span class="pre">.var</span></code> when gene names differ across studies. Keep the same annotation release or document the crosswalk. Exact matches only. A duplicated ID is ambiguous even when one row is always zero.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Example for an annotated study with the specified labels</span>
+<span class="n">neurons</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">age_trajectory</span><span class="p">(</span>
+    <span class="n">study</span><span class="p">,</span> <span class="n">subset</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;cell_type&quot;</span><span class="p">:</span> <span class="s2">&quot;neuron&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">:</span> <span class="s2">&quot;F&quot;</span><span class="p">},</span>
+    <span class="n">ages</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">24</span><span class="p">],</span> <span class="n">gene_id</span><span class="o">=</span><span class="s2">&quot;ensembl_id&quot;</span><span class="p">,</span> <span class="n">min_cells</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Read <code class="docutils literal notranslate"><span class="pre">source.warnings</span></code> and <code class="docutils literal notranslate"><span class="pre">source.settings</span></code>. The original study checks are retained. The selected data are checked again for batch separation and ages with only one sample. A sample with conflicting age or sex labels needs review before subsetting. Use the <a class="reference internal" href="checks.html"><span class="std std-doc">marker checks</span></a> only for a specific expectation justified by the organism and assay. A signal in an unexpected group warrants review of mapping and sample labels. It cannot determine a sample’s sex on its own.</p>
+<p>Clocksmith sums counts within each retained sample. The denominator includes all input genes before mapping or selection. Each sample contributes one log₂(1 + counts per million) value per gene. Means give equal weight to samples at each age. The dense table is samples by genes. Keep the full gene set when creating the trajectories, even if you only plan to check ten genes.</p>
+</section>
+<section id="choose-genes-before-opening-the-second-study">
+<h2>Choose genes before opening the second study<a class="headerlink" href="#choose-genes-before-opening-the-second-study" title="Link to this heading">¶</a></h2>
+<p>A published list can be passed directly. For a new comparison you can supply gene-indexed scores, importance CSVs or directories with saved gene importances. The example below uses a fitted ridge model. In the notebook a second method uses two random forests.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Ridge</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">expression</span>
+<span class="n">fit</span> <span class="o">=</span> <span class="n">Ridge</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">source</span><span class="o">.</span><span class="n">samples</span><span class="o">.</span><span class="n">age</span><span class="p">)</span>
+<span class="n">importance</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">fit</span><span class="o">.</span><span class="n">coef_</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+<span class="n">choices</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">rank_gene_panels</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;fit&quot;</span><span class="p">:</span> <span class="n">importance</span><span class="p">}},</span> <span class="n">top</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">choices</span><span class="o">.</span><span class="n">panels</span>
+</pre></div>
+</div>
+<p>For multiple SHAP runs use a mapping such as <code class="docutils literal notranslate"><span class="pre">{&quot;SHAP&quot;:</span> <span class="pre">{&quot;seed1&quot;:</span> <span class="pre">run_a,</span> <span class="pre">&quot;seed2&quot;:</span> <span class="pre">run_b}}</span></code>. Use the same background and probe cells across seeds. Supply nonnegative importances, taking absolute values before averaging across outputs. Compare methods over genes detected at either source endpoint and present in every supplied ranking. The <code class="docutils literal notranslate"><span class="pre">absolute_change</span></code> list selects the largest absolute differences in mean expression between the first and last source ages. Ties use gene ID order. The consensus for a method uses the mean rank over fits. See <code class="docutils literal notranslate"><span class="pre">choices.stability</span></code> for the number of times a gene reached the top list.</p>
+<p>Record the lists, sample definition, age windows, minimum coverage and planned checks before inspecting the target. A change after inspection makes the new comparison exploratory. A fresh cohort is needed for confirmation.</p>
+</section>
+<section id="test-the-fixed-lists">
+<h2>Test the fixed lists<a class="headerlink" href="#test-the-fixed-lists" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">target</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">age_trajectory</span><span class="p">(</span><span class="n">cohort</span><span class="p">(</span><span class="mi">23</span><span class="p">,</span> <span class="s2">&quot;second-&quot;</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">replicate_genes</span><span class="p">(</span>
+    <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">choices</span><span class="p">,</span> <span class="n">min_coverage</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/gene-replication&quot;</span>
+<span class="p">)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">summary</span>
+
+<span class="c1"># A fixed external list works without a model or a ranking file.</span>
+<span class="n">fixed</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">replicate_genes</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;study genes&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;gene-1&quot;</span><span class="p">,</span> <span class="s2">&quot;gene-5&quot;</span><span class="p">]})</span>
+<span class="n">target</span><span class="o">.</span><span class="n">leave_one_out</span><span class="p">([</span><span class="s2">&quot;gene-1&quot;</span><span class="p">,</span> <span class="s2">&quot;gene-5&quot;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">index.html</span></code> in a browser. Select a gene and look for early increases followed by late decreases. Use the same units in both studies. Different age ranges generate a warning. Request exact ages to analyze a shorter window. An absent age stops the comparison.</p>
+<ul class="simple">
+<li><p><strong>Coverage</strong> is the number of uniquely mapped genes detected at one or both endpoints in each study divided by the number selected. Missing genes stay on the list. Low coverage is flagged even if the measured genes agree.</p></li>
+<li><p><strong>Agreement</strong> is the mean score over measured genes. Matching directions score one, opposite directions zero and ties half. A change of any size can affect the direction. Inspect the actual differences.</p></li>
+<li><p><strong>Signed rho</strong> uses the Spearman correlation between age and the mean target expression at each age, oriented by the source endpoint change. A constant series or a zero source change scores zero. Genes seen only at intermediate target ages may contribute here. Check <code class="docutils literal notranslate"><span class="pre">series_measured</span></code>. With only two ages this score provides no additional trajectory evidence.</p></li>
+<li><p><strong>Omissions</strong> keep the original gene set and endpoints fixed. A missing result means that dropping one sample removed an endpoint. Omitting an intermediate sample cannot change the endpoint contrast. The flag <code class="docutils literal notranslate"><span class="pre">reversal</span></code> records increases and decreases between age means, even small ones.</p></li>
+</ul>
+<p>The influence files give each gene’s endpoint difference after individual omissions. The report writes the study settings, individual scores, comparisons and supporting tables beside the HTML. Review sample IDs, labels and annotations before sharing. Confidence in a biological conclusion depends on replication across independent samples, comparable tissues, assay coverage and control of batch effects.</p>
+</section>
+<section id="compare-pooling-on-the-same-animals">
+<h2>Compare pooling on the same animals<a class="headerlink" href="#compare-pooling-on-the-same-animals" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pooling</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">pooling_benchmark</span><span class="p">(</span>
+    <span class="n">original</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seeds</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">max_cells</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">equal_cells</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/pooling&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">pooling</span><span class="o">.</span><span class="n">scores</span>
+</pre></div>
+</div>
+<p>This separate prediction experiment compares summed counts, mean pooling and learned attention on the same held-out animals. By default <code class="docutils literal notranslate"><span class="pre">max_cells</span></code> is a cap. With <code class="docutils literal notranslate"><span class="pre">equal_cells=True</span></code>, every sample must have at least that many cells. Review the smallest samples before setting a budget. The selection file records per-sample counts, training features, fold membership and seeds.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="transfer.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Freeze a clock and test another cohort</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="evaluation.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Evaluation</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Nikolai Tennant and the Singh Lab, Brown University
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Do the gene trends repeat?</a><ul>
+<li><a class="reference internal" href="#choose-the-samples">Choose the samples</a></li>
+<li><a class="reference internal" href="#choose-genes-before-opening-the-second-study">Choose genes before opening the second study</a></li>
+<li><a class="reference internal" href="#test-the-fixed-lists">Test the fixed lists</a></li>
+<li><a class="reference internal" href="#compare-pooling-on-the-same-animals">Compare pooling on the same animals</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=f1f9ae6c"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    </body>
+</html>
