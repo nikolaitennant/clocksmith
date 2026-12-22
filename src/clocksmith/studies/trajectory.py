@@ -99,7 +99,7 @@ def _select(
 def _trends(means: pd.DataFrame) -> pd.DataFrame:
     # Spearman across ordered age means. Use average ranks for ties.
     ranks = means.rank(axis=0).to_numpy(dtype=float)
-    ranks -= ranks.mean(axis=0)
+    ranks = ranks - ranks.mean(axis=0)
     order = np.arange(len(means), dtype=float)
     order -= order.mean()
     scale = np.linalg.norm(order) * np.linalg.norm(ranks, axis=0)

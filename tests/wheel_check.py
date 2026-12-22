@@ -65,6 +65,18 @@ def installed_test() -> None:
     study = cs.prepare(cells, age="age", sample="animal", units="months")
     assert not cs.inspect_data(cells)["layers"]
     assert study.bulk().cells.n_obs == 10
+
+    # Exercise the installed package with freshly resolved pandas and the bundled chart.
+    def cohort(seed: int) -> cs.AgeTrajectory:
+        raw = cs.datasets.synthetic(seed=seed)
+        raw.obs["animal"] = f"{seed}-" + raw.obs["animal"]
+        data = cs.prepare(raw, age="age", sample="animal", units="months", preprocessing="raw")
+        return cs.age_trajectory(data)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        check = cs.replicate_genes(cohort(9), cohort(23), {"panel": ["gene-1", "gene-2"]})
+        assert check.summary.measured.item() == 2
+        assert 'id="profiles"' in check.report(tmp).read_text(encoding="utf8")
     sys.stdout.write(f"{sys.platform} {sys.version} {cs.__version__} {cs.__file__}\n")
 
 
