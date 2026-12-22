@@ -61,7 +61,7 @@ def _cache_key(run_dir: Path, config: Config, adata: ad.AnnData | None) -> str:
     signature = _input_signature(config, adata)
     _verify_input(run_dir, signature)
     settings = {
-        "format": 3,
+        "format": 4,
         "input_signature": signature,
         "holdout": config.to_dict()["holdout"],
         "validation_fraction": config.training.validation_fraction,
@@ -130,7 +130,9 @@ def _summarize(
     if values.shape != (n_cells, len(prep.genes), len(outputs)) or not np.isfinite(values).all():
         raise ClocksmithError("SHAP values must be finite and match the fitted model dimensions.")
     importance = pd.DataFrame(
-        np.abs(values).mean(axis=0), index=pd.Index(prep.genes, name="gene"), columns=outputs
+        np.abs(values).mean(axis=0, dtype=np.float64),
+        index=pd.Index(prep.genes, name="gene"),
+        columns=outputs,
     )
     return importance.loc[importance.mean(axis=1).sort_values(ascending=False).index]
 
@@ -169,7 +171,9 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
                 and str(saved["table_sha256"]) == hashlib.sha256(table.read_bytes()).hexdigest()
             ):
                 logger.info("Reused the SHAP values in %s", run_dir / SHAP_FILE)
-                cached = pd.read_csv(table, keep_default_na=False, dtype={"gene": str})
+                cached = pd.read_csv(
+                    table, keep_default_na=False, dtype={"gene": str}, float_precision="round_trip"
+                )
                 return cached.set_index("gene")
     rng = np.random.default_rng(config.seed)
     dataset, is_held_out = pipeline.load_cells(config, adata)

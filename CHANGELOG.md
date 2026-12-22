@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve gene importance scores across CSV reloads, including when SHAP returns single-precision values.
 - Recompute gene importance if the CSV has been edited or replaced since the corresponding SHAP values were saved.
 
 - Use the full recorded SHAP background for linear and ordinal models. Switch trees from path counts to interventional SHAP with that background. Recompute cached explanations on the next call. Earlier rankings may change.

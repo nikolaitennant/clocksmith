@@ -95,6 +95,21 @@ def test_shap_values_are_reused_until_something_changes(ready, monkeypatch):
     assert np.load(run_dir / "shap_values.npz")["values"].shape[0] == 20
 
 
+def test_float32_attributions_keep_their_mean_after_reload(ready, monkeypatch):
+    config = ready.with_overrides({"model.name": "ridge", "evaluation.plots": False})
+    run_dir = clocksmith.train(config, name="ridge").run_dir
+    values = np.zeros((40, 60, 4), dtype=np.float32)
+    values[0, 0, 0] = 1
+    values[1:, 0, 0] = -(2.0**-26)
+    values[:, 1, 0] = 0.00012345678
+    monkeypatch.setattr(interpret, "_shap_values", lambda *args: values)
+
+    first = interpret.explain(run_dir)
+    assert first.loc["gene_1", "5"] == float(values[0, 1, 0])
+    assert first.loc["lnc_0", "5"] == (1 + 39 * 2.0**-26) / 40
+    pd.testing.assert_frame_equal(interpret.explain(run_dir), first, check_exact=True)
+
+
 def test_replaced_importance_table_is_not_reused(ready):
     run_dir = clocksmith.train(ready.with_overrides({"model.name": "ridge"}), name="lr").run_dir
     original = interpret.explain(run_dir)
