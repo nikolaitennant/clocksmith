@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix spurious gene trends, reversals and changes in agreement when equal expression values differ only by floating-point roundoff. The interactive chart now uses the reported endpoint effect.
+
 ## 0.2.0
 
 - Choose fixed gene lists in one study, compare them with expression changes and test their age trends on another cohort. The validation notebook now includes an interactive gene report.

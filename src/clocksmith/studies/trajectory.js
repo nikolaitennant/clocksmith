@@ -62,7 +62,7 @@
         label(184,199,"Age ("+data.units+")")
         element("polyline", {points:ages.map((t,i)=>x(t)+","+y(means[i])).join(" "),
             fill:"none",stroke:colour,"stroke-width":1.9})
-        const delta = means.at(-1) - means[0]
+        const delta = cohort.effects[select.value]
         const note = document.createElement("small")
         note.textContent = "Last minus first age " + (delta > 0 ? "+" : "") + delta.toFixed(3)
         box.append(svg, note)

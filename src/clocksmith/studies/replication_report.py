@@ -38,6 +38,7 @@ def _series(study: AgeTrajectory, genes: pd.Index) -> dict[str, Any]:
     return {
         "ages": study.samples.loc[values.index, "age"].tolist(),
         "values": values.round(8).to_dict(orient="list"),
+        "effects": study.genes.loc[measured, "effect"].to_dict(),
     }
 
 

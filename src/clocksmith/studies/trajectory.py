@@ -16,6 +16,10 @@ from ..errors import DataError
 from .inputs import pseudobulk
 from .study import Study
 
+# Equal means can differ by a few floating point steps when sample counts differ.
+# This is a numerical tolerance on log2(1 + CPM), not a minimum biological effect.
+_LOG_CPM_ATOL = 1e-12
+
 
 @dataclass(frozen=True)
 class AgeTrajectory:
@@ -55,7 +59,8 @@ class AgeTrajectory:
             else:
                 rest = group.rsub(group.sum(), axis="columns") / (len(group) - 1)
                 rows.append(sign * (rest - baseline))
-        return pd.concat(rows).rename_axis("omitted_sample")
+        effects = pd.concat(rows).rename_axis("omitted_sample")
+        return effects.mask(effects.abs() <= _LOG_CPM_ATOL, 0.0)
 
 
 def _features(study: Study, gene_id: str | None) -> pd.DataFrame:
@@ -96,18 +101,34 @@ def _select(
     return mask
 
 
+def _age_ranks(means: pd.DataFrame) -> np.ndarray:
+    """Give numerically tied means their average rank within each gene."""
+    values = means.to_numpy(dtype=float)
+    order = np.argsort(values, axis=0)
+    ordered = np.take_along_axis(values, order, axis=0)
+    # Anchor a tie to the smallest value in it so that small steps cannot
+    # chain together and erase a larger trend. Leave the original means intact.
+    for i in range(1, len(ordered)):
+        tied = ordered[i] - ordered[i - 1] <= _LOG_CPM_ATOL
+        ordered[i, tied] = ordered[i - 1, tied]
+    aligned = np.empty_like(values)
+    np.put_along_axis(aligned, order, ordered, axis=0)
+    return pd.DataFrame(aligned).rank(axis=0).to_numpy(dtype=float)
+
+
 def _trends(means: pd.DataFrame) -> pd.DataFrame:
-    # Spearman across ordered age means. Use average ranks for ties.
-    ranks = means.rank(axis=0).to_numpy(dtype=float)
+    ranks = _age_ranks(means)
     ranks = ranks - ranks.mean(axis=0)
     order = np.arange(len(means), dtype=float)
     order -= order.mean()
     scale = np.linalg.norm(order) * np.linalg.norm(ranks, axis=0)
     rho = np.divide(order @ ranks, scale, out=np.zeros_like(scale), where=scale > 0)
+    effect = means.iloc[-1] - means.iloc[0]
     steps = means.diff().iloc[1:]
+    steps = steps.mask(steps.abs() <= _LOG_CPM_ATOL, 0.0)
     return pd.DataFrame(
         {
-            "effect": means.iloc[-1] - means.iloc[0],
+            "effect": effect.mask(effect.abs() <= _LOG_CPM_ATOL, 0.0),
             "rho": rho,
             "reversal": steps.gt(0).any() & steps.lt(0).any(),
             "detected": means.gt(0).any(),
@@ -134,7 +155,8 @@ def age_trajectory(
     the optional .var column gene_id. Only unique IDs enter the result. Constant
     measured genes contribute zero to the signed trend score. A reversal means
     that age means contain both an increase and a decrease, without a test of
-    significance. Sample IDs must represent the units of replication.
+    significance. Differences up to 1e-12 log2(1 + CPM) are treated as
+    numerical ties. Sample IDs must represent the units of replication.
     """
     if not study.sample or study.recipe != "raw" or study.units in ("", "unspecified"):
         raise DataError("Trajectories require raw counts, sample IDs and explicit age units")
@@ -192,6 +214,7 @@ def age_trajectory(
         "units": study.units,
         "gene_id": gene_id,
         "min_cells": min_cells,
+        "log_cpm_tolerance": _LOG_CPM_ATOL,
         "ages": means.index.tolist(),
         "excluded_samples": sizes.index.difference(sample).tolist(),
     }
