@@ -7,7 +7,7 @@
         <link rel="canonical" href="https://nikolaitennant.com/clocksmith/timeflies.html">
         <link rel="prefetch" href="_static/clocksmith-wordmark.svg" as="image">
 
-    <link rel="shortcut icon" href="_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>TimeFlies - Clocksmith documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -364,6 +364,14 @@
 <h2>Interpret the results<a class="headerlink" href="#interpret-the-results" title="Link to this heading">¶</a></h2>
 <p>The notebook includes comparisons by cell type, train and test sex, model family and selected gene set. A SHAP ranking describes how a fitted model uses its inputs. <a class="reference internal" href="guide/evaluation.html"><span class="std std-doc">Rank stability</span></a> helps distinguish genes that recur across fits from those peculiar to one fit.</p>
 <p><a class="reference external" href="https://www.nature.com/articles/s41598-026-48613-0/figures/4">Figure 4</a> compares age-predictive genes with expression differences in fly models of Alzheimer’s disease. Estimating age in a different cohort is a separate <a class="reference internal" href="guide/transfer.html"><span class="std std-doc">transfer analysis</span></a>. The notebook covers selected computational analyses. The publication describes the pathway enrichment and the independent lifespan experiment.</p>
+<section id="what-the-notebook-exports">
+<h3>What the notebook exports<a class="headerlink" href="#what-the-notebook-exports" title="Link to this heading">¶</a></h3>
+<p>The default plan uses seed 42 for each comparison. The reference series has five seeds. Set <code class="docutils literal notranslate"><span class="pre">CLOCKSMITH_REPEAT=1</span></code> to request all five for each panel. <code class="docutils literal notranslate"><span class="pre">seed-coverage.csv</span></code> lists missing or extra seeds. The notebook checks that comparisons use the same held-out nuclei for a given cell type and scoring sex. Keep <code class="docutils literal notranslate"><span class="pre">panel-manifest.json</span></code> private. It contains cell identifiers, SHAP selections when recorded, file hashes and the analysis settings. An older fit may lack the SHAP background IDs.</p>
+<p>For the <a class="reference external" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13237136/#Fig4">Figure 4 design</a>, the notebook retains the top 50 genes for each sex and neuron type before matching. It reports higher and lower expression relative to controls separately for Aβ42 at day 20 and hTau at day 30. Read <code class="docutils literal notranslate"><span class="pre">directional-top50-seed42.csv</span></code> for individual genes and the accompanying counts file for totals. The wider top-100 screen stays in <code class="docutils literal notranslate"><span class="pre">descriptive-de-overlap.csv</span></code>. With one biological sample per arm, these cell-level comparisons are descriptive.</p>
+<p>For a new analysis by gene type, set <code class="docutils literal notranslate"><span class="pre">features</span></code> in the first code cell with your annotation release and labels. The resulting table compares all genes, coding genes, the specified noncoding class and highly variable genes selected within training. The earlier prefix filter leaves a mixture of gene types when it removes lncRNA names. See <a class="reference internal" href="guide/evaluation.html#select-a-gene-panel"><span class="std std-ref">gene selection and direction</span></a>.</p>
+<p>The seed-42 confusion grid compares predictions across training and test sexes within each cell type. Read across a row for one observed age. See <code class="docutils literal notranslate"><span class="pre">confusion-counts-seed42.csv</span></code> for the raw counts and <code class="docutils literal notranslate"><span class="pre">lnc-membership-seed42.csv</span></code> for the genes shared by any combination of cell types under the historical name filter.</p>
+<p>These are reanalysis tools. Exact figure reproduction requires the original training artifacts, annotation, gene lists and analysis settings. The lifespan experiment requires separate survival data.</p>
+</section>
 </section>
 <section id="citation">
 <h2>Citation<a class="headerlink" href="#citation" title="Link to this heading">¶</a></h2>
@@ -432,7 +440,10 @@
 <li><a class="reference internal" href="#model-card">Model card</a></li>
 <li><a class="reference internal" href="#inspect-the-recipe">Inspect the recipe</a></li>
 <li><a class="reference internal" href="#choose-the-test-unit">Choose the test unit</a></li>
-<li><a class="reference internal" href="#interpret-the-results">Interpret the results</a></li>
+<li><a class="reference internal" href="#interpret-the-results">Interpret the results</a><ul>
+<li><a class="reference internal" href="#what-the-notebook-exports">What the notebook exports</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#citation">Citation</a></li>
 </ul>
 </li>
@@ -445,7 +456,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="_static/documentation_options.js?v=63867087"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

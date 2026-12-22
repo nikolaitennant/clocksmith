@@ -7,7 +7,7 @@
         <link rel="canonical" href="https://nikolaitennant.com/clocksmith/guide/configuration.html">
         <link rel="prefetch" href="../_static/clocksmith-wordmark.svg" as="image">
 
-    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Configuration - Clocksmith documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
@@ -391,7 +391,12 @@ use <code class="docutils literal notranslate"><span class="pre">clocksmith</spa
 <span class="w">  </span><span class="nt">only_lnc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">                 </span><span class="c1"># keep only genes whose name starts with &quot;lnc&quot;</span>
 <span class="w">  </span><span class="nt">remove_lnc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">balance_autosomal_to_sex</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w"> </span><span class="c1"># sample as many autosomal genes as sex genes</span>
-<span class="w">  </span><span class="nt">balance_non_lnc_to_lnc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># sample as many coding genes as lncRNA genes</span>
+<span class="w">  </span><span class="nt">balance_non_lnc_to_lnc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># size-match other names to those starting with lnc</span>
+<span class="w">  </span><span class="nt">annotation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">                </span><span class="c1"># column of .var with gene biotypes</span>
+<span class="w">  </span><span class="nt">types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">                       </span><span class="c1"># exact values of that column to retain</span>
+<span class="w">  </span><span class="nt">include</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">                     </span><span class="c1"># alternatively, a list of exact gene identifiers</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">                   </span><span class="c1"># required source and release for either panel</span>
+<span class="w">  </span><span class="nt">shuffle_seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">              </span><span class="c1"># independent permutation seed when shuffle is true</span>
 <span class="w">  </span><span class="nt">shuffle</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">                  </span><span class="c1"># permute gene order (control experiment)</span>
 <span class="w">  </span><span class="nt">highly_variable</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">           </span><span class="c1"># keep the N most variable genes; null keeps all</span>
 <span class="w">  </span><span class="nt">sex_genes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">                 </span><span class="c1"># file listing sex-chromosome genes, one per line</span>
@@ -540,7 +545,7 @@ use <code class="docutils literal notranslate"><span class="pre">clocksmith</spa
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="../_static/documentation_options.js?v=63867087"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

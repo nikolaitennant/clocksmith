@@ -7,7 +7,7 @@
         <link rel="canonical" href="https://nikolaitennant.com/clocksmith/installation.html">
         <link rel="prefetch" href="_static/clocksmith-wordmark.svg" as="image">
 
-    <link rel="shortcut icon" href="_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Installation - Clocksmith documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -272,7 +272,7 @@
         <article role="main" id="furo-main-content">
           <section id="installation">
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h1>
-<p>Use 64-bit Python 3.11–3.13 on macOS, Windows or Linux. Python 3.12 is a good starting point.</p>
+<p>Use 64-bit Python 3.11.5–3.13 on macOS, Windows or Linux. Python 3.12 is a good starting point.</p>
 <p>Download the development version from <a class="reference external" href="https://github.com/nikolaitennant/clocksmith">GitHub</a>. With Git installed, run the following commands.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nikolaitennant/clocksmith.git
 <span class="nb">cd</span><span class="w"> </span>clocksmith
@@ -296,7 +296,7 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 clocksmith<span class="w"> </span>--version
 </pre></div>
 </div>
-<p>If you have a wheel, replace the first command with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-1.0.0-py3-none-any.whl&quot;</span></code> using the actual filename. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">catalog</span></code> to list models and recipes. The <a class="reference internal" href="quickstart.html"><span class="std std-doc">Python quickstart</span></a> runs in this environment.</p>
+<p>If you have a wheel, replace the first command with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-0.1.0-py3-none-any.whl&quot;</span></code> using the actual filename. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">catalog</span></code> to list models and recipes. The <a class="reference internal" href="quickstart.html"><span class="std std-doc">Python quickstart</span></a> runs in this environment.</p>
 </section>
 <section id="optional-notebooks">
 <h2>Optional notebooks<a class="headerlink" href="#optional-notebooks" title="Link to this heading">¶</a></h2>
@@ -305,11 +305,11 @@ clocksmith<span class="w"> </span>--version
 clocksmith<span class="w"> </span>launch
 </pre></div>
 </div>
-<p>For a wheel, use <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-1.0.0-py3-none-any.whl[lab]&quot;</span></code> with the actual filename and run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">launch</span></code>.</p>
+<p>For a wheel, use <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-0.1.0-py3-none-any.whl[lab]&quot;</span></code> with the actual filename and run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">launch</span></code>.</p>
 <p>JupyterLab opens <code class="docutils literal notranslate"><span class="pre">examples/quickstart.ipynb</span></code> directly. Choose <strong>Run → Run All Cells</strong> to fit a clock on simulated animals and plot its predictions. The first launch can take a minute. Nothing trains when you open the notebook.</p>
 <p>By default the project lives in <code class="docutils literal notranslate"><span class="pre">~/Clocksmith</span></code>. Existing files stay intact. In the JupyterLab file browser you can find the following folders.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">examples</span></code> contains six notebooks, helper scripts and study plans. Start with <code class="docutils literal notranslate"><span class="pre">quickstart.ipynb</span></code>. Use <code class="docutils literal notranslate"><span class="pre">build-a-clock.ipynb</span></code> for a full study, <code class="docutils literal notranslate"><span class="pre">compare-clocks.ipynb</span></code> to compare models and genes, and <code class="docutils literal notranslate"><span class="pre">transfer.ipynb</span></code> to validate a frozen clock. The TimeFlies notebook previews a plan. A full run requires the source data and additional dependencies.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">examples</span></code> contains seven notebooks, helper scripts and study plans. Start with <code class="docutils literal notranslate"><span class="pre">quickstart.ipynb</span></code>. Use <code class="docutils literal notranslate"><span class="pre">build-a-clock.ipynb</span></code> for a full study, <code class="docutils literal notranslate"><span class="pre">compare-clocks.ipynb</span></code> to compare models and genes, and <code class="docutils literal notranslate"><span class="pre">transfer.ipynb</span></code> to validate a frozen clock. Try <code class="docutils literal notranslate"><span class="pre">validate-a-clock.ipynb</span></code> to check how it handles new samples and estimate uncertainty. The TimeFlies notebook previews a plan. A full run requires the source data and additional dependencies.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> is for your own files. Add a copy of an <code class="docutils literal notranslate"><span class="pre">.h5ad</span></code> file, open <code class="docutils literal notranslate"><span class="pre">examples/check-data.ipynb</span></code> and run all cells. Select <strong>Inspect columns</strong>, confirm the age, sample ID, count source and units, then choose <strong>Check data</strong>. Large matrices must fit in memory.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">results</span></code> contains saved reports, including <code class="docutils literal notranslate"><span class="pre">quickstart/index.html</span></code> and <code class="docutils literal notranslate"><span class="pre">check-…/review.html</span></code>. Read the review before fitting a model to your own data.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">docs/guide</span></code> contains the study and model guides.</p></li>
@@ -540,7 +540,7 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="_static/documentation_options.js?v=63867087"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

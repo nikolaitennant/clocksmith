@@ -7,7 +7,7 @@
         <link rel="canonical" href="https://nikolaitennant.com/clocksmith/guide/evaluation.html">
         <link rel="prefetch" href="../_static/clocksmith-wordmark.svg" as="image">
 
-    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Evaluation - Clocksmith documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
@@ -382,6 +382,41 @@ The table reports the fraction of fits containing each gene in the top N,
 its rank for each fit and its best, worst and mean ranks. Rank stability
 measures agreement between fits. Testing a mechanism requires separate evidence.</p>
 </section>
+<section id="select-a-gene-panel">
+<h2>Select a gene panel<a class="headerlink" href="#select-a-gene-panel" title="Link to this heading">¶</a></h2>
+<p>To test a biological hypothesis, choose the panel before looking at held-out predictions. In this example, <code class="docutils literal notranslate"><span class="pre">study</span></code> is a <a class="reference internal" href="studies.html"><span class="std std-doc">prepared study</span></a>. Substitute the annotation column and release from your own data.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">panels</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;all&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;ridge&quot;</span><span class="p">},</span>
+    <span class="s2">&quot;coding&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;genes.annotation&quot;</span><span class="p">:</span> <span class="s2">&quot;gene_biotype&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;genes.types&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;protein_coding&quot;</span><span class="p">],</span>
+        <span class="s2">&quot;genes.version&quot;</span><span class="p">:</span> <span class="s2">&quot;annotation release 1&quot;</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+<span class="n">plan</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">study</span><span class="p">,</span> <span class="n">models</span><span class="o">=</span><span class="n">panels</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">ensemble</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">preview</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Alternatively use <code class="docutils literal notranslate"><span class="pre">&quot;genes.include&quot;:</span> <span class="pre">[&quot;gene-1&quot;,</span> <span class="pre">&quot;gene-2&quot;]</span></code> with <code class="docutils literal notranslate"><span class="pre">genes.version</span></code> in place of the annotation and types. Files use exact IDs in matrix order. The grouped plan checks the filters before fitting. Each versioned run writes <code class="docutils literal notranslate"><span class="pre">gene-panel.json</span></code> with absent IDs, missing annotations and the ordered features remaining after any training-only selection. To hold a gene permutation fixed across training seeds, set both <code class="docutils literal notranslate"><span class="pre">genes.shuffle</span></code> and <code class="docutils literal notranslate"><span class="pre">genes.shuffle_seed</span></code>.</p>
+</section>
+<section id="compare-clock-genes-with-expression-changes">
+<h2>Compare clock genes with expression changes<a class="headerlink" href="#compare-clock-genes-with-expression-changes" title="Link to this heading">¶</a></h2>
+<p>Start with one ranking and one expression contrast, matched on sex, age and cell type where appropriate. In the example the contrast contains a <code class="docutils literal notranslate"><span class="pre">gene</span></code> column, signed <code class="docutils literal notranslate"><span class="pre">logfoldchanges</span></code> (case minus reference) and adjusted p-values in <code class="docutils literal notranslate"><span class="pre">q</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="n">contrast</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;contrast.csv&quot;</span><span class="p">,</span> <span class="n">keep_default_na</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">na_values</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;&quot;</span><span class="p">])</span>
+<span class="n">ranking</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">gene_importance</span><span class="p">(</span><span class="s2">&quot;results/reference-fit&quot;</span><span class="p">)</span>
+<span class="n">measured</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">contrast</span><span class="p">[</span><span class="s2">&quot;gene&quot;</span><span class="p">])</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">ranking</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+<span class="n">hits</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">directional_overlap</span><span class="p">(</span><span class="n">ranking</span><span class="p">,</span> <span class="n">contrast</span><span class="p">,</span> <span class="n">top</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">universe</span><span class="o">=</span><span class="n">measured</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">hits</span><span class="p">[</span><span class="s2">&quot;direction&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">())</span>
+<span class="n">hits</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">&quot;directions.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Ranks are fixed before matching. An unmeasured gene keeps its place in the top 50. The direction refers to expression in the contrast. SHAP importance alone gives no direction of effect. For a sample-level contrast from <code class="docutils literal notranslate"><span class="pre">cs.differential_expression</span></code>, pass <code class="docutils literal notranslate"><span class="pre">effect=&quot;delta_log2_cpm&quot;</span></code>. With insufficient replication, restrict interpretation to descriptive differences and use <code class="docutils literal notranslate"><span class="pre">cutoff=None</span></code>.</p>
+<p>For a pathway analysis, read a local GMT file with <code class="docutils literal notranslate"><span class="pre">pathways</span> <span class="pre">=</span> <span class="pre">cs.read_gmt(&quot;pathways.gmt&quot;)</span></code>. Use <code class="docutils literal notranslate"><span class="pre">cs.enrich(selected,</span> <span class="pre">pathways,</span> <span class="pre">universe=measured)</span></code> with a nonempty set of selected genes and the appropriate eligible background. Record the gene identifier mapping, annotation release and selection rule. The enrichment calculation uses Fisher tests with Benjamini–Hochberg adjustment.</p>
+</section>
 </section>
 
         </article>
@@ -446,6 +481,8 @@ measures agreement between fits. Testing a mechanism requires separate evidence.
 <li><a class="reference internal" href="#scores-by-group">Scores by group</a></li>
 <li><a class="reference internal" href="#gene-attributions">Gene attributions</a></li>
 <li><a class="reference internal" href="#check-gene-stability">Check gene stability</a></li>
+<li><a class="reference internal" href="#select-a-gene-panel">Select a gene panel</a></li>
+<li><a class="reference internal" href="#compare-clock-genes-with-expression-changes">Compare clock genes with expression changes</a></li>
 </ul>
 </li>
 </ul>
@@ -457,7 +494,7 @@ measures agreement between fits. Testing a mechanism requires separate evidence.
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="../_static/documentation_options.js?v=63867087"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

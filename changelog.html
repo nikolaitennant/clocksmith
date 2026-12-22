@@ -7,7 +7,7 @@
         <link rel="canonical" href="https://nikolaitennant.com/clocksmith/changelog.html">
         <link rel="prefetch" href="_static/clocksmith-wordmark.svg" as="image">
 
-    <link rel="shortcut icon" href="_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Changelog - Clocksmith documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -272,10 +272,20 @@
         <article role="main" id="furo-main-content">
           <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
-<section id="unreleased">
-<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">¶</a></h2>
-<section id="first-public-development-version">
-<h3>First public development version<a class="headerlink" href="#first-public-development-version" title="Link to this heading">¶</a></h3>
+<section id="id1">
+<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<section id="validation-and-interpretation">
+<h3>Validation and interpretation<a class="headerlink" href="#validation-and-interpretation" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Compare frozen cell embeddings with summed counts and sequencing depth on the same animals. Try <code class="docutils literal notranslate"><span class="pre">validate-a-clock.ipynb</span></code> with simulated data.</p></li>
+<li><p>Check how often a calibration returns an age estimate, including entire groups it misses. Add split conformal prediction intervals for a fixed model.</p></li>
+<li><p>Choose a versioned gene list or annotation, save the retained features and compare a clock’s top genes with increases and decreases in expression. Read local GMT pathway files.</p></li>
+<li><p>Record SHAP reference cells and check the TimeFlies panels for missing seeds or mismatched test cells.</p></li>
+<li><p>Use Python 3.11.5 or newer for Clocksmith and Python 3.13 for the documentation build.</p></li>
+</ul>
+</section>
+<section id="getting-started">
+<h3>Getting started<a class="headerlink" href="#getting-started" title="Link to this heading">¶</a></h3>
 <p>Clocksmith is a Python toolkit for building, interpreting and evaluating aging clocks from single-cell and single-nucleus RNA sequencing data.</p>
 <ul class="simple">
 <li><p>Inspect AnnData inputs for repeated profiles, inconsistent labels and confounding between sample source and age. Save a record of any filtering decisions.</p></li>
@@ -342,8 +352,9 @@
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Changelog</a><ul>
-<li><a class="reference internal" href="#unreleased">Unreleased</a><ul>
-<li><a class="reference internal" href="#first-public-development-version">First public development version</a></li>
+<li><a class="reference internal" href="#id1">0.1.0</a><ul>
+<li><a class="reference internal" href="#validation-and-interpretation">Validation and interpretation</a></li>
+<li><a class="reference internal" href="#getting-started">Getting started</a></li>
 <li><a class="reference internal" href="#working-with-timeflies">Working with TimeFlies</a></li>
 </ul>
 </li>
@@ -358,7 +369,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="_static/documentation_options.js?v=63867087"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
