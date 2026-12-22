@@ -1,0 +1,643 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Models" href="models.html"><link rel="prev" title="Data" href="data.html">
+        <link rel="canonical" href="https://nikolaitennant.com/clocksmith/guide/studies.html">
+        <link rel="prefetch" href="../_static/clocksmith-wordmark.svg" as="image">
+
+    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Build and test an aging clock - Clocksmith documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    <link rel="stylesheet" type="text/css" href="../_static/manual.css?v=d116c9b3" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #1f2a44;
+  --color-brand-content: #2b5c8a;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #8fb1d6;
+  --color-brand-content: #91c6f2;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #8fb1d6;
+  --color-brand-content: #91c6f2;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">Clocksmith documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/clocksmith-wordmark.svg" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks.html">Notebooks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="your-data.html">Using your own data</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Designing a study</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="data.html">Data and splits</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Grouped evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="checks.html">Quality checks and controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evaluation.html">Metrics and gene rankings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="transfer.html">External validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acceleration.html">Age acceleration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Clock collection</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../timeflies.html">TimeFlies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="collection.html">Six example recipes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Running experiments</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="configuration.html">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="single-runs.html">Single-run commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="experiments.html">Queues and tuning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results.html">The results folder</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          
+
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="build-and-test-an-aging-clock">
+<h1>Build and test an aging clock<a class="headerlink" href="#build-and-test-an-aging-clock" title="Link to this heading">¶</a></h1>
+<p>Clocksmith connects three questions. Can these samples support a clock? What does the clock learn on animals it has never seen? Does that signal travel to a second experiment?</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">examples/build-a-clock.ipynb</span></code> from the checkout for a complete synthetic experiment, including an intervention that changes cell composition. The notebook downloads nothing. The <a class="reference internal" href="collection.html"><span class="std std-doc">collection</span></a> describes six research recipes and the source datasets.</p>
+<p>To compare donor-level pooling, save a versioned clock or validate a second cohort, follow <a class="reference internal" href="transfer.html"><span class="std std-doc">Freeze a clock</span></a> with <code class="docutils literal notranslate"><span class="pre">examples/transfer.ipynb</span></code>.</p>
+<section id="start-with-the-experimental-unit">
+<h2>Start with the experimental unit<a class="headerlink" href="#start-with-the-experimental-unit" title="Link to this heading">¶</a></h2>
+<p>Use one persistent ID for every animal or donor. Give related technical replicates the same ID. If the strongest available ID denotes a library, describe the result as generalization to other libraries. Repeated measurements of the same animal at different ages need a longitudinal design. This workflow requires one age per ID.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">cs</span><span class="o">.</span><span class="n">inspect_data</span><span class="p">(</span><span class="s2">&quot;brain.h5ad&quot;</span><span class="p">))</span>
+<span class="n">study</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
+    <span class="s2">&quot;brain.h5ad&quot;</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">batch</span><span class="o">=</span><span class="s2">&quot;batch&quot;</span><span class="p">,</span>
+    <span class="n">cell_type</span><span class="o">=</span><span class="s2">&quot;cell_type&quot;</span><span class="p">,</span> <span class="n">sex</span><span class="o">=</span><span class="s2">&quot;sex&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
+    <span class="n">preprocessing</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span><span class="p">,</span> <span class="n">highly_variable</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">study</span><span class="o">.</span><span class="n">report</span><span class="p">(</span><span class="s2">&quot;results/review&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">retention</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Read <code class="docutils literal notranslate"><span class="pre">review.html</span></code> before launching a queue. Omit optional fields that you lack. The reader suggests common aliases and asks for a choice when age or sample names are ambiguous. Check those choices, especially if the only available sample field is a library. The report counts repeated expression profiles, zero rows, missing replication and possible batch or depth effects. If one study contains all the youngest animals, additional model capacity cannot separate its effects from age.</p>
+<section id="counts-and-labels">
+<h3>Counts and labels<a class="headerlink" href="#counts-and-labels" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>How to read it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>AnnData or <code class="docutils literal notranslate"><span class="pre">.h5ad</span></code></p></td>
+<td><p>Choose <code class="docutils literal notranslate"><span class="pre">layer=&quot;X&quot;</span></code>, a named layer or <code class="docutils literal notranslate"><span class="pre">layer=&quot;raw&quot;</span></code> for <code class="docutils literal notranslate"><span class="pre">.raw.X</span></code>. Verify that the source contains counts.</p></td>
+</tr>
+<tr class="row-odd"><td><p>10x H5</p></td>
+<td><p>Use a <code class="docutils literal notranslate"><span class="pre">.h5</span></code> file. Set <code class="docutils literal notranslate"><span class="pre">gene_ids=True</span></code> for stable IDs.</p></td>
+</tr>
+<tr class="row-even"><td><p>Matrix Market</p></td>
+<td><p>Put <code class="docutils literal notranslate"><span class="pre">matrix.mtx</span></code>, <code class="docutils literal notranslate"><span class="pre">barcodes.tsv</span></code> and <code class="docutils literal notranslate"><span class="pre">features.tsv</span></code> or <code class="docutils literal notranslate"><span class="pre">genes.tsv</span></code> together. Compressed files are supported. The stored matrix is genes by cells.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Labelled CSV or TSV</p></td>
+<td><p>The first column holds observation IDs. Set <code class="docutils literal notranslate"><span class="pre">genes_in_rows=True</span></code> to transpose a gene by cell table.</p></td>
+</tr>
+<tr class="row-even"><td><p>Separate annotations</p></td>
+<td><p>Supply <code class="docutils literal notranslate"><span class="pre">metadata=&quot;samples.tsv&quot;</span></code> or an indexed DataFrame with one row per exact observation ID. Prefix recurring barcodes with their sample identity at the source.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Duplicate IDs, blank IDs and mismatched annotation sets require a decision. Resolve gene aliases against the appropriate genome annotation before fitting. The loader never silently deduplicates or combines features.</p>
+</section>
+<section id="choose-a-processing-recipe">
+<h3>Choose a processing recipe<a class="headerlink" href="#choose-a-processing-recipe" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Recipe</p></th>
+<th class="head"><p>Consequence</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">inspect</span></code></p></td>
+<td><p>Check the input without filtering or fitting.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code> or <code class="docutils literal notranslate"><span class="pre">log</span></code></p></td>
+<td><p>Require nonnegative integer counts. Scale each profile to 10,000 across the selected model genes, then take log1p. A zero row stays zero. Integer values alone cannot prove the data are counts.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">raw</span></code></p></td>
+<td><p>Pass counts through unchanged. Use the standalone <code class="docutils literal notranslate"><span class="pre">timeflies</span></code> preset for its original training recipe and split.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">manual</span></code></p></td>
+<td><p>Accept already prepared nonnegative values. Supply the same scale and feature selection in the query.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scvi</span></code></p></td>
+<td><p>Specify a technical batch. Each fold and seed fits a correction on training data only. Every batch must occur there. The study takes log1p of corrected counts and standardizes genes using training statistics. Use this for a sensitivity study. New fits save a <a class="reference internal" href="transfer.html"><span class="std std-doc">portable transform</span></a> for complete raw query counts.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Variable genes are selected in training data separately for each fold. Auto never chooses scVI or removes outliers. To filter, add an explicit rule such as <code class="docutils literal notranslate"><span class="pre">qc={&quot;min_counts&quot;:</span> <span class="pre">200,</span> <span class="pre">&quot;min_genes&quot;:</span> <span class="pre">80}</span></code> after reviewing your own distributions. The audit includes per-sample median absolute deviation flags. Supply a verified <code class="docutils literal notranslate"><span class="pre">mito_prefix</span></code> for mitochondrial fractions or <code class="docutils literal notranslate"><span class="pre">doublets=True</span></code> for per-sample Scrublet scores. Optional limits include <code class="docutils literal notranslate"><span class="pre">max_mito_percent</span></code>, <code class="docutils literal notranslate"><span class="pre">max_doublet_score</span></code>, <code class="docutils literal notranslate"><span class="pre">max_counts</span></code> and <code class="docutils literal notranslate"><span class="pre">max_genes</span></code>. Numbers in this guide illustrate syntax. Set thresholds using your organism, assay and design.</p>
+</section>
+</section>
+<section id="compare-candidates-fairly">
+<h2>Compare candidates fairly<a class="headerlink" href="#compare-candidates-fairly" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">models</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;linear&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;ridge&quot;</span><span class="p">},</span>
+    <span class="s2">&quot;ordinal&quot;</span><span class="p">:</span> <span class="p">{},</span>
+    <span class="s2">&quot;dense&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;mlp&quot;</span><span class="p">,</span> <span class="s2">&quot;mlp.hidden_layers&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">64</span><span class="p">,</span> <span class="mi">32</span><span class="p">]},</span>
+    <span class="s2">&quot;compact&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;cnn&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">cs</span><span class="o">.</span><span class="n">cnn_settings</span><span class="p">(</span><span class="s2">&quot;small&quot;</span><span class="p">)},</span>
+    <span class="s2">&quot;wide&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;cnn&quot;</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">cs</span><span class="o">.</span><span class="n">cnn_settings</span><span class="p">(</span><span class="n">filters</span><span class="o">=</span><span class="p">[</span><span class="mi">32</span><span class="p">,</span> <span class="mi">96</span><span class="p">],</span> <span class="n">dense</span><span class="o">=</span><span class="p">[</span><span class="mi">64</span><span class="p">],</span> <span class="n">dropout</span><span class="o">=</span><span class="mf">0.25</span><span class="p">),</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+<span class="n">queue</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span>
+    <span class="n">study</span><span class="p">,</span> <span class="n">models</span><span class="o">=</span><span class="n">models</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">seeds</span><span class="o">=</span><span class="p">[</span><span class="mi">42</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span> <span class="n">ensemble</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">objective</span><span class="o">=</span><span class="s2">&quot;unit_accuracy&quot;</span><span class="p">,</span> <span class="n">settings</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;training.epochs&quot;</span><span class="p">:</span> <span class="mi">15</span><span class="p">},</span>
+    <span class="n">details</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;species&quot;</span><span class="p">:</span> <span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="s2">&quot;tissue&quot;</span><span class="p">:</span> <span class="s2">&quot;brain&quot;</span><span class="p">,</span> <span class="s2">&quot;gene_namespace&quot;</span><span class="p">:</span> <span class="s2">&quot;symbols&quot;</span><span class="p">},</span>
+    <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/brain&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">queue</span><span class="o">.</span><span class="n">preview</span><span class="p">())</span>
+<span class="n">comparison</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">run_plan</span><span class="p">(</span><span class="n">queue</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="o">.</span><span class="n">leaderboard</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="o">.</span><span class="n">scores</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>This example requests 40 model fits. <code class="docutils literal notranslate"><span class="pre">preview()</span></code> estimates one dense float32 expression matrix, numeric prediction arrays and dense correction layers. Disk usage also includes model weights, tables and reports. Peak memory depends on the architecture and batch size.</p>
+<p>A fold holds out a set of samples for testing. The next fold supplies separate validation samples for early stopping and model selection. All other samples supply training data. Default rotations distribute age groups across folds. For an existing design pass <code class="docutils literal notranslate"><span class="pre">folds=[[&quot;a&quot;,</span> <span class="pre">&quot;b&quot;],</span> <span class="pre">[&quot;c&quot;,</span> <span class="pre">&quot;d&quot;],</span> <span class="pre">[&quot;e&quot;,</span> <span class="pre">&quot;f&quot;]]</span></code> with every eligible sample exactly once. Classification requires three or more samples per class and class coverage in training. Use <code class="docutils literal notranslate"><span class="pre">cs.train</span></code> for a prespecified split outside this design.</p>
+<p>Seeds are repeated fits of the same cohort. An integer <code class="docutils literal notranslate"><span class="pre">seeds=5</span></code> expands to 42, 11, 1, 100 and 999. Use <code class="docutils literal notranslate"><span class="pre">seeds=[5]</span></code> for one fit with seed 5. Within a candidate, average class probabilities or regression estimates before scoring. <code class="docutils literal notranslate"><span class="pre">ensemble=True</span></code> adds an equal average of the candidates. Provide a mapping of positive, prespecified weights to change the mixture. The ensemble competes like any other candidate. Ties favor the first recipe. Disagreement records spread among components and has no confidence-interval interpretation.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Goal</p></th>
+<th class="head"><p>Choose</p></th>
+<th class="head"><p>Report</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Classify unseen samples</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">task=&quot;classification&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">objective=&quot;unit_accuracy&quot;</span></code></p></td>
+<td><p>Mean within-sample fraction correct. Also inspect macro F1, Brier score, reliability bins and confusion matrix.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Estimate chronological age</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">task=&quot;regression&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">objective=&quot;unit_mae&quot;</span></code></p></td>
+<td><p>Average predictions within each subject, then average absolute errors across subjects.</p></td>
+</tr>
+<tr class="row-even"><td><p>Score numeric age classes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">objective=&quot;unit_mae&quot;</span></code> with classification</p></td>
+<td><p>Probability-weighted age. The classifier cannot validate intermediate ages that were never measured.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Other objectives include <code class="docutils literal notranslate"><span class="pre">accuracy</span></code>, <code class="docutils literal notranslate"><span class="pre">macro_f1</span></code>, <code class="docutils literal notranslate"><span class="pre">brier</span></code> and <code class="docutils literal notranslate"><span class="pre">mae</span></code>. The validation leaderboard weights folds equally. The outer predictions estimate performance of the entire selection process. Confidence intervals resample independent IDs with fixed predictions. They exclude the uncertainty from fitting new clocks. Never retune on the outer results and describe them as a fresh confirmation.</p>
+<section id="change-the-model">
+<h3>Change the model<a class="headerlink" href="#change-the-model" title="Link to this heading">¶</a></h3>
+<p>See <a class="reference internal" href="models.html"><span class="std std-doc">models</span></a> for the eleven built-in choices. <code class="docutils literal notranslate"><span class="pre">models=&quot;all&quot;</span></code> includes applicable built-ins, omitting ordinal for nonnumeric targets or regression and XGBoost where unavailable or on macOS. Prefer a small, prespecified list. The default ridge and logistic classifiers can fit the same L2 model. Avoid giving identical choices duplicate votes.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogisticRegression</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_linear</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">strength</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">LogisticRegression</span><span class="p">(</span><span class="n">C</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+
+<span class="n">cs</span><span class="o">.</span><span class="n">register_model</span><span class="p">(</span><span class="s2">&quot;linear-v1&quot;</span><span class="p">,</span> <span class="n">make_linear</span><span class="p">)</span>
+<span class="n">custom</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span>
+    <span class="n">study</span><span class="p">,</span>
+    <span class="n">models</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;linear-v1&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.options&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;strength&quot;</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">}},</span> <span class="s2">&quot;mlp&quot;</span><span class="p">:</span> <span class="p">{}},</span>
+    <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/custom&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>A scikit-learn factory creates a fresh estimator for each fit and accepts the same dense or sparse feature matrix as the built-ins. Classification requires <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> and encoded <code class="docutils literal notranslate"><span class="pre">classes_</span></code> in order. Regression must return one finite number per row. For PyTorch use <code class="docutils literal notranslate"><span class="pre">kind=&quot;torch&quot;</span></code> and accept <code class="docutils literal notranslate"><span class="pre">seed</span></code>, <code class="docutils literal notranslate"><span class="pre">n_genes</span></code> and <code class="docutils literal notranslate"><span class="pre">n_outputs</span></code>. Return a fresh <code class="docutils literal notranslate"><span class="pre">nn.Module</span></code> mapping a batch of expression vectors to logits or one regression output. Register the same versioned factory before restoring a custom network. Change the name when its implementation changes. Configuration files never import arbitrary Python paths. Load joblib files only from trusted sources.</p>
+</section>
+<section id="three-experiments-worth-trying">
+<h3>Three experiments worth trying<a class="headerlink" href="#three-experiments-worth-trying" title="Link to this heading">¶</a></h3>
+<ol class="arabic simple">
+<li><p>Compare cells against <code class="docutils literal notranslate"><span class="pre">study.bulk().benchmark(task=&quot;regression&quot;,</span> <span class="pre">models=[&quot;ridge&quot;,</span> <span class="pre">&quot;elastic_net&quot;],</span> <span class="pre">output=&quot;results/bulk&quot;)</span></code>. Pass the original test groups for a paired comparison. <code class="docutils literal notranslate"><span class="pre">study.bulk(by_cell_type=True,</span> <span class="pre">min_cells=20)</span></code> aggregates by sample and cell type while keeping every animal together. Raw counts are required. Retained sample metadata must be constant within each aggregate.</p></li>
+<li><p>Train separate clocks with <code class="docutils literal notranslate"><span class="pre">cs.train_by(study,</span> <span class="pre">group=&quot;cell_type&quot;,</span> <span class="pre">models=[&quot;ridge&quot;,</span> <span class="pre">&quot;mlp&quot;],</span> <span class="pre">output=&quot;results/types&quot;)</span></code>. Read <code class="docutils literal notranslate"><span class="pre">groups.csv</span></code> for groups with insufficient replication. Compare errors on shared samples before drawing conclusions.</p></li>
+<li><p>Compare the clock with the median or majority, depth, technical batch and cell-type composition controls. Each available control gets one feature row per subject. <code class="docutils literal notranslate"><span class="pre">permutations=1000</span></code> also shuffles numeric ages across held-out sample means with predictions fixed. This is a diagnostic. It does not refit the full selection pipeline under a null hypothesis.</p></li>
+</ol>
+</section>
+</section>
+<section id="freeze-and-transfer">
+<h2>Freeze and transfer<a class="headerlink" href="#freeze-and-transfer" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">clock</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">load_clock</span><span class="p">(</span><span class="s2">&quot;results/brain&quot;</span><span class="p">)</span>  <span class="c1"># equivalent to comparison.best()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">clock</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span>
+<span class="n">check</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">check_compatibility</span><span class="p">(</span>
+    <span class="s2">&quot;external.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">details</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;species&quot;</span><span class="p">:</span> <span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="s2">&quot;tissue&quot;</span><span class="p">:</span> <span class="s2">&quot;brain&quot;</span><span class="p">},</span>
+    <span class="n">important</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;GeneA&quot;</span><span class="p">,</span> <span class="s2">&quot;GeneB&quot;</span><span class="p">],</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">check</span><span class="p">)</span>
+<span class="n">external</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="s2">&quot;external.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">)</span>
+<span class="n">external</span><span class="o">.</span><span class="n">publication_report</span><span class="p">(</span><span class="s2">&quot;results/external&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The local clock averages the saved fits of the best mean-validation recipe across folds and seeds. Keep the whole study folder together. The reported outer scores belong to the selection procedure. Evaluate the pooled artifact on independent animals.</p>
+<p>Check gene coverage, absent high-importance genes, training age range, sample IDs, species, tissue, assay and feature namespace. Metadata checks compare supplied annotations. Missing declarations remain unknown. Duplicate names are rejected. Explicit <code class="docutils literal notranslate"><span class="pre">missing_genes=&quot;zero&quot;</span></code> treats absent genes as undetected and can change normalization. Prefer validation with the same genes masked before relying on this assumption. No automatic cross-species mapping occurs.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">clock.apply</span></code> for unlabelled data or native scores, and <code class="docutils literal notranslate"><span class="pre">clock.validate</span></code> for an external study with the original age column, compatible units and independent sample IDs. The latter rejects known overlapping IDs. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases. Pseudobulk clocks sum query counts by their recorded rule. Supply <code class="docutils literal notranslate"><span class="pre">keep=[&quot;arm&quot;,</span> <span class="pre">&quot;sex&quot;]</span></code> to retain constant annotations or <code class="docutils literal notranslate"><span class="pre">aggregated=True</span></code> for already summed counts.</p>
+</section>
+<section id="compare-an-intervention">
+<h2>Compare an intervention<a class="headerlink" href="#compare-an-intervention" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="s2">&quot;intervention.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">)</span>
+<span class="n">controls</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">predictions</span><span class="p">[</span><span class="s2">&quot;arm&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="s2">&quot;control&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">calibration</span><span class="p">(</span><span class="n">controls</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">&quot;collection_date&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span><span class="s2">&quot;arm&quot;</span><span class="p">,</span> <span class="s2">&quot;control&quot;</span><span class="p">,</span> <span class="n">within</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">,</span> <span class="s2">&quot;cell_type&quot;</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">composition</span><span class="p">(</span><span class="s2">&quot;arm&quot;</span><span class="p">,</span> <span class="s2">&quot;control&quot;</span><span class="p">,</span> <span class="n">within</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">],</span> <span class="n">cell_type</span><span class="o">=</span><span class="s2">&quot;cell_type&quot;</span><span class="p">))</span>
+<span class="n">result</span><span class="o">.</span><span class="n">publication_report</span><span class="p">(</span><span class="s2">&quot;results/intervention&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Calibration leaves out one control sample at a time or all controls from the same collection group. The ledger retains failed and out-of-range cases. Comparisons remain on the native clock scale. Use the <a class="reference internal" href="acceleration.html"><span class="std std-doc">calibration guide</span></a> before interpreting scores as days.</p>
+<p>Matched contrasts compare sample means within each stratum. Unmatched strata stay visible. One sample per arm is descriptive. With replication, Welch intervals describe uncertainty conditional on the observed composition. Standardized contrasts use the mean control fractions on types present in every subject in the stratum. The reported coverage is the fraction of the reference mixture retained. A change in a clock reading alone cannot establish a causal effect or a change in the rate of aging.</p>
+<section id="bring-predictions-or-pathway-annotations">
+<h3>Bring predictions or pathway annotations<a class="headerlink" href="#bring-predictions-or-pathway-annotations" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;external-clock.csv&quot;</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">other</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">import_predictions</span><span class="p">(</span>
+    <span class="n">table</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span>
+    <span class="n">provenance</span><span class="o">=</span><span class="s2">&quot;Independent experiment A, external estimator version 2&quot;</span><span class="p">,</span>
+    <span class="n">classes</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;3&quot;</span><span class="p">,</span> <span class="s2">&quot;18&quot;</span><span class="p">,</span> <span class="s2">&quot;24&quot;</span><span class="p">],</span> <span class="n">expected_ids</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">predictions</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>For classification supply <code class="docutils literal notranslate"><span class="pre">probability_3</span></code>, <code class="docutils literal notranslate"><span class="pre">probability_18</span></code> and <code class="docutils literal notranslate"><span class="pre">probability_24</span></code> in this example. For regression supply <code class="docutils literal notranslate"><span class="pre">predicted</span></code> and omit <code class="docutils literal notranslate"><span class="pre">classes</span></code>. Use <code class="docutils literal notranslate"><span class="pre">training_samples</span></code> to check known overlaps. Imported predictions remain explicitly unverified. <code class="docutils literal notranslate"><span class="pre">cs.ensemble([result,</span> <span class="pre">other])</span></code> aligns rows and classes and rejects conflicting age labels, fold IDs or units. For gene interpretation use <code class="docutils literal notranslate"><span class="pre">cs.gene_importance</span></code>, <code class="docutils literal notranslate"><span class="pre">cs.compare_rankings</span></code> and <code class="docutils literal notranslate"><span class="pre">cs.enrich(selected_genes,</span> <span class="pre">gene_sets,</span> <span class="pre">universe=tested_genes)</span></code>. The enrichment table includes unmeasured genes and Benjamini–Hochberg adjusted Fisher tests over the supplied sets.</p>
+</section>
+</section>
+<section id="compare-frozen-clocks">
+<h2>Compare frozen clocks<a class="headerlink" href="#compare-frozen-clocks" title="Link to this heading">¶</a></h2>
+<p>Use two results from <code class="docutils literal notranslate"><span class="pre">clock.validate</span></code> or <code class="docutils literal notranslate"><span class="pre">cs.import_predictions</span></code> on one labelled
+cohort. Both need the same observation IDs, sample column, observed ages, age
+units and prediction type. Set the index to explicit cell or sample IDs.
+A default row counter cannot verify pairing. For classification the class sets must match. The
+reference class order resolves exact probability ties. Preserve <code class="docutils literal notranslate"><span class="pre">fold</span></code> or
+<code class="docutils literal notranslate"><span class="pre">clocksmith_fold</span></code> when you import predictions from separate test folds.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">scores</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">({</span><span class="s2">&quot;baseline&quot;</span><span class="p">:</span> <span class="n">external</span><span class="p">,</span> <span class="s2">&quot;candidate&quot;</span><span class="p">:</span> <span class="n">other</span><span class="p">},</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;baseline&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">scores</span><span class="p">[[</span><span class="s2">&quot;metric&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;lower&quot;</span><span class="p">,</span> <span class="s2">&quot;upper&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">scores</span><span class="p">[[</span><span class="s2">&quot;samples&quot;</span><span class="p">,</span> <span class="s2">&quot;worst_sample&quot;</span><span class="p">,</span> <span class="s2">&quot;worst_score&quot;</span><span class="p">]])</span>
+</pre></div>
+</div>
+<p>For classification, calculate accuracy per sample and average the accuracies.
+A delta of 0.01 means a gain of one percentage point. For regression, average
+the predictions within each sample before taking the absolute error. A
+negative delta means a smaller error. The worst sample is the first in ID
+order if scores tie.</p>
+<p>The 95% interval resamples paired samples 2,000 times by default. It treats
+the fitted models as fixed and the samples as independent. A single sample
+gives no interval. Shared donors or pools can make the interval too narrow.
+An imported table cannot establish how training data were selected. Check
+sample independence and choose a reference before looking at test performance.
+The <code class="docutils literal notranslate"><span class="pre">examples/compare-clocks.ipynb</span></code> notebook runs a complete example.</p>
+</section>
+<section id="reproduce-and-share">
+<h2>Reproduce and share<a class="headerlink" href="#reproduce-and-share" title="Link to this heading">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>catalog
+clocksmith<span class="w"> </span>inspect<span class="w"> </span>cells.h5ad
+clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml<span class="w"> </span>--dry-run
+clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml<span class="w"> </span>--review
+clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml
+clocksmith<span class="w"> </span>catalog<span class="w"> </span>--html<span class="w"> </span>results
+clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<span class="w"> </span>independent.h5ad<span class="w"> </span>--sample<span class="w"> </span>animal<span class="w"> </span>--check
+clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<span class="w"> </span>independent.h5ad<span class="w"> </span>--sample<span class="w"> </span>animal<span class="w"> </span>--validate
+</pre></div>
+</div>
+<p>Copy <code class="docutils literal notranslate"><span class="pre">examples/study.yaml</span></code> next to the data and adjust the fields. File paths in a plan resolve relative to its location. The same study runs from <code class="docutils literal notranslate"><span class="pre">cs.run_study(&quot;study.yaml&quot;)</span></code>. Resume from the same file in the same environment. To regenerate a study from a saved plan use <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">study</span> <span class="pre">results/study/study.yaml</span></code>. In-memory studies need an equivalent source via <code class="docutils literal notranslate"><span class="pre">--data</span></code> or the original Python construction. Register custom factories in Python first.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Artifact</p></th>
+<th class="head"><p>How to use it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">catalog.html</span></code></p></td>
+<td><p>Browse local results and six source-linked recipes after running the catalog command.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">index.html</span></code>, <code class="docutils literal notranslate"><span class="pre">samples.svg</span></code>, <code class="docutils literal notranslate"><span class="pre">samples.png</span></code></p></td>
+<td><p>Read the results offline and reuse the sample-level figure.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">review.html</span></code>, <code class="docutils literal notranslate"><span class="pre">inclusion.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">retention-by-group.csv</span></code></p></td>
+<td><p>Check every filtering decision and retention by annotation. For pseudobulk inputs also see <code class="docutils literal notranslate"><span class="pre">input-cells/</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">study.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">study.sha256</span></code>, <code class="docutils literal notranslate"><span class="pre">splits.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">fits.csv</span></code></p></td>
+<td><p>Verify the plan, identity, partitions, settings, fit time and warnings.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">leaderboard.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">validation.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">outer.csv</span></code></p></td>
+<td><p>Separate selection from held-out performance.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">samples.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">predictions.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">controls.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">intervals.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">by-group.csv</span></code></p></td>
+<td><p>Investigate failures and uncertainty.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clock.json</span></code>, <code class="docutils literal notranslate"><span class="pre">runs/</span></code>, <code class="docutils literal notranslate"><span class="pre">model-card.md</span></code>, <code class="docutils literal notranslate"><span class="pre">versions.json</span></code>, <code class="docutils literal notranslate"><span class="pre">methods.md</span></code></p></td>
+<td><p>Review the local clock, evidence and reproducibility record.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Reports and manifests may contain sample IDs, annotations and local paths. Review them before sharing. Existing <a class="reference internal" href="results.html"><span class="std std-doc">export restrictions</span></a> still apply. A local study does not grant permission to redistribute data or weights.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="models.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Models</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="data.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Data</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Nikolai Tennant and the Singh Lab, Brown University
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Build and test an aging clock</a><ul>
+<li><a class="reference internal" href="#start-with-the-experimental-unit">Start with the experimental unit</a><ul>
+<li><a class="reference internal" href="#counts-and-labels">Counts and labels</a></li>
+<li><a class="reference internal" href="#choose-a-processing-recipe">Choose a processing recipe</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#compare-candidates-fairly">Compare candidates fairly</a><ul>
+<li><a class="reference internal" href="#change-the-model">Change the model</a></li>
+<li><a class="reference internal" href="#three-experiments-worth-trying">Three experiments worth trying</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#freeze-and-transfer">Freeze and transfer</a></li>
+<li><a class="reference internal" href="#compare-an-intervention">Compare an intervention</a><ul>
+<li><a class="reference internal" href="#bring-predictions-or-pathway-annotations">Bring predictions or pathway annotations</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#compare-frozen-clocks">Compare frozen clocks</a></li>
+<li><a class="reference internal" href="#reproduce-and-share">Reproduce and share</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    </body>
+</html>

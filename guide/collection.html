@@ -1,0 +1,449 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Configuration" href="configuration.html"><link rel="prev" title="TimeFlies" href="../timeflies.html">
+        <link rel="canonical" href="https://nikolaitennant.com/clocksmith/guide/collection.html">
+        <link rel="prefetch" href="../_static/clocksmith-wordmark.svg" as="image">
+
+    <link rel="shortcut icon" href="../_static/clocksmith-icon.svg"><!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Six aging clock recipes - Clocksmith documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    <link rel="stylesheet" type="text/css" href="../_static/manual.css?v=d116c9b3" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  --color-brand-primary: #1f2a44;
+  --color-brand-content: #2b5c8a;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #8fb1d6;
+  --color-brand-content: #91c6f2;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #8fb1d6;
+  --color-brand-content: #91c6f2;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">Clocksmith documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/clocksmith-wordmark.svg" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebooks.html">Notebooks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="your-data.html">Using your own data</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Designing a study</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Data and splits</a></li>
+<li class="toctree-l1"><a class="reference internal" href="studies.html">Grouped evaluation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="checks.html">Quality checks and controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evaluation.html">Metrics and gene rankings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="transfer.html">External validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acceleration.html">Age acceleration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Clock collection</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../timeflies.html">TimeFlies</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Six example recipes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Running experiments</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="configuration.html">Configuration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="single-runs.html">Single-run commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="experiments.html">Queues and tuning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results.html">The results folder</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../reference/api.html">Python API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command line</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          
+
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="six-aging-clock-recipes">
+<h1>Six aging clock recipes<a class="headerlink" href="#six-aging-clock-recipes" title="Link to this heading">¶</a></h1>
+<p>Each recipe specifies a model, source data and test assignment. The two fly-head examples use overlapping cohorts. The other examples use different tissues, species and tasks. A model trained with one recipe needs a separate evaluation before use in another cohort.</p>
+<section id="compare-test-designs">
+<h2>Compare test designs<a class="headerlink" href="#compare-test-designs" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Recipe</p></th>
+<th class="head"><p>Observation</p></th>
+<th class="head"><p>Test unit</p></th>
+<th class="head"><p>Outcome</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>TimeFlies</p></td>
+<td><p>Fly head nucleus</p></td>
+<td><p>Library</p></td>
+<td><p>Four age groups</p></td>
+</tr>
+<tr class="row-odd"><td><p>LateBloomer</p></td>
+<td><p>Fly head nucleus</p></td>
+<td><p>Library</p></td>
+<td><p>Three age groups</p></td>
+</tr>
+<tr class="row-even"><td><p>BrainWave</p></td>
+<td><p>Fly brain cell</p></td>
+<td><p>Library</p></td>
+<td><p>Five age groups</p></td>
+</tr>
+<tr class="row-odd"><td><p>EarlyBird</p></td>
+<td><p>Worm cell</p></td>
+<td><p>Time course</p></td>
+<td><p>Five age groups</p></td>
+</tr>
+<tr class="row-even"><td><p>HickoryDickory</p></td>
+<td><p>Mouse brain cell</p></td>
+<td><p>Mouse</p></td>
+<td><p>Age in months</p></td>
+</tr>
+<tr class="row-odd"><td><p>PeterPan</p></td>
+<td><p>Naked mole-rat skin cell</p></td>
+<td><p>Animal</p></td>
+<td><p>Young or aged</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Report both per-cell and per-sample estimates. A large library can otherwise dominate the comparison. For classification, calculate accuracy within each unit and then average those values. For mouse regression, first average predictions within each mouse, then calculate mean absolute error in months. Check a baseline that uses sequencing depth alone.</p>
+<section id="fly-head">
+<h3>Fly head<a class="headerlink" href="#fly-head" title="Link to this heading">¶</a></h3>
+<p><strong>TimeFlies</strong> trains a convolutional network on raw counts. Six fixed folds hold out one test and one validation library per age and sex. Each retained library is tested once. This design excludes the single mixed-sex library because it has no comparable replicate. A library is a sequencing unit. Check whether it represents independent biological material.</p>
+<p><strong>LateBloomer</strong> uses the three older age groups from the Aging Fly Cell Atlas with matched library assignments. Restricting the ages changes the classification task. The two designs cannot isolate the effect of a single preprocessing decision.</p>
+<p>The <a class="reference external" href="https://doi.org/10.1038/s41598-026-48613-0">paper</a> comparison uses a separate cell-level split. Reusing the same test cells across random seeds estimates training variability. Assess transfer with independent samples. Keep the split fixed when comparing raw counts and transformed expression, fit the transformation on training cells only and record its decoding settings. See <a class="reference internal" href="transfer.html"><span class="std std-doc">portable transforms</span></a>.</p>
+<p>Run from a checkout with the original counts. Use separate results directories when changing a split, input or version. The original head file requires age, sex, dataset and cell-type labels. The library script accepts <code class="docutils literal notranslate"><span class="pre">.obs.library</span></code> or recovers the library from the suffix of the nucleus barcode.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>examples/timeflies_accuracy.py<span class="w"> </span>atlas.h5ad<span class="w"> </span>--output<span class="w"> </span>results/benchmark<span class="w"> </span>--recipe<span class="w"> </span>paper
+python<span class="w"> </span>examples/timeflies_libraries.py<span class="w"> </span>atlas.h5ad<span class="w"> </span>--output<span class="w"> </span>results/libraries
+</pre></div>
+</div>
+</section>
+<section id="four-further-pilots">
+<h3>Four further pilots<a class="headerlink" href="#four-further-pilots" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>BrainWave</strong> uses <a class="reference external" href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE107451">Davie fly brain, GSE107451</a>. From the 57k annotated count matrix use ages 0, 3, 6, 9 and 30 days with at least three libraries each. Group by genotype, age and replicate. A fixed random forest is tested over three rotations. Check genotype, tissue composition and depth before interpreting performance.</p></li>
+<li><p><strong>EarlyBird</strong> uses <a class="reference external" href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208154">adult worm data, GSE208154</a>. Use days 1, 3, 5, 8 and 11. Day 15 lacks a second series. Train a fixed forest within one time course, score every cell of the other and reverse. Internal cell scores are discarded. Two courses give limited evidence for transfer.</p></li>
+<li><p><strong>HickoryDickory</strong> uses <a class="reference external" href="https://doi.org/10.1038/s41586-020-2496-1">Tabula Muris Senis</a> FACS myeloid and non-myeloid brain counts from <code class="docutils literal notranslate"><span class="pre">.raw</span></code>. Retain <code class="docutils literal notranslate"><span class="pre">mouse.id</span></code> as <code class="docutils literal notranslate"><span class="pre">mouse</span></code>, parse <code class="docutils literal notranslate"><span class="pre">age</span></code> in months and concatenate the two files across genes. Hold out whole mice across four folds. The MLP uses normalized inputs. Check for tissue and sex differences at each age.</p></li>
+<li><p><strong>PeterPan</strong> uses <a class="reference external" href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE152886">naked mole-rat epidermis, GSE152886</a>. A fixed forest sees one training animal per age group in each fold, with another for validation and another for testing. With six animals, interpret performance as exploratory.</p></li>
+</ul>
+<p>For the last four pilots put <code class="docutils literal notranslate"><span class="pre">tms_brain.h5ad</span></code> and <code class="docutils literal notranslate"><span class="pre">davie2018_brain.h5ad</span></code> in one data folder. Their required fields are <code class="docutils literal notranslate"><span class="pre">age</span></code> plus <code class="docutils literal notranslate"><span class="pre">mouse</span></code> and <code class="docutils literal notranslate"><span class="pre">library</span></code> respectively. Download <code class="docutils literal notranslate"><span class="pre">GSE152886_raw_data.csv.gz</span></code> and <code class="docutils literal notranslate"><span class="pre">GSE208154_RAW.tar</span></code> from GEO into the same folder. The converter checks their byte digests and writes <code class="docutils literal notranslate"><span class="pre">peterpan.h5ad</span></code> and <code class="docutils literal notranslate"><span class="pre">earlybird.h5ad</span></code>. It leaves the originals alone.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>examples/prepare_public.py<span class="w"> </span>data
+python<span class="w"> </span>examples/clock_collection.py<span class="w"> </span>data<span class="w"> </span>--output<span class="w"> </span>results/collection
+</pre></div>
+</div>
+<p>The comparison table is saved after each clock. Keep the fold and unit CSVs, file digests, per-run settings and predictions alongside it.</p>
+</section>
+</section>
+<section id="reanalyse-the-publication">
+<h2>Reanalyse the publication<a class="headerlink" href="#reanalyse-the-publication" title="Link to this heading">¶</a></h2>
+<p>Open <code class="docutils literal notranslate"><span class="pre">examples/timeflies-paper.ipynb</span></code> after installing the optional packages and Jupyter. Its default mode reads completed results or previews the plan. To fit from scratch set <code class="docutils literal notranslate"><span class="pre">CLOCKSMITH_ATLAS</span></code> and <code class="docutils literal notranslate"><span class="pre">CLOCKSMITH_ADFCA</span></code> to the head and disease datasets, <code class="docutils literal notranslate"><span class="pre">CLOCKSMITH_OUT</span></code> to a fresh folder and <code class="docutils literal notranslate"><span class="pre">CLOCKSMITH_TRAIN=1</span></code>. The reference uses five seeds, the model comparisons use seed 42 by default, and <code class="docutils literal notranslate"><span class="pre">CLOCKSMITH_REPEAT=1</span></code> repeats the comparison queue. Allow substantial RAM and disk space for the dense corrected layer. SHAP comparisons use 64 background and 64 evaluated cells per model.</p>
+<p>The notebook reconstructs selected computational panels from Figures 1–4 and 6. It labels train and test sex separately. Check mapping, annotation, ambient RNA and library provenance before interpreting cross-sex results. Preserve literal symbols such as <a class="reference external" href="https://flybase.org/reports/FBgn0036414">nan</a> during CSV import.</p>
+<p>Within each tested neuron type, age, sex and genotype, the disease data provide one sample per arm. The sample analysis therefore reports effects without p-values. The separate historical cell-level screen is descriptive. Thousands of nuclei from one sample cannot supply biological replicates. The R enrichment and the Figure 5 lifespan experiment are outside this reanalysis.</p>
+</section>
+<section id="grouped-study-experiments">
+<h2>Grouped study experiments<a class="headerlink" href="#grouped-study-experiments" title="Link to this heading">¶</a></h2>
+<p>The <a class="reference internal" href="studies.html"><span class="std std-doc">study workflow</span></a> can answer a different question on the same animals. Is a simple linear model using one summed count vector per subject competitive with fitting a neural network to individual cells?</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>examples/grouped_pilots.py<span class="w"> </span>data<span class="w"> </span>--output<span class="w"> </span>results/paired-pilots
+clocksmith<span class="w"> </span>catalog<span class="w"> </span>--html<span class="w"> </span>results/paired-pilots
+</pre></div>
+</div>
+<p>Use the same mouse and naked mole-rat files as the collection. The script reuses the sample partitions from <code class="docutils literal notranslate"><span class="pre">clock_collection.py</span></code>. After summing raw counts per animal, it scales each profile to 10,000 and takes log1p. Ridge, Elastic Net and their equal mixture compete on validation subjects. Only the selected recipe is scored on each test group.</p>
+<p>Keep the original sample rotations for paired comparisons. Use the same animals and units for the model and baselines. Compare against training-median age for regression or the majority class for classification. With small samples, report the individual errors and how they change across plausible partitions. Reserve another cohort for independent testing.</p>
+<p>Add <code class="docutils literal notranslate"><span class="pre">--atlas</span> <span class="pre">atlas.h5ad</span> <span class="pre">--device</span> <span class="pre">cuda</span></code> for the two fly workflow checks. Each samples 64 nuclei per eligible library with seed 42, retains the six original library rotations, selects 512 variable genes inside each training set, and compares ridge, an MLP and a small CNN with a three-epoch neural training budget. These short runs check the grouped pipeline. Use <code class="docutils literal notranslate"><span class="pre">timeflies_libraries.py</span></code> for the full benchmark above.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="configuration.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Configuration</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="../timeflies.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">TimeFlies</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Nikolai Tennant and the Singh Lab, Brown University
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Six aging clock recipes</a><ul>
+<li><a class="reference internal" href="#compare-test-designs">Compare test designs</a><ul>
+<li><a class="reference internal" href="#fly-head">Fly head</a></li>
+<li><a class="reference internal" href="#four-further-pilots">Four further pilots</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#reanalyse-the-publication">Reanalyse the publication</a></li>
+<li><a class="reference internal" href="#grouped-study-experiments">Grouped study experiments</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    </body>
+</html>
