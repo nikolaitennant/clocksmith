@@ -2,6 +2,7 @@
   <img src="docs/_static/clocksmith-wordmark.svg" width="420" alt="clocksmith">
 </h1>
 
+[![PyPI](https://img.shields.io/pypi/v/clocksmith.svg)](https://pypi.org/project/clocksmith/)
 [![CI](https://github.com/nikolaitennant/clocksmith/actions/workflows/ci.yml/badge.svg)](https://github.com/nikolaitennant/clocksmith/actions/workflows/ci.yml)
 [![Paper](https://img.shields.io/badge/Sci.%20Rep.-10.1038%2Fs41598--026--48613--0-blue)](https://doi.org/10.1038/s41598-026-48613-0)
 [![Python](https://img.shields.io/badge/python-3.11.5%2B-blue)](pyproject.toml)
@@ -17,15 +18,13 @@ A single animal can contribute thousands of cells. If some go into training and 
 Use Python 3.12 in a [virtual environment](docs/installation.md#create-an-environment). The example runs on CPU and includes simulated data.
 
 ```bash
-git clone https://github.com/nikolaitennant/clocksmith.git
-cd clocksmith
-python -m pip install ".[lab]"
+python -m pip install "clocksmith[lab]"
 clocksmith launch
 ```
 
 JupyterLab opens the [quickstart](examples/quickstart.ipynb). Choose **Run → Run All Cells**. The notebook fits a ridge regression clock on 18 simulated animals and plots one held-out prediction per animal. Open `~/Clocksmith/results/quickstart/index.html` for the report.
 
-Prefer a script? Install with `python -m pip install .` and run the [Python example](docs/quickstart.md). The library accepts AnnData objects and `.h5ad` files.
+Prefer a script? Install with `python -m pip install clocksmith` and run the [Python example](docs/quickstart.md). The library accepts AnnData objects and `.h5ad` files.
 
 ## Build a clock
 

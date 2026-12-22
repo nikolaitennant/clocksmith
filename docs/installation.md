@@ -2,49 +2,42 @@
 
 Use 64-bit Python 3.11.5–3.13 on macOS, Windows or Linux. Python 3.12 is a good starting point.
 
-Download the development version from [GitHub](https://github.com/nikolaitennant/clocksmith). With Git installed, run the following commands.
-
-```bash
-git clone https://github.com/nikolaitennant/clocksmith.git
-cd clocksmith
-```
-
-You can also download the [source ZIP](https://github.com/nikolaitennant/clocksmith/archive/refs/heads/main.zip), extract it and open a terminal in the extracted folder. For the original TensorFlow study, follow the [TimeFlies instructions](https://github.com/rsinghlab/TimeFlies#installation).
+The [PyPI package](https://pypi.org/project/clocksmith/) includes the seven starter notebooks. The first example runs on a CPU with simulated data. For the original TensorFlow study, follow the [TimeFlies instructions](https://github.com/rsinghlab/TimeFlies#installation).
 
 ## Create an environment
 
-Open a terminal in the checkout or in the folder containing the wheel (`.whl`).
+Open a terminal in a folder where you can keep the environment. If you create a desktop shortcut later, it will use that folder.
 
-Create a virtual environment in a permanent location. Keep this environment for as long as you use the shortcut.
+**macOS or Linux**
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-On macOS or Linux, use `python3` if needed and activate with `source .venv/bin/activate`. In Windows PowerShell, use `py -3.12 -m venv .venv` if needed and activate with `.\.venv\Scripts\Activate.ps1`. If your workplace restricts script activation, use `.\.venv\Scripts\python.exe` for `python` and `.\.venv\Scripts\clocksmith.exe` for `clocksmith`. For NVIDIA on Windows, see the GPU instructions below before installing Clocksmith.
+**Windows PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If Windows restricts script activation, use `.\.venv\Scripts\python.exe` for `python` and `.\.venv\Scripts\clocksmith.exe` for `clocksmith`. For NVIDIA on Windows, follow the [GPU instructions](#gpus) before installing Clocksmith.
 
 ## Install Clocksmith
 
-In the checkout, install the Python library and command line together.
+For a first run, install the notebook tools and open the quickstart.
 
 ```bash
-python -m pip install .
-python -m pip check
-clocksmith --version
-```
-
-If you have a wheel, replace the first command with `python -m pip install "./clocksmith-0.1.0-py3-none-any.whl"` using the actual filename. Run `clocksmith catalog` to list models and recipes. The [Python quickstart](quickstart.md) runs in this environment.
-
-## Optional notebooks
-
-If you use Jupyter already, open `examples/quickstart.ipynb` from your checkout with a kernel that has Clocksmith installed. The data check uses ipywidgets and the gene comparison uses SHAP. For a self-contained setup including both dependencies, install the lab extra from your checkout.
-
-```bash
-python -m pip install ".[lab]"
+python -m pip install "clocksmith[lab]"
 clocksmith launch
 ```
 
-For a wheel, use `python -m pip install "./clocksmith-0.1.0-py3-none-any.whl[lab]"` with the actual filename and run `clocksmith launch`.
+For Python scripts or the command line alone, use `python -m pip install clocksmith`. Run `clocksmith catalog` to list the models and recipes, then try the [Python quickstart](quickstart.md).
+
+## Optional notebooks
+
+The `lab` extra includes JupyterLab, ipywidgets for the data check and SHAP for gene comparisons. If you already use Jupyter, install the extra in your notebook kernel's environment.
 
 JupyterLab opens `examples/quickstart.ipynb` directly. Choose **Run → Run All Cells** to fit a clock on simulated animals and plot its predictions. The first launch can take a minute. Nothing trains when you open the notebook.
 
@@ -91,7 +84,7 @@ To reproduce the installation test in a clean checkout, use `uv build --wheel` a
 | `lab` | JupyterLab, notebook controls and SHAP | `clocksmith launch` |
 
 ```bash
-python -m pip install -e ".[xgboost,shap,tune]"
+python -m pip install "clocksmith[xgboost,shap,tune]"
 ```
 
 The `batch-correction` extra keeps PyTorch below 2.16, because scvi-tools
@@ -109,9 +102,9 @@ Set `device` in the config to force one.
 | NVIDIA | `cuda` | Linux: nothing extra. Windows: the CUDA build of PyTorch from [pytorch.org](https://pytorch.org/get-started/locally/), installed before clocksmith |
 | AMD | `cuda` | Linux only: the ROCm build of PyTorch from pytorch.org. PyTorch presents AMD GPUs as `cuda` |
 | Intel | `xpu` | The XPU build of PyTorch from pytorch.org |
-| Apple silicon | `mps` | Nothing; it is used automatically |
+| Apple silicon | `mps` | PyTorch uses MPS automatically when available |
 
-To see what PyTorch can use:
+Check which device Clocksmith will use.
 
 ```bash
 python -c "import clocksmith.utils.device as d; print(d.resolve_device())"
@@ -133,13 +126,22 @@ Windows
 ## Checking the install
 
 ```bash
+python -m pip check
 clocksmith --version
 clocksmith init          # writes clocksmith.yaml, the full set of options
 ```
 
+## Install a specific release
+
+For a reproducible study, pin a version with `python -m pip install "clocksmith[lab]==0.1.0"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install "./clocksmith-0.1.0-py3-none-any.whl[lab]"` with the filename you downloaded.
+
 ## For development
 
+To work on Clocksmith itself, clone the repository and install the development dependencies with [uv](https://docs.astral.sh/uv/).
+
 ```bash
+git clone https://github.com/nikolaitennant/clocksmith.git
+cd clocksmith
 uv sync
 uv run pytest
 ```
