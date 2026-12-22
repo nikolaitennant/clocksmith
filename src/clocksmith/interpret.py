@@ -61,7 +61,7 @@ def _cache_key(run_dir: Path, config: Config, adata: ad.AnnData | None) -> str:
     signature = _input_signature(config, adata)
     _verify_input(run_dir, signature)
     settings = {
-        "format": 2,
+        "format": 3,
         "input_signature": signature,
         "holdout": config.to_dict()["holdout"],
         "validation_fraction": config.training.validation_fraction,
@@ -97,16 +97,21 @@ def _shap_values(model: Any, background: np.ndarray, cells: np.ndarray, seed: in
         network = model.network.cpu().eval()
         explainer = shap.GradientExplainer(network, torch.from_numpy(background))
         values = explainer.shap_values(torch.from_numpy(cells), rseed=seed)
-    elif model.name in {"logistic", "ridge", "lasso", "elastic_net"}:
-        values = shap.LinearExplainer(model.estimator, background).shap_values(cells)
-    elif model.name == "ordinal":
-        # Explain each fitted binary logit before the monotonic probability projection.
-        values = [
-            shap.LinearExplainer(threshold, background).shap_values(cells)
-            for threshold in model.estimator.models
-        ]
     else:
-        values = shap.TreeExplainer(model.estimator).shap_values(cells)
+        # We already sampled the training cells. SHAP's default masker samples again.
+        reference = shap.maskers.Independent(background, max_samples=len(background))
+        if model.name in {"logistic", "ridge", "lasso", "elastic_net"}:
+            values = shap.LinearExplainer(model.estimator, reference).shap_values(cells)
+        elif model.name == "ordinal":
+            # Explain each fitted logit before the monotonic probability projection.
+            values = [
+                shap.LinearExplainer(threshold, reference).shap_values(cells)
+                for threshold in model.estimator.models
+            ]
+        else:
+            values = shap.TreeExplainer(
+                model.estimator, data=reference, feature_perturbation="interventional"
+            ).shap_values(cells)
 
     # Older SHAP returns one array per output; newer returns them stacked last.
     values = np.stack(values, axis=-1) if isinstance(values, list) else np.asarray(values)
@@ -154,13 +159,18 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
     run_dir = Path(run_dir)
     config, preprocessor, model = pipeline.load_run(run_dir)
     key = _cache_key(run_dir, config, adata)
-    if (run_dir / SHAP_FILE).exists() and (run_dir / IMPORTANCE_FILE).exists():
+    table = run_dir / IMPORTANCE_FILE
+    if (run_dir / SHAP_FILE).exists() and table.exists():
         with np.load(run_dir / SHAP_FILE) as saved:
-            if "key" in saved and str(saved["key"]) == key:
+            if (
+                "key" in saved
+                and str(saved["key"]) == key
+                and "table_sha256" in saved
+                and str(saved["table_sha256"]) == hashlib.sha256(table.read_bytes()).hexdigest()
+            ):
                 logger.info("Reused the SHAP values in %s", run_dir / SHAP_FILE)
-                return pd.read_csv(
-                    run_dir / IMPORTANCE_FILE, keep_default_na=False, dtype={"gene": str}
-                ).set_index("gene")
+                cached = pd.read_csv(table, keep_default_na=False, dtype={"gene": str})
+                return cached.set_index("gene")
     rng = np.random.default_rng(config.seed)
     dataset, is_held_out = pipeline.load_cells(config, adata)
 
@@ -177,6 +187,8 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
     values = _shap_values(model, background, cells, config.seed)
     importance = _summarize(values, len(cells), preprocessor, config)
     outputs = list(importance.columns)
+    # A copied or edited CSV can otherwise silently change a cached gene ranking.
+    csv = importance.to_csv().encode("utf8")
 
     np.savez_compressed(
         run_dir / SHAP_FILE,
@@ -186,6 +198,7 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
         background=training.obs_names[chosen].to_numpy(dtype=str),
         outputs=np.asarray(outputs),
         key=np.asarray(key),
+        table_sha256=np.asarray(hashlib.sha256(csv).hexdigest()),
     )
     if config.evaluation.plots:
         (run_dir / "plots").mkdir(exist_ok=True)
@@ -197,7 +210,7 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
                 f"{config.data.target} {output}" if preprocessor.classes else str(output),
                 run_dir / "plots" / f"shap_{output}.png",
             )
-    importance.to_csv(run_dir / IMPORTANCE_FILE)
+    table.write_bytes(csv)
     if config.evaluation.plots:
         plots.gene_importance(importance, run_dir / "plots" / "gene_importance.png")
     return importance

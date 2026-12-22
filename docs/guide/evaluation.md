@@ -80,9 +80,22 @@ before the monotonic adjustment. It does not explain the final probability
 of a 30-day prediction. For a binary linear classifier the single margin
 refers to the second class.
 
-Attributions say what the model used, not what causes aging. If a
-confounder is present (see [](checks.md)), the genes that mark the
-confounder will rank highly.
+Linear and tree models use every selected training cell in the saved background.
+Tree explanations use interventional SHAP on the model's raw output. For a
+random forest classifier this is a class probability. For an XGBoost classifier
+it is a margin. Larger backgrounds cost more time. Neural networks use expected
+gradients and sample paths from the selected cells, so their estimates can vary.
+
+Through 0.2.0, linear explanations could use only 100 of the recorded background
+cells. Tree explanations used training counts along tree paths. Rerun
+`explain` to recompute old explanations before comparing rankings. Save a
+copy of earlier results first if you need both. Keep any manual edits in a
+separate file. If the saved CSV changes, the next call recomputes the ranking.
+
+A high ranking shows how a model used a feature relative to the reference.
+Correlated genes can substitute for one another. Combining values from
+different cells can also create implausible profiles. Check for batch and
+sample effects (see [](checks.md)) before interpreting a ranking biologically.
 
 ## Check gene stability
 

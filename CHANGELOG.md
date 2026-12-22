@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Recompute gene importance if the CSV has been edited or replaced since the corresponding SHAP values were saved.
+
+- Use the full recorded SHAP background for linear and ordinal models. Switch trees from path counts to interventional SHAP with that background. Recompute cached explanations on the next call. Earlier rankings may change.
+
 - Fix spurious gene trends, reversals and changes in agreement when equal expression values differ only by floating-point roundoff. The interactive chart now uses the reported endpoint effect.
 
 ## 0.2.0

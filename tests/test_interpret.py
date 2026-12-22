@@ -95,6 +95,18 @@ def test_shap_values_are_reused_until_something_changes(ready, monkeypatch):
     assert np.load(run_dir / "shap_values.npz")["values"].shape[0] == 20
 
 
+def test_replaced_importance_table_is_not_reused(ready):
+    run_dir = clocksmith.train(ready.with_overrides({"model.name": "ridge"}), name="lr").run_dir
+    original = interpret.explain(run_dir)
+    replaced = original.copy()
+    replaced.iloc[0, 0] += 9999
+    replaced.to_csv(run_dir / "gene_importance.csv")
+
+    pd.testing.assert_frame_equal(interpret.explain(run_dir), original)
+    restored = pd.read_csv(run_dir / "gene_importance.csv", index_col="gene")
+    pd.testing.assert_frame_equal(restored, original)
+
+
 def test_each_class_gets_a_shap_summary_plot(ready):
     run_dir = clocksmith.train(ready.with_overrides({"model.name": "mlp"}), name="mlp").run_dir
     interpret.explain(run_dir)
@@ -183,3 +195,50 @@ def test_shared_explanations_exclude_every_validation_split(ready):
         clocksmith.explain_replicates(runs, include={"sex": ["unknown"]})
     with pytest.raises(clocksmith.DataError, match="distinct"):
         clocksmith.explain_replicates({"a": runs["42"], "b": runs["42"]})
+
+
+@pytest.mark.parametrize("model", ["logistic", "ordinal"])
+def test_linear_margins_use_entire_declared_background(ready, model):
+    from clocksmith.models.classical import ClassicalModel
+
+    config = ready.with_overrides({"model.name": model})
+    learner = ClassicalModel.from_config(config)
+    rng = np.random.default_rng(101)
+    x = rng.normal(size=(150, 4))
+    y = np.digitize(x[:, 0] - x[:, 1], [-0.5, 0.5])
+    learner.fit(x[:137], y[:137], x[137:142], y[137:142])
+
+    values = interpret._shap_values(learner, x[:137], x[142:], 42)
+    est = learner.estimator
+    coef = np.vstack([m.coef_ for m in est.models]) if model == "ordinal" else est.coef_
+    expected = (x[142:] - x[:137].mean(axis=0))[:, :, None] * coef.T
+    np.testing.assert_allclose(values, expected, rtol=0, atol=1e-6)
+
+
+@pytest.mark.parametrize("task", ["classification", "regression"])
+def test_tree_shap_uses_declared_background(ready, task):
+    from clocksmith.models.classical import ClassicalModel
+
+    config = ready.with_overrides(
+        {"model.name": "random_forest", "model.task": task, "random_forest.n_estimators": 5}
+    )
+    learner = ClassicalModel.from_config(config)
+    x = np.random.default_rng(203).normal(size=(160, 2))
+    y = (x[:, 0] > x[:, 1]).astype(int)
+    learner.fit(x[:137], y[:137], x[137:145], y[137:145])
+    est = learner.estimator
+    predict = est.predict_proba if task == "classification" else est.predict
+    rows = x[145:150]
+
+    # With two genes the exact Shapley value averages two possible reveal orders.
+    for reference in (x[:137] - 1, x[:137] + 1):
+        baseline = predict(reference).mean(axis=0)
+        expected = []
+        for row, output in zip(rows, predict(rows), strict=True):
+            a = predict(np.where([True, False], row, reference)).mean(axis=0)
+            b = predict(np.where([False, True], row, reference)).mean(axis=0)
+            expected.append([(a - baseline + output - b) / 2, (b - baseline + output - a) / 2])
+        values = interpret._shap_values(learner, reference, rows, 42)
+        np.testing.assert_allclose(
+            values, np.asarray(expected).reshape(len(rows), 2, -1), rtol=0, atol=1e-6
+        )
