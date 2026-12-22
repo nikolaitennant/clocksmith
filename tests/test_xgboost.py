@@ -63,6 +63,34 @@ def test_classification(project, tmp_path):
     assert scores["again"]["confusion_matrix"] == scores["first"]["confusion_matrix"]
 
 
+@pytest.mark.skipif(importlib.util.find_spec("shap") is None, reason="SHAP is not installed")
+def test_multiclass_shap_reconstructs_raw_margins():
+    script = textwrap.dedent(
+        """
+        import numpy as np
+        import clocksmith
+        from clocksmith.interpret import _shap_values
+        from clocksmith.models.classical import ClassicalModel
+
+        x = np.random.default_rng(991).normal(size=(160, 3)).astype(np.float32)
+        y = np.digitize(x[:, 0] - x[:, 1], [-0.3, 0.3])
+        config = clocksmith.Config().with_overrides(
+            {"model.name": "xgboost", "xgboost.n_estimators": 6}
+        )
+        model = ClassicalModel.from_config(config)
+        model.fit(x[:137], y[:137], x[137:145], y[137:145])
+        values = _shap_values(model, x[:137], x[145:], 42)
+        baseline = model.estimator.predict(x[:137], output_margin=True).mean(axis=0)
+        margins = model.estimator.predict(x[145:], output_margin=True)
+        np.testing.assert_allclose(values.sum(axis=1) + baseline, margins, rtol=0, atol=1e-5)
+        """
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0, done.stderr
+
+
 def test_regression(project, tmp_path):
     scores = run_xgboost(project, tmp_path, "regression")
     assert scores["first"]["r2"] > 0.8

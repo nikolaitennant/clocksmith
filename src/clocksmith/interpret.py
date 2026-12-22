@@ -109,9 +109,20 @@ def _shap_values(model: Any, background: np.ndarray, cells: np.ndarray, seed: in
                 for threshold in model.estimator.models
             ]
         else:
-            values = shap.TreeExplainer(
-                model.estimator, data=reference, feature_perturbation="interventional"
-            ).shap_values(cells)
+            try:
+                tree = shap.TreeExplainer(
+                    model.estimator, data=reference, feature_perturbation="interventional"
+                )
+            except ValueError as error:
+                # Older SHAP tries to parse XGBoost's vector base score as a scalar.
+                vector_score = str(error).startswith("could not convert string to float: '[")
+                if model.name != "xgboost" or not vector_score:
+                    raise
+                raise ClocksmithError(
+                    "SHAP cannot read this XGBoost model's vector base score. "
+                    'Use a NumPy 2 environment and run python -m pip install "shap>=0.50".'
+                ) from error
+            values = tree.shap_values(cells)
 
     # Older SHAP returns one array per output; newer returns them stacked last.
     values = np.stack(values, axis=-1) if isinstance(values, list) else np.asarray(values)

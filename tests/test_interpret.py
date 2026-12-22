@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -228,6 +229,29 @@ def test_linear_margins_use_entire_declared_background(ready, model):
     coef = np.vstack([m.coef_ for m in est.models]) if model == "ordinal" else est.coef_
     expected = (x[142:] - x[:137].mean(axis=0))[:, :, None] * coef.T
     np.testing.assert_allclose(values, expected, rtol=0, atol=1e-6)
+
+
+def test_xgboost_vector_base_score_has_an_actionable_error(monkeypatch):
+    import shap
+
+    model = SimpleNamespace(name="xgboost", estimator=object())
+    x = np.ones((3, 2))
+
+    def old_reader(*args, **kwargs):
+        float("[0.1,0.9]")
+
+    monkeypatch.setattr(shap, "TreeExplainer", old_reader)
+    with pytest.raises(clocksmith.ClocksmithError, match=r"shap>=0\.50"):
+        interpret._shap_values(model, x, x, 42)
+    with pytest.raises(ValueError, match="could not convert"):
+        interpret._shap_values(SimpleNamespace(name="random_forest", estimator=object()), x, x, 42)
+
+    def unrelated(*args, **kwargs):
+        raise ValueError("missing features")
+
+    monkeypatch.setattr(shap, "TreeExplainer", unrelated)
+    with pytest.raises(ValueError, match="missing features"):
+        interpret._shap_values(model, x, x, 42)
 
 
 @pytest.mark.parametrize("task", ["classification", "regression"])

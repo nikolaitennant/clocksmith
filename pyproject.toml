@@ -40,12 +40,12 @@ dependencies = [
 
 [project.optional-dependencies]
 xgboost = ["xgboost>=2.0"]
-shap = ["shap>=0.46"]
+shap = ["shap>=0.47"]
 # pyro, which scvi-tools imports, calls torch.jit.script, and PyTorch 2.16 no
 # longer exposes it. Lift the bound once a pyro release works without it.
 batch-correction = ["scvi-tools>=1.1", "torch<2.16"]
 tune = ["optuna>=3.5"]
-lab = ["jupyterlab>=4.2,<5", "jupyter-server>=2.12,<3", "ipywidgets>=8", "shap>=0.46"]
+lab = ["jupyterlab>=4.2,<5", "jupyter-server>=2.12,<3", "ipywidgets>=8", "shap>=0.47"]
 all = ["clocksmith[xgboost,shap,batch-correction,tune]"]
 
 [project.scripts]
