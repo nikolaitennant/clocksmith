@@ -149,6 +149,7 @@ packages = ["src/clocksmith"]
 "docs/guide/evaluation.md" = "clocksmith/_starter/docs/guide/evaluation.md"
 "docs/guide/experiments.md" = "clocksmith/_starter/docs/guide/experiments.md"
 "docs/guide/models.md" = "clocksmith/_starter/docs/guide/models.md"
+"docs/guide/replication.md" = "clocksmith/_starter/docs/guide/replication.md"
 "docs/guide/results.md" = "clocksmith/_starter/docs/guide/results.md"
 "docs/guide/single-runs.md" = "clocksmith/_starter/docs/guide/single-runs.md"
 "docs/quickstart.md" = "clocksmith/_starter/docs/quickstart.md"
@@ -185,6 +186,7 @@ include = [
     "docs/guide/evaluation.md",
     "docs/guide/experiments.md",
     "docs/guide/models.md",
+    "docs/guide/replication.md",
     "docs/guide/results.md",
     "docs/guide/single-runs.md",
     "docs/quickstart.md",

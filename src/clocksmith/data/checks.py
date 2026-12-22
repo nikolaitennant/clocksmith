@@ -133,7 +133,9 @@ def _replication(
     )
 
 
-def _check_zero(cells: ad.AnnData, column: str, value: str, gene: str) -> str | None:
+def _check_zero(
+    cells: ad.AnnData, column: str, value: str, gene: str, sample: str | None
+) -> str | None:
     """Test a user-supplied expectation without assuming a species or chromosome."""
     if gene not in cells.var_names:
         raise DataError(f"Expected-zero gene '{gene}' is not in .var_names")
@@ -145,9 +147,14 @@ def _check_zero(cells: ad.AnnData, column: str, value: str, gene: str) -> str | 
     detected = int(np.count_nonzero(values > 0))
     if not detected:
         return None
+    reach = ""
+    if sample:
+        ids = target_values(cells, sample)[selected]
+        affected = ids[values.ravel() > 0].nunique()
+        reach = f" across {affected:,} of {ids.nunique():,} samples"
     return (
         f"Expected zero for {gene} with {column}={value}, found positive values in "
-        f"{detected:,} of {int(selected.sum()):,} cells. Check annotations and mapping."
+        f"{detected:,} of {int(selected.sum()):,} cells{reach}. Check annotations and mapping."
     )
 
 
@@ -201,7 +208,7 @@ def inspect_cells(
         _replication(labels, samples, groups, warnings)
         depth_r = _sample_depth(labels, samples, depth, warnings)
     for column, value, gene in expect_zero:
-        finding = _check_zero(cells, column, value, gene)
+        finding = _check_zero(cells, column, value, gene, sample)
         if finding:
             warnings.append(finding)
     for warning in warnings:

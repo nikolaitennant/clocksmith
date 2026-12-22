@@ -33,6 +33,7 @@ Prefer a script? Install with `python -m pip install clocksmith` and run the [Py
 | Can I use my own data? | [Check the input](examples/check-data.ipynb) for duplicate profiles, uncertain sample IDs, missing controls and batch effects. Review any [filtering decisions](docs/guide/checks.md) before training. |
 | Which model should I use? | [Build a clock](examples/build-a-clock.ipynb) with a simple baseline. Compare [eleven built-in models](docs/guide/models.md) or your own estimator on the same held-out samples. |
 | Which genes matter? | [Compare clocks](examples/compare-clocks.ipynb) across training seeds. Match the [top genes](docs/guide/evaluation.md#compare-clock-genes-with-expression-changes) to increases and decreases in expression. |
+| Do the gene trends repeat? | [Choose genes in one study](docs/guide/replication.md) and check their age trends in another. Explore how the answer changes when you leave one sample out. |
 | Will it work in another experiment? | [Freeze a clock](examples/transfer.ipynb), check compatibility and score new animals. [Inspect uncertainty](examples/validate-a-clock.ipynb) and see which controls a calibration missed. |
 
 For repeatable experiments, edit [study.yaml](examples/study.yaml), preview the fits with `clocksmith study study.yaml --dry-run` and [review the study](docs/guide/studies.md) before training. You can also [queue and resume individual fits](docs/guide/experiments.md).

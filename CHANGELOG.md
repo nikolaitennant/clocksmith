@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Choose fixed gene lists in one study, compare them with expression changes and test their age trends on another cohort. The validation notebook now includes an interactive gene report.
+- Check gene mapping, coverage and the influence of individual samples. Marker checks now count affected samples as well as cells.
+- Require an equal number of cells per sample in pooling experiments with `equal_cells=True`. Save the counts for every fold.
+- Accept sample tables whose grouping column has the same name as the index.
+
 ## 0.1.0
 
 ### Validation and interpretation

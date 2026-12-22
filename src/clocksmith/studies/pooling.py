@@ -168,6 +168,7 @@ def _fit(
         "validation": list(fold.validation),
         "test": list(fold.test),
         "features": list(study.cells.var_names[columns]),
+        "cells_per_sample": dict(zip(ids, sizes.tolist(), strict=True)),
     }
     for method in _METHODS:
         values = baseline
@@ -197,6 +198,7 @@ def pooling_benchmark(
     folds: int | Groups | None = None,
     seeds: Sequence[int] = (42,),
     max_cells: int = 256,
+    equal_cells: bool = False,
     genes: int = 256,
     width: int = 32,
     epochs: int = 40,
@@ -207,7 +209,9 @@ def pooling_benchmark(
 
     Use a raw-count study with complete sample labels and known age units. Each
     sample contributes one training loss. Each seed caps the number of cells per
-    sample without replacement. Compute log counts per 10,000, select high-variance
+    sample without replacement. Set equal_cells=True to require exactly max_cells
+    from every sample. Smaller samples raise an error before training, so the
+    cohort cannot change silently. Compute log counts per 10,000, select high-variance
     genes in training cells and fit a gated cell encoder with either uniform or
     learned weights. The linear baseline uses log-normalized summed counts. Choose
     neural epochs on validation subjects alone. Average predictions across seeds.
@@ -225,6 +229,13 @@ def pooling_benchmark(
         raise DataError("Choose a prediction task and positive pooling parameters")
     if not seeds or len(set(seeds)) != len(seeds) or min(seeds) < 0:
         raise DataError("Choose distinct nonnegative pooling seeds")
+    if equal_cells:
+        sizes = study.cells.obs[study.sample].astype(str).value_counts()
+        if sizes.min() < max_cells:
+            raise DataError(
+                f"{int((sizes < max_cells).sum())} samples have fewer than {max_cells} cells. "
+                f"Use max_cells <= {sizes.min()} or review eligibility before fitting."
+            )
     splits = rotations(study, task, folds, seeds[0])
     classes = (
         sorted(set(study.cells.obs[study.age].astype(str))) if task == "classification" else []
@@ -268,6 +279,7 @@ def pooling_benchmark(
         plan = {
             "epochs": epochs,
             "max_cells": max_cells,
+            "equal_cells": equal_cells,
             "genes": genes,
             "width": width,
             "task": task,

@@ -104,6 +104,15 @@ is shown.
 
 .. autofunction:: clocksmith.ranking_stability
 
+.. autofunction:: clocksmith.age_trajectory
+.. autoclass:: clocksmith.AgeTrajectory
+   :members: leave_one_out
+.. autofunction:: clocksmith.rank_gene_panels
+.. autoclass:: clocksmith.RankedPanels
+.. autofunction:: clocksmith.replicate_genes
+.. autoclass:: clocksmith.GeneReplication
+   :members: report
+
 .. autofunction:: clocksmith.queue
 
 .. autofunction:: clocksmith.search.compare

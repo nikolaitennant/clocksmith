@@ -5,14 +5,15 @@ import numpy as np
 import pandas as pd
 
 
-def synthetic() -> ad.AnnData:
+def synthetic(*, seed: int = 9) -> ad.AnnData:
     """Generate raw counts for 18 simulated animals at 3, 12 and 24 months.
 
+    Set seed to generate another cohort with the same design and local IDs.
     Each animal has a separate baseline for 48 genes and contributes 24 cells.
     The first eight genes have an added age effect. These counts illustrate
     grouped validation and provide no evidence about a biological clock.
     """
-    rng = np.random.default_rng(9)
+    rng = np.random.default_rng(seed)
     ages = np.repeat([3, 12, 24], 6)
     rates = rng.uniform(0.8, 2, (len(ages), 48))
     rates[:, :8] += ages[:, None] / 6

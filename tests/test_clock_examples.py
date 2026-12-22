@@ -113,6 +113,8 @@ def test_validation_notebook_reports_missing_dates_and_intervals(monkeypatch, tm
     assert scope["intervals"].n_calibration.eq(12).all()
     assert "no supported controls in last" in scope["dates_report"].read_text(encoding="utf8")
     assert (scope["intervals_report"].parent / "prediction_intervals.csv").exists()
+    assert scope["replication"].summary.measured.tolist() == [8, 8, 8]
+    assert (scope["output"] / "replication" / "index.html").is_file()
 
 
 def test_feature_panels_read_annotation_before_training(monkeypatch, tmp_path):

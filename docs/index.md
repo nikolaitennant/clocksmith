@@ -63,6 +63,7 @@ Grouped evaluation <guide/studies>
 Models <guide/models>
 Quality checks and controls <guide/checks>
 Metrics and gene rankings <guide/evaluation>
+Gene replication <guide/replication>
 External validation <guide/transfer>
 Age acceleration <guide/acceleration>
 ```

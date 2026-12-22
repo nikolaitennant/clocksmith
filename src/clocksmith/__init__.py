@@ -30,7 +30,9 @@ from .studies.engine import Benchmark, benchmark, run_plan, train_by
 from .studies.inputs import inspect_data, pseudobulk, read_data
 from .studies.plan import Plan, plan
 from .studies.pooling import PoolingResult, pooling_benchmark
+from .studies.replication import GeneReplication, RankedPanels, rank_gene_panels, replicate_genes
 from .studies.study import Study, prepare
+from .studies.trajectory import AgeTrajectory, age_trajectory
 from .studies.transfer import (
     Clock,
     TransferResult,
@@ -41,6 +43,7 @@ from .studies.transfer import (
 )
 
 __all__ = [
+    "AgeTrajectory",
     "Benchmark",
     "Calibration",
     "Clock",
@@ -51,14 +54,17 @@ __all__ = [
     "DataError",
     "EmbeddingResult",
     "ExplanationPanel",
+    "GeneReplication",
     "Plan",
     "PoolingResult",
+    "RankedPanels",
     "Study",
     "TrainResult",
     "TransferResult",
     "__version__",
     "acceleration",
     "adapter",
+    "age_trajectory",
     "benchmark",
     "calibrate",
     "catalog",
@@ -95,11 +101,13 @@ __all__ = [
     "pseudobulk",
     "qc_cells",
     "queue",
+    "rank_gene_panels",
     "ranking_stability",
     "read_data",
     "read_gmt",
     "read_plan",
     "register_model",
+    "replicate_genes",
     "run_plan",
     "run_study",
     "runs",

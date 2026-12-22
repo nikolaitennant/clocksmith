@@ -272,7 +272,8 @@ def pseudobulk(
     extra = [k for k in dict.fromkeys(keep) if k not in fields]
     if min_cells < 1 or not set(fields + extra) <= set(data.obs):
         raise DataError("Check pseudobulk annotation names and minimum cell count")
-    frame = data.obs[fields + extra]
+    # A sample table can use the grouping field as its index name too.
+    frame = data.obs[fields + extra].rename_axis(index=None)
     if frame.isna().any().any():
         raise DataError("Missing pseudobulk labels")
     groups = frame.groupby(fields, observed=True, sort=False)
