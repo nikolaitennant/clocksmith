@@ -1,36 +1,39 @@
-name: Release
+name: Publish to PyPI
 
-# Publishing a GitHub release builds the package and uploads it to PyPI.
-# PyPI trusts this workflow directly ("trusted publishing"), so no password
-# or token is stored anywhere. One-time setup on pypi.org: add a trusted
-# publisher for the project with this repository, the workflow file name
-# release.yml and the environment name pypi.
-
-on:
-  release:
-    types: [published]
+# Dispatch on a version tag after verifying the GitHub release and its checksums.
+on: workflow_dispatch
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0   # the version is read from the release tag
-          persist-credentials: false
+      - name: Fetch the distributions that were tested for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          package="clocksmith-${GITHUB_REF_NAME#v}"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            -p "$package-py3-none-any.whl" -p "$package.tar.gz" -p SHA256SUMS
+          sha256sum "$package-py3-none-any.whl" "$package.tar.gz" | diff -u SHA256SUMS -
+          mkdir dist
+          mv "$package-py3-none-any.whl" "$package.tar.gz" dist/
       - uses: astral-sh/setup-uv@v7
-      - run: uv build
+        with:
+          enable-cache: false
       - run: uvx twine check --strict dist/*
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
 
   publish:
-    needs: build
+    needs: verify
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

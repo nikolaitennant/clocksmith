@@ -4,31 +4,33 @@ message: >-
   If you use Clocksmith, please cite the software. For the original
   TimeFlies work, please also cite the paper below.
 type: software
+version: 0.1.0
+url: https://nikolaitennant.com/clocksmith/
 authors:
   - family-names: Tennant
     given-names: Nikolai
 repository-code: https://github.com/nikolaitennant/clocksmith
 license: BSD-3-Clause
-preferred-citation:
-  type: article
-  title: >-
-    An snRNA-seq aging clock for the fruit fly head sheds light on
-    sex-biased aging
-  authors:
-    - family-names: Tennant
-      given-names: Nikolai
-    - family-names: Pavuluri
-      given-names: Ananya
-    - family-names: Singh
-      given-names: Gunjan
-    - family-names: Cortez
-      given-names: Kaitlyn
-    - family-names: O'Connor-Giles
-      given-names: Kate
-    - family-names: Larschan
-      given-names: Erica
-    - family-names: Singh
-      given-names: Ritambhara
-  journal: Scientific Reports
-  year: 2026
-  doi: 10.1038/s41598-026-48613-0
+references:
+  - type: article
+    title: >-
+      An snRNA-seq aging clock for the fruit fly head sheds light on
+      sex-biased aging
+    authors:
+      - family-names: Tennant
+        given-names: Nikolai
+      - family-names: Pavuluri
+        given-names: Ananya
+      - family-names: Singh
+        given-names: Gunjan
+      - family-names: Cortez
+        given-names: Kaitlyn
+      - family-names: O'Connor-Giles
+        given-names: Kate
+      - family-names: Larschan
+        given-names: Erica
+      - family-names: Singh
+        given-names: Ritambhara
+    journal: Scientific Reports
+    year: 2026
+    doi: 10.1038/s41598-026-48613-0

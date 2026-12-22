@@ -67,14 +67,10 @@ caught rather than one that merely breaks the code.
 
 ## Releasing
 
-1. Move the *Unreleased* entries in `CHANGELOG.md` under a new version heading.
-2. Tag the commit `vX.Y.Z` and push the tag. The version number is read from
-   the tag; there is nothing else to edit.
-3. Publish a GitHub release for the tag. The `Release` workflow builds the
-   package and uploads it to PyPI; PyPI trusts the workflow itself, so no
-   password or token is stored anywhere. This needs a one-time "trusted
-   publisher" entry on pypi.org naming this repository, `release.yml` and the
-   environment `pypi`.
+1. Update the version in `CITATION.cff` and move the changes in `CHANGELOG.md` under that version. Run the full CI workflow on the release commit.
+2. Tag the tested commit `vX.Y.Z`. Build from a clean checkout of the tag with `uv build`. Check the metadata with `uvx twine check --strict dist/*` and exercise the wheel with `uv run --no-project --python 3.12 tests/wheel_check.py`.
+3. Inspect both archives. In `dist`, run `shasum -a 256 *.whl *.tar.gz > SHA256SUMS`. Attach the wheel, source distribution and checksums to the GitHub release for this tag. Verify the downloads. The manual has its own publication steps above.
+4. To also publish on PyPI, configure a [trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for `nikolaitennant/clocksmith`, workflow `release.yml` and environment `pypi`. Run `gh workflow run release.yml --ref vX.Y.Z` on the published tag. It checks the release files and uploads those same distributions. Verify the new version in a clean environment.
 
 ## Licensing of contributions
 

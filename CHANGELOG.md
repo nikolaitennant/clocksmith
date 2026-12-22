@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 ### Validation and interpretation
 
@@ -10,7 +10,7 @@
 - Record SHAP reference cells and check the TimeFlies panels for missing seeds or mismatched test cells.
 - Use Python 3.11.5 or newer for Clocksmith and Python 3.13 for the documentation build.
 
-### First public development version
+### Getting started
 
 Clocksmith is a Python toolkit for building, interpreting and evaluating aging clocks from single-cell and single-nucleus RNA sequencing data.
 

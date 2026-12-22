@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from importlib.metadata import version
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent
@@ -22,6 +23,9 @@ PRIVATE = re.compile(
 
 def build(destination: Path) -> None:
     """Copy only reviewed Sphinx file types, never the checkout or build cache."""
+    release = version("clocksmith")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", release):
+        release = "development"
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         html = root / "html"
@@ -37,9 +41,9 @@ def build(destination: Path) -> None:
                 "-d",
                 str(root / "cache"),
                 "-D",
-                "release=development",
+                f"release={release}",
                 "-D",
-                "version=development",
+                f"version={release}",
                 str(DOCS),
                 str(html),
             ],

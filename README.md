@@ -57,7 +57,7 @@ The [TimeFlies notebook](examples/timeflies-paper.ipynb) separates the cell-leve
 
 ## Citing
 
-Please cite the study when using Clocksmith or TimeFlies.
+Cite [Clocksmith](CITATION.cff) with the version you used. For example, in a Python session run `import clocksmith as cs` and check `cs.__version__`. For work based on TimeFlies, also cite the original paper.
 
 > Tennant, Pavuluri, Singh, Cortez, O'Connor-Giles, Larschan & Singh.
 > *An snRNA-seq aging clock for the fruit fly head sheds light on sex-biased aging.*

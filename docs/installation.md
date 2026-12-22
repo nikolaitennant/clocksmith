@@ -33,7 +33,7 @@ python -m pip check
 clocksmith --version
 ```
 
-If you have a wheel, replace the first command with `python -m pip install "./clocksmith-1.0.0-py3-none-any.whl"` using the actual filename. Run `clocksmith catalog` to list models and recipes. The [Python quickstart](quickstart.md) runs in this environment.
+If you have a wheel, replace the first command with `python -m pip install "./clocksmith-0.1.0-py3-none-any.whl"` using the actual filename. Run `clocksmith catalog` to list models and recipes. The [Python quickstart](quickstart.md) runs in this environment.
 
 ## Optional notebooks
 
@@ -44,7 +44,7 @@ python -m pip install ".[lab]"
 clocksmith launch
 ```
 
-For a wheel, use `python -m pip install "./clocksmith-1.0.0-py3-none-any.whl[lab]"` with the actual filename and run `clocksmith launch`.
+For a wheel, use `python -m pip install "./clocksmith-0.1.0-py3-none-any.whl[lab]"` with the actual filename and run `clocksmith launch`.
 
 JupyterLab opens `examples/quickstart.ipynb` directly. Choose **Run → Run All Cells** to fit a clock on simulated animals and plot its predictions. The first launch can take a minute. Nothing trains when you open the notebook.
 

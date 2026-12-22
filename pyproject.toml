@@ -5,8 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "clocksmith"
 dynamic = ["version"]
-description = "Build aging clocks from single-cell RNA-seq and check what they learned"
-readme = "README.md"
+description = "Build, interpret and test aging clocks from single-cell and single-nucleus RNA sequencing data"
 requires-python = ">=3.11.5"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
@@ -51,6 +50,35 @@ all = ["clocksmith[xgboost,shap,batch-correction,tune]"]
 
 [project.scripts]
 clocksmith = "clocksmith.cli:main"
+
+[project.readme]
+content-type = "text/markdown"
+text = """
+# Clocksmith
+
+Clocksmith builds aging clocks from single-cell and single-nucleus RNA sequencing data.
+Hold out whole animals or donors, inspect the genes behind a prediction and test a
+frozen model on an independent cohort.
+
+Install the notebook tools to try a complete example on simulated data.
+
+```bash
+python -m pip install "clocksmith[lab]"
+clocksmith launch
+```
+
+For Python scripts or the command line, install the base package with
+`python -m pip install clocksmith`.
+
+[Installation](https://nikolaitennant.com/clocksmith/installation.html) ·
+[Quickstart](https://nikolaitennant.com/clocksmith/quickstart.html) ·
+[Reference](https://nikolaitennant.com/clocksmith/reference/api.html) ·
+[Source](https://github.com/nikolaitennant/clocksmith)
+
+Clocksmith grew out of [TimeFlies](https://doi.org/10.1038/s41598-026-48613-0).
+The [study guide](https://nikolaitennant.com/clocksmith/timeflies.html) describes
+how the new PyTorch implementation relates to the original TensorFlow code.
+"""
 
 [project.urls]
 Homepage = "https://github.com/nikolaitennant/clocksmith"
