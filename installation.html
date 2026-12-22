@@ -273,39 +273,34 @@
           <section id="installation">
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h1>
 <p>Use 64-bit Python 3.11.5–3.13 on macOS, Windows or Linux. Python 3.12 is a good starting point.</p>
-<p>Download the development version from <a class="reference external" href="https://github.com/nikolaitennant/clocksmith">GitHub</a>. With Git installed, run the following commands.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nikolaitennant/clocksmith.git
-<span class="nb">cd</span><span class="w"> </span>clocksmith
-</pre></div>
-</div>
-<p>You can also download the <a class="reference external" href="https://github.com/nikolaitennant/clocksmith/archive/refs/heads/main.zip">source ZIP</a>, extract it and open a terminal in the extracted folder. For the original TensorFlow study, follow the <a class="reference external" href="https://github.com/rsinghlab/TimeFlies#installation">TimeFlies instructions</a>.</p>
+<p>The <a class="reference external" href="https://pypi.org/project/clocksmith/">PyPI package</a> includes the seven starter notebooks. The first example runs on a CPU with simulated data. For the original TensorFlow study, follow the <a class="reference external" href="https://github.com/rsinghlab/TimeFlies#installation">TimeFlies instructions</a>.</p>
 <section id="create-an-environment">
 <h2>Create an environment<a class="headerlink" href="#create-an-environment" title="Link to this heading">¶</a></h2>
-<p>Open a terminal in the checkout or in the folder containing the wheel (<code class="docutils literal notranslate"><span class="pre">.whl</span></code>).</p>
-<p>Create a virtual environment in a permanent location. Keep this environment for as long as you use the shortcut.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<p>Open a terminal in a folder where you can keep the environment. If you create a desktop shortcut later, it will use that folder.</p>
+<p><strong>macOS or Linux</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 </pre></div>
 </div>
-<p>On macOS or Linux, use <code class="docutils literal notranslate"><span class="pre">python3</span></code> if needed and activate with <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">.venv/bin/activate</span></code>. In Windows PowerShell, use <code class="docutils literal notranslate"><span class="pre">py</span> <span class="pre">-3.12</span> <span class="pre">-m</span> <span class="pre">venv</span> <span class="pre">.venv</span></code> if needed and activate with <code class="docutils literal notranslate"><span class="pre">.\.venv\Scripts\Activate.ps1</span></code>. If your workplace restricts script activation, use <code class="docutils literal notranslate"><span class="pre">.\.venv\Scripts\python.exe</span></code> for <code class="docutils literal notranslate"><span class="pre">python</span></code> and <code class="docutils literal notranslate"><span class="pre">.\.venv\Scripts\clocksmith.exe</span></code> for <code class="docutils literal notranslate"><span class="pre">clocksmith</span></code>. For NVIDIA on Windows, see the GPU instructions below before installing Clocksmith.</p>
+<p><strong>Windows PowerShell</strong></p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+</pre></div>
+</div>
+<p>If Windows restricts script activation, use <code class="docutils literal notranslate"><span class="pre">.\.venv\Scripts\python.exe</span></code> for <code class="docutils literal notranslate"><span class="pre">python</span></code> and <code class="docutils literal notranslate"><span class="pre">.\.venv\Scripts\clocksmith.exe</span></code> for <code class="docutils literal notranslate"><span class="pre">clocksmith</span></code>. For NVIDIA on Windows, follow the <a class="reference internal" href="#gpus">GPU instructions</a> before installing Clocksmith.</p>
 </section>
 <section id="install-clocksmith">
 <h2>Install Clocksmith<a class="headerlink" href="#install-clocksmith" title="Link to this heading">¶</a></h2>
-<p>In the checkout, install the Python library and command line together.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>.
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
-clocksmith<span class="w"> </span>--version
-</pre></div>
-</div>
-<p>If you have a wheel, replace the first command with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-0.1.0-py3-none-any.whl&quot;</span></code> using the actual filename. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">catalog</span></code> to list models and recipes. The <a class="reference internal" href="quickstart.html"><span class="std std-doc">Python quickstart</span></a> runs in this environment.</p>
-</section>
-<section id="optional-notebooks">
-<h2>Optional notebooks<a class="headerlink" href="#optional-notebooks" title="Link to this heading">¶</a></h2>
-<p>If you use Jupyter already, open <code class="docutils literal notranslate"><span class="pre">examples/quickstart.ipynb</span></code> from your checkout with a kernel that has Clocksmith installed. The data check uses ipywidgets and the gene comparison uses SHAP. For a self-contained setup including both dependencies, install the lab extra from your checkout.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;.[lab]&quot;</span>
+<p>For a first run, install the notebook tools and open the quickstart.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;clocksmith[lab]&quot;</span>
 clocksmith<span class="w"> </span>launch
 </pre></div>
 </div>
-<p>For a wheel, use <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-0.1.0-py3-none-any.whl[lab]&quot;</span></code> with the actual filename and run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">launch</span></code>.</p>
+<p>For Python scripts or the command line alone, use <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">clocksmith</span></code>. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">catalog</span></code> to list the models and recipes, then try the <a class="reference internal" href="quickstart.html"><span class="std std-doc">Python quickstart</span></a>.</p>
+</section>
+<section id="optional-notebooks">
+<h2>Optional notebooks<a class="headerlink" href="#optional-notebooks" title="Link to this heading">¶</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">lab</span></code> extra includes JupyterLab, ipywidgets for the data check and SHAP for gene comparisons. If you already use Jupyter, install the extra in your notebook kernel’s environment.</p>
 <p>JupyterLab opens <code class="docutils literal notranslate"><span class="pre">examples/quickstart.ipynb</span></code> directly. Choose <strong>Run → Run All Cells</strong> to fit a clock on simulated animals and plot its predictions. The first launch can take a minute. Nothing trains when you open the notebook.</p>
 <p>By default the project lives in <code class="docutils literal notranslate"><span class="pre">~/Clocksmith</span></code>. Existing files stay intact. In the JupyterLab file browser you can find the following folders.</p>
 <ul class="simple">
@@ -387,7 +382,7 @@ clocksmith<span class="w"> </span>launch
 </tbody>
 </table>
 </div>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[xgboost,shap,tune]&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;clocksmith[xgboost,shap,tune]&quot;</span>
 </pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">batch-correction</span></code> extra keeps PyTorch below 2.16, because scvi-tools
@@ -422,12 +417,12 @@ Set <code class="docutils literal notranslate"><span class="pre">device</span></
 </tr>
 <tr class="row-odd"><td><p>Apple silicon</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mps</span></code></p></td>
-<td><p>Nothing; it is used automatically</p></td>
+<td><p>PyTorch uses MPS automatically when available</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>To see what PyTorch can use:</p>
+<p>Check which device Clocksmith will use.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import clocksmith.utils.device as d; print(d.resolve_device())&quot;</span>
 </pre></div>
 </div>
@@ -448,14 +443,22 @@ separate kernels.</p>
 </section>
 <section id="checking-the-install">
 <h2>Checking the install<a class="headerlink" href="#checking-the-install" title="Link to this heading">¶</a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>--version
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+clocksmith<span class="w"> </span>--version
 clocksmith<span class="w"> </span>init<span class="w">          </span><span class="c1"># writes clocksmith.yaml, the full set of options</span>
 </pre></div>
 </div>
 </section>
+<section id="install-a-specific-release">
+<h2>Install a specific release<a class="headerlink" href="#install-a-specific-release" title="Link to this heading">¶</a></h2>
+<p>For a reproducible study, pin a version with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;clocksmith[lab]==0.1.0&quot;</span></code>. You can also download the wheel and checksums from <a class="reference external" href="https://github.com/nikolaitennant/clocksmith/releases">GitHub Releases</a>. In the download folder, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-0.1.0-py3-none-any.whl[lab]&quot;</span></code> with the filename you downloaded.</p>
+</section>
 <section id="for-development">
 <h2>For development<a class="headerlink" href="#for-development" title="Link to this heading">¶</a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>sync
+<p>To work on Clocksmith itself, clone the repository and install the development dependencies with <a class="reference external" href="https://docs.astral.sh/uv/">uv</a>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nikolaitennant/clocksmith.git
+<span class="nb">cd</span><span class="w"> </span>clocksmith
+uv<span class="w"> </span>sync
 uv<span class="w"> </span>run<span class="w"> </span>pytest
 </pre></div>
 </div>
@@ -528,6 +531,7 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest
 <li><a class="reference internal" href="#gpus">GPUs</a></li>
 <li><a class="reference internal" href="#platform-notes">Platform notes</a></li>
 <li><a class="reference internal" href="#checking-the-install">Checking the install</a></li>
+<li><a class="reference internal" href="#install-a-specific-release">Install a specific release</a></li>
 <li><a class="reference internal" href="#for-development">For development</a></li>
 </ul>
 </li>
