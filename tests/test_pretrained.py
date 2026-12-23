@@ -64,6 +64,39 @@ def test_numeric_roundtrip(project, model, task, tmp_path):
         cs.package_clock(path, root, trust_local_estimator=True, **CARD)
 
 
+@pytest.mark.parametrize("source", ["run", "study", "pseudobulk"])
+def test_package_uses_the_same_expression_layer_as_training(source, project, tmp_path):
+    cells = make_adata(240)
+    cells.obs["animal"] = [f"{a}-{i % 4}" for i, a in enumerate(cells.obs.age)]
+    del cells.obs["sex"]  # The synthetic generator assigns sex per cell.
+    cells.layers["counts"] = cells.X.copy()
+    cells.X = cells.X[:, ::-1].copy()
+    if source == "run":
+        cells.write_h5ad(project.data.file)
+        config = project.with_overrides({"model.name": "ridge", "data.layer": "counts"})
+        local = cs.load_clock(cs.train(config).run_dir)
+    else:
+        study = cs.prepare(cells, sample="animal", layer="counts", units="days")
+        if source == "pseudobulk":
+            study = study.bulk()
+        local = study.benchmark(models=["ridge"], folds=3, output=tmp_path / "study").best()
+    folder = tmp_path / "bundle"
+    digest = cs.package_clock(local, folder, trust_local_estimator=True, **CARD)
+    packaged = cs.load_pretrained(folder, sha256=digest)
+
+    query = make_adata(60, seed=7)
+    query.obs["animal"] = [f"new-{a}" for a in query.obs.age]
+    expected = local.predict(query, layer="X")
+    for clock in (local, packaged):
+        with pytest.raises(cs.DataError, match="counts"):
+            clock.predict(query)
+        pd.testing.assert_frame_equal(clock.predict(query, layer="X"), expected, check_dtype=False)
+    query.layers["counts"] = query.X.copy()
+    query.X = query.X[:, ::-1].copy()
+    for clock in (local, packaged):
+        pd.testing.assert_frame_equal(clock.predict(query), expected, check_dtype=False)
+
+
 def test_override_manifest_and_cache_detected(project, tmp_path):
     path = cs.train(project.with_overrides({"training.epochs": 1})).run_dir
     root = tmp_path / "dist"

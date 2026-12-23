@@ -225,7 +225,7 @@ def prepare(
     cells = read_data(
         data_in,
         metadata=metadata,
-        layer=None if layer == "X" else layer,
+        layer=layer,
         genes_in_rows=genes_in_rows,
         gene_ids=gene_ids,
     )

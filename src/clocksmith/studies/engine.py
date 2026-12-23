@@ -208,7 +208,8 @@ def _manifest(result: Benchmark, all_paths: list[dict[str, list[Path]]]) -> None
         "aggregation": s.aggregation,
         "cell_type": s.cell_type,
         "details": p.details,
-        "expression": s.decisions.get("layer") or "X",
+        # A pooled study builds its internal X from the original expression layer.
+        "expression": (s.parent or s).decisions.get("layer") or "X",
         "training_samples": sorted(s.cells.obs[s.sample].astype(str).unique()),
         "ages": sorted(s.cells.obs[s.age].astype(str).unique()),
         "members": members,

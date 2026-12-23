@@ -80,7 +80,16 @@ def package_clock(
         raise ClocksmithError("Choose a new destination for each model version")
     card = {
         k: clock.card.get(k)
-        for k in ("target", "task", "preprocessing", "sample", "aggregation", "cell_type", "ages")
+        for k in (
+            "target",
+            "task",
+            "preprocessing",
+            "sample",
+            "aggregation",
+            "cell_type",
+            "ages",
+            "layer",
+        )
     }
     card.update(
         format="clocksmith-pretrained-1",

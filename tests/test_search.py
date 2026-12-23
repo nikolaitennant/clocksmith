@@ -221,6 +221,20 @@ def test_malformed_spec_is_a_config_error(tmp_path):
         search.compare(path)
 
 
+def test_resume_distinguishes_feature_counts_from_fractions(base, tmp_path):
+    # One feature per split and all features per split compare equal as Python numbers.
+    space = {"model.name": ["random_forest"], "random_forest.max_features": [1]}
+    spec = {"base": base.name, "method": "grid", "space": space}
+    path = write(tmp_path, "forest.yaml", spec)
+    search.tune(path)
+    space["random_forest.max_features"] = [1.0]
+    write(tmp_path, path.name, spec)
+    with pytest.raises(ConfigError, match="fresh"):
+        search.tune(path)
+    best, _ = search.tune(path, fresh=True)
+    assert type(best.random_forest["max_features"]) is float
+
+
 @pytest.mark.parametrize("change", ["space", "method", "settings", "split", "data"])
 def test_resume_rejects_a_different_search(base, tmp_path, project, change):
     spec = {"base": base.name, "method": "grid", "space": {"model.name": ["logistic"]}}

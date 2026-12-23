@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Keep the evaluation cohort separate from the run selected by `evaluate best`. Check for copies of the training matrix and use the saved expression layer for prediction. Override it with `--layer` when the query uses another name.
+- Keep the evaluation cohort separate from the run selected by `evaluate best`. Check for copies of the training matrix and use the saved expression layer for prediction, including in versioned packages. Override it with `--layer` when the query uses another name.
 - Verify the dataset and cell filters before ranking runs. Resumed searches check their settings, split and inputs. Extending a random or TPE search continues its sequence of trial seeds.
 - Flag disconnected age and batch groups. Grouped studies check whether multiple libraries represent a single subject. Matched comparisons with repeated subjects across strata now omit the pooled interval and estimate.
 - Use recorded cell counts in composition controls and contrasts after pooling by cell type. For imported cell-type profiles, pass the counts column with `cell_count`.

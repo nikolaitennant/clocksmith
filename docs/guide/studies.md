@@ -179,6 +179,8 @@ external = clock.validate("external.h5ad", sample="mouse", layer="X")
 external.publication_report("results/external")
 ```
 
+If training used a named layer such as `counts`, the saved clock and its versioned package look for that layer in new data. This also applies when the study pooled cells after choosing the layer. Use `layer="X"` only if the main matrix holds the equivalent measurements, or give the new layer name. For older packages, check the original study and specify the layer explicitly if the record is missing.
+
 The local clock averages the saved fits of the best mean-validation recipe across folds and seeds. Keep the whole study folder together. The reported outer scores belong to the selection procedure. Evaluate the pooled artifact on independent animals.
 
 Check gene coverage, absent high-importance genes, training age range, sample IDs, species, tissue, assay and feature namespace. Metadata checks compare supplied annotations. Missing declarations remain unknown. Duplicate names are rejected. Explicit `missing_genes="zero"` treats absent genes as undetected and can change normalization. Prefer validation with the same genes masked before relying on this assumption. No automatic cross-species mapping occurs.

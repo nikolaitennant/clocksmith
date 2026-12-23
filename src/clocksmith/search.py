@@ -257,15 +257,19 @@ def _search_identity(base: Config, space: dict[str, Any], method: str) -> dict[s
 
 
 def _resume_search(study: Any, identity: dict[str, Any], metric: str) -> None:
+    if not study.trials:
+        study.set_user_attr("metric", metric)
+        study.set_user_attr("identity", identity)
+        return
+
+    # An integer can be a feature count where the equal float is a fraction.
     attrs = study.user_attrs
-    if study.trials and (attrs.get("metric") != metric or attrs.get("identity") != identity):
+    saved = json.dumps(attrs.get("identity"), sort_keys=True)
+    if attrs.get("metric") != metric or saved != json.dumps(identity, sort_keys=True):
         raise ConfigError(
             "The search settings, data or split changed, or the existing study cannot be "
             "verified. Choose a new search name or use --fresh to replace the old search."
         )
-    if not study.trials:
-        study.set_user_attr("metric", metric)
-        study.set_user_attr("identity", identity)
 
 
 @contextmanager

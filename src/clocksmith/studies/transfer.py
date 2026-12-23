@@ -508,6 +508,10 @@ def load_clock(path: str | Path, *, sha256: str | None = None) -> Clock:
             )
         ):
             raise DataError("Incomplete or invalid Clocksmith study manifest")
+        # Study manifests also used "X" when no layer was chosen. In that case
+        # keep asking for an explicit choice on queries with several matrices.
+        if card.get("expression", "X") != "X":
+            card["layer"] = card["expression"]
         return Clock(runs, weights, card)
     cfg = load_run_config(folder)
     fit = Preprocessor.load(folder / PREPROCESSOR_FILE)

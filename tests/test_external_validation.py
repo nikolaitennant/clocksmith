@@ -188,6 +188,12 @@ def test_a_report_cannot_pair_new_readings_with_old_results(clocks, query, tmp_p
     assert not list(tmp_path.iterdir())
 
 
+def test_prepare_rejects_a_layer_named_like_the_main_matrix(query):
+    query.layers["X"] = query.X[:, ::-1].copy()
+    with pytest.raises(cs.DataError, match="Rename"):
+        cs.prepare(query, layer="X")
+
+
 def test_raw_layer_must_be_unambiguous(clocks, query):
     query.raw = query.copy()
     query.layers["raw"] = query.X[:, ::-1].copy()
