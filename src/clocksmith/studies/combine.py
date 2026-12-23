@@ -70,20 +70,21 @@ def combine(
         values = _values(t, first.index, columns)
         mean += scale * values
         square += scale * values**2
-    # A table may still contain an estimate from an earlier classifier.
     out = first.copy()
-    if f"expected_{target}" in out:
-        del out[f"expected_{target}"]
     if columns:
         out[columns] = mean
         out["predicted"] = np.asarray(labels)[mean.argmax(axis=1)]
-        expected = expected_value(mean, labels)
-        if expected is not None:
-            if not np.isfinite(expected).all():
-                raise DataError("Expected ages must be finite")
-            out[f"expected_{target}"] = expected
     else:
         out["predicted"] = mean[:, 0]
+    # Replace a numeric estimate in place to preserve the saved schema.
+    expected = expected_value(mean, labels) if columns else None
+    field = f"expected_{target}"
+    if expected is not None:
+        if not np.isfinite(expected).all():
+            raise DataError("Expected ages must be finite")
+        out[field] = expected
+    elif field in out:
+        del out[field]
     if len(tables) > 1:
         out["disagreement"] = np.sqrt((square - mean**2).clip(min=0).mean(axis=1))
     return out
