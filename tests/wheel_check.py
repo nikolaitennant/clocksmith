@@ -18,6 +18,15 @@ def installed_test() -> None:
     assert Path(cs.__file__).is_relative_to(Path(sys.prefix))
     assert cs.load_config().batch_correction.portable
     assert "gated_mlp" in cs.catalog()["models"]
+    gallery = cs.gallery(Path("catalog")).read_text(encoding="utf-8")
+    for name in (
+        "build-a-clock.ipynb",
+        "study.yaml",
+        "studies.md",
+        "models.md",
+        "clock_collection.py",
+    ):
+        assert f'/{name}"' in gallery, f"Missing installed catalog link to {name}"
     cells = ad.AnnData(
         np.random.default_rng(4).poisson(2, (100, 20)).astype(np.float32),
         obs=pd.DataFrame({"age": np.tile([3, 14], 50)}, index=[f"c{i}" for i in range(100)]),

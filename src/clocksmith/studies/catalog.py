@@ -125,11 +125,12 @@ def gallery(folder: str | Path, *, checkout: str | Path | None = None) -> Path:
     from html import escape
     from urllib.parse import quote
 
+    from ..launcher import _source
     from .report import _page
 
     path = Path(folder).resolve()
     path.mkdir(exist_ok=True, parents=True)
-    source = Path(checkout).resolve() if checkout else Path(__file__).resolve().parents[3]
+    source = Path(checkout).resolve() if checkout else _source()
 
     def link(dest: Path, label: str) -> str:
         if not dest.exists():
