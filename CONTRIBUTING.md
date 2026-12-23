@@ -1,5 +1,33 @@
 # Contributing
 
+## Where the code lives
+
+The Python package lives in [src/clocksmith](src/clocksmith/). Start with
+[`__init__.py`](src/clocksmith/__init__.py) to find the implementation of a
+public function, or [`cli.py`](src/clocksmith/cli.py) for a command.
+
+| If you want to change… | Start here, relative to `src/clocksmith/` |
+| --- | --- |
+| How counts are checked and turned into model inputs | `data/checks.py`, `data/quality.py`, `data/prepare.py` |
+| Which genes the model sees during training | `data/genes.py` |
+| A single fit and its saved results | `pipeline.py`, `config.py`, `results.py` |
+| An estimator or network | `models/base.py` for the interface, `models/classical.py`, `models/networks.py` or `models/extensions.py` for implementations |
+| How samples stay together during model selection | `studies/folds.py`, `studies/tuning.py`, `studies/engine.py` |
+| How a trained clock handles a new study | `studies/transfer.py` for compatibility and predictions, `studies/combine.py` for scoring, `studies/report.py` for output |
+| How gene rankings are explained and compared | `interpret.py`, `genes.py`, `studies/replication.py` |
+
+To trace the ridge clock in the [transfer notebook](examples/transfer.ipynb),
+start with `prepare` and `Study.bulk` in `studies/study.py`. The call to
+`benchmark` creates a plan in `studies/plan.py` and runs it in
+`studies/engine.py`. The notebook saves and reloads the clock through
+`pretrained.py` before calling `Clock.validate` in `studies/transfer.py`.
+See [the external validation tests](tests/test_external_validation.py) for
+examples of inputs that should fail.
+
+Use [tests/unit](tests/unit/) for individual components and [tests](tests/)
+for workflows. Keep runnable examples in [examples](examples/) and the
+user guide in [docs/guide](docs/guide/).
+
 ## Setting up
 
 clocksmith uses [uv](https://docs.astral.sh/uv/) for environments.
