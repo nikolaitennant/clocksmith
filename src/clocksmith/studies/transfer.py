@@ -166,6 +166,25 @@ class TransferResult:
         return write_transfer(self, Path(output))
 
 
+def _overlap(samples: pd.Series, training: pd.Series) -> list[str]:
+    """Catch integral IDs promoted to floats by a tabular reader, preserving text IDs."""
+    observed = set(checked_ids(samples))
+    known = set(checked_ids(training, "training sample IDs"))
+    shared = observed & known
+    # A CSV reader can turn donor 7 into 7.0. Only check alternative spellings
+    # for numeric input. Explicit strings such as "007" stay distinct.
+    for values, other in ((samples, known), (training, observed)):
+        if not other:
+            continue
+        for value in values.unique():
+            if isinstance(value, (int, np.integer)) or (
+                isinstance(value, (float, np.floating)) and value.is_integer()
+            ):
+                integer = str(int(value))
+                shared.update(other.intersection((integer, integer + ".0")))
+    return sorted(shared)
+
+
 def import_predictions(
     table: pd.DataFrame,
     *,
@@ -191,13 +210,11 @@ def import_predictions(
         )
     _check_roles(target, sample)
     checked_ids(table.index.to_series(), "observation IDs")
-    samples = checked_ids(table[sample])
     if expected_ids is not None and (
         len(expected_ids) != len(table) or set(expected_ids) != set(table.index)
     ):
         raise DataError("Prediction IDs differ from the requested observations")
-    training = checked_ids(pd.Series(training_samples, dtype=object), "training sample IDs")
-    if set(training) & set(samples):
+    if _overlap(table[sample], pd.Series(training_samples, dtype=object)):
         raise DataError("Training samples overlap the external cohort")
     cols = probability_columns(table)
     requested = ["probability_" + str(c) for c in classes] if classes is not None else []
@@ -250,7 +267,19 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
                 )
             ):
                 raise DataError(f"Incompatible {field_name} annotations or fold membership")
+    _check_folds(first.predictions, first.sample)
     return first
+
+
+def _check_folds(table: pd.DataFrame, sample: str | None) -> None:
+    """Identical fold columns can still split a donor across training and test."""
+    for fold in ("clocksmith_fold", "fold"):
+        if fold not in table:
+            continue
+        if table[fold].isna().any() or table[fold].astype(str).str.strip().eq("").any():
+            raise DataError(f"Every sample must have a single complete {fold} label")
+        if sample is not None and table.groupby(sample, observed=True)[fold].nunique().gt(1).any():
+            raise DataError(f"Every sample must have a single complete {fold} label")
 
 
 def compare_clocks(
@@ -271,13 +300,6 @@ def compare_clocks(
     )
     sample = base._sample(None)
     table = base.predictions
-    for fold in ("clocksmith_fold", "fold"):
-        if fold in table and (
-            table[fold].isna().any()
-            or table[fold].astype(str).str.strip().eq("").any()
-            or table.groupby(sample, observed=True)[fold].nunique().gt(1).any()
-        ):
-            raise DataError(f"Every sample must have a single complete {fold} label")
     columns = probability_columns(table)
     metric = "accuracy" if columns else "mae"
     direction = 1 if columns else -1
@@ -327,6 +349,21 @@ def ensemble(
 ) -> TransferResult:
     """Pool same-unit external predictions with strict identity and metadata checks."""
     first = _check_alignment(results)
+    # Pooling carries the first table's annotations into downstream contrasts.
+    # Every component must agree, including on which annotations are present.
+    base = first.predictions
+    outputs = {"predicted", "disagreement", f"expected_{first.target}", *probability_columns(base)}
+    for result in results[1:]:
+        other = result.predictions
+        for name in base.columns.union(other.columns, sort=False):
+            if name in outputs:
+                continue
+            if (
+                name not in base
+                or name not in other
+                or not base[name].equals(other[name].reindex(base.index))
+            ):
+                raise DataError(f"Incompatible ensemble annotation {name!r}. Align metadata by ID.")
     merged = combine([r.predictions for r in results], first.target, weights)
     overlap = sorted({s for r in results for s in r.compatibility.get("overlap", [])})
     return TransferResult(
@@ -398,9 +435,7 @@ license is implied.
         overlap = []
         if key is not None and key in cells.obs:
             _check_roles(data["target"], key)
-            samples = checked_ids(cells.obs[key])
-            training = checked_ids(pd.Series(data["training_samples"]), "training sample IDs")
-            overlap = sorted(set(samples) & set(training))
+            overlap = _overlap(cells.obs[key], pd.Series(data["training_samples"], dtype=object))
         age = data["target"]
         ages = pd.to_numeric(data["ages"], errors="coerce")
         outside = None

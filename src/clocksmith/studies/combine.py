@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score
 
+from .._sorting import natural_key
 from ..data.quality import checked_ids
 from ..errors import DataError
 from ..evaluation import expected_value
@@ -35,6 +36,14 @@ def _values(table: pd.DataFrame, index: pd.Index, columns: list[str]) -> np.ndar
     return values
 
 
+def _pooled_classes(tables: Sequence[pd.DataFrame]) -> list[str]:
+    """Keep a shared tie priority, falling back to natural order if clocks disagree."""
+    columns = probability_columns(tables[0])
+    if any(probability_columns(t) != columns for t in tables[1:]):
+        columns.sort(key=lambda c: (natural_key(c.removeprefix("probability_")), c))
+    return columns
+
+
 def combine(
     tables: Sequence[pd.DataFrame],
     target: str,
@@ -44,7 +53,7 @@ def combine(
     if not tables or tables[0].empty:
         raise DataError("Need at least one nonempty prediction table")
     first = tables[0]
-    columns = probability_columns(first)
+    columns = _pooled_classes(tables)
     labels = tuple(c.removeprefix("probability_") for c in columns)
     if columns and (len(columns) < 2 or "" in labels):
         raise DataError("Use one probability column per named class")
@@ -73,6 +82,9 @@ def combine(
     out = first.copy()
     if columns:
         out[columns] = mean
+        # A subsequent comparison reads tie priority from the saved column order.
+        order = iter(columns)
+        out = out[[next(order) if c in columns else c for c in out]]
         out["predicted"] = np.asarray(labels)[mean.argmax(axis=1)]
     else:
         out["predicted"] = mean[:, 0]

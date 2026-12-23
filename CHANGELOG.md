@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject inconsistent annotations and samples split across folds when pooling predictions. Resolve ties consistently when clocks list classes in different orders. Check for training overlap when numeric sample IDs have been read as floats.
+
 - Use the regression prediction for age contrasts even if an imported table still includes an old expected age. Prevent prediction fields from being used as observed ages or sample IDs.
 - Check sample IDs before grouping, require explicit observation IDs for ensembles and keep training overlap flags when pooling clocks. Reject nonfinite ages when scoring regression.
 

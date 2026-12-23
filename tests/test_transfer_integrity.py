@@ -27,6 +27,56 @@ def imported(table, *, target="age", sample="animal", **options):
     )
 
 
+@pytest.mark.parametrize("conflict", ["swapped", "missing", "partial"])
+def test_ensemble_cannot_inherit_the_first_treatment_assignment(readings, conflict):
+    other = readings.copy()
+    if conflict == "swapped":
+        other["arm"] = readings.arm.iloc[::-1].to_numpy()
+    elif conflict == "missing":
+        other = other.drop(columns="arm")
+    else:
+        other.loc["w", "arm"] = None
+    a, b = imported(readings), imported(other)
+    for models in ([a, b], [b, a], [a, a, b]):
+        with pytest.raises(cs.DataError, match="arm"):
+            cs.ensemble(models)
+
+
+def test_ensemble_checks_annotations_by_id_and_preserves_the_contrast(readings):
+    other = readings.assign(predicted=readings.predicted + 2).iloc[::-1, ::-1]
+    a, b = imported(readings), imported(other)
+    for models in ([a, b], [b, a]):
+        pooled = cs.ensemble(models)
+        assert pooled.compare("arm", "control").difference.item() == 9
+
+
+@pytest.mark.parametrize("field", ["fold", "clocksmith_fold"])
+@pytest.mark.parametrize("labels", [["a", "b", "c", "c"], ["", "", "b", "c"], [1, 1, None, 2]])
+def test_agreeing_fold_labels_must_still_describe_whole_samples(readings, field, labels):
+    readings["animal"] = ["a", "a", "b", "c"]
+    readings[field] = labels
+    a = imported(readings)
+    with pytest.raises(cs.DataError, match=field):
+        cs.ensemble([a, a])
+
+
+def test_ensemble_ties_do_not_depend_on_which_clock_went_first(readings):
+    readings["probability_10"] = readings["probability_2"] = 0.5
+    a, b = (imported(readings, classes=order) for order in ([10, 2], [2, 10]))
+    assert a.predictions.predicted.eq("10").all()
+    for models in ([a, b], [b, a]):
+        pooled = cs.ensemble(models).predictions
+        assert pooled.predicted.eq("2").all()
+        assert list(pooled.filter(like="probability_")) == ["probability_2", "probability_10"]
+
+
+@pytest.mark.parametrize("training", [[1], ["1"]])
+def test_numeric_import_cannot_hide_integer_training_ids(readings, training):
+    readings["animal"] = [1.0, 2.0, 3.0, 4.0]
+    with pytest.raises(cs.DataError, match="overlap"):
+        imported(readings, training_samples=training)
+
+
 def test_regression_contrasts_use_the_same_estimates_as_scores(readings):
     readings["expected_age"] = [90, 90, 10, 10]
     result = imported(readings)

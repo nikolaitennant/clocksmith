@@ -166,7 +166,13 @@ other = cs.import_predictions(
 )
 ```
 
-For classification supply `probability_3`, `probability_18` and `probability_24` in this example. For regression supply `predicted` and omit `classes`. Use `training_samples` to check known overlaps. Imported predictions remain explicitly unverified. `cs.ensemble([result, other])` aligns rows and classes and rejects conflicting age labels, fold IDs or units. For gene interpretation use `cs.gene_importance`, `cs.compare_rankings` and `cs.enrich(selected_genes, gene_sets, universe=tested_genes)`. The enrichment table includes unmeasured genes and Benjamini–Hochberg adjusted Fisher tests over the supplied sets.
+For classification supply `probability_3`, `probability_18` and `probability_24` in this example. For regression supply `predicted` and omit `classes`. Use `training_samples` to check known overlaps. Imported predictions remain explicitly unverified.
+
+Before calling `cs.ensemble([result, other])`, attach the same sample annotations to each table by observation ID. A group difference can reverse if one file has the treatment labels backwards. Clocksmith checks that annotations match even when rows arrive in different orders. Remove model-specific notes from the input tables and keep them in the provenance record. When you supply fold labels, every sample must belong to one complete fold.
+
+For tied class probabilities the ensemble uses the shared class order. If the components declare different orders, the ensemble uses natural order, so age 2 comes before age 10.
+
+For gene interpretation use `cs.gene_importance`, `cs.compare_rankings` and `cs.enrich(selected_genes, gene_sets, universe=tested_genes)`. The enrichment table includes unmeasured genes and Benjamini–Hochberg adjusted Fisher tests over the supplied sets.
 
 ## Compare frozen clocks
 
