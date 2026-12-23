@@ -1,22 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-- Show which held-out regression estimates and observed ages fall outside the ages used to fit each fold. Keep the original values when calculating error.
+### Check what a clock learned
 
-- Reject inconsistent annotations and samples split across folds when pooling predictions. Resolve ties consistently when clocks list classes in different orders. Check for training overlap when numeric sample IDs have been read as floats.
+- Compare predictions with controls that use only training ages, batch, sex or both metadata fields. The report shows when a control had to fall back to a broader group.
+- Save donor assignments for tuning with `inner_folds` and check how predictions change when training rows are reordered. Pass the saved splits to the estimator explicitly.
+- Check which features fall outside the training range. For regression, the report also flags ages and estimates outside each fold's training ages. Errors still use the original values.
+- Compare gene rankings between runs that differ in one recorded setting. The comparison flags ties that prevent an unambiguous choice of the top genes.
 
-- Use the regression prediction for age contrasts even if an imported table still includes an old expected age. Prevent prediction fields from being used as observed ages or sample IDs.
-- Check sample IDs before grouping, require explicit observation IDs for ensembles and keep training overlap flags when pooling clocks. Reject nonfinite ages when scoring regression.
+### Upgrading an existing study
 
-- Require XGBoost 3.2 or later in the optional XGBoost extra to avoid failures when saving models with recent scikit-learn versions.
-- Require SHAP 0.47 or later for the explanation and notebook extras. Explain how to resolve an incompatible XGBoost model reader.
-- Preserve gene importance scores across CSV reloads, including when SHAP returns single-precision values.
-- Recompute gene importance if the CSV has been edited or replaced since the corresponding SHAP values were saved.
+**Rerun explanations before comparing gene lists across versions.** Linear and ordinal models now use the full recorded SHAP background. Trees use interventional SHAP with that background. The next explanation rebuilds earlier caches. Keep a copy of the original rankings, version and background if you need to reproduce an earlier analysis.
 
-- Use the full recorded SHAP background for linear and ordinal models. Switch trees from path counts to interventional SHAP with that background. Recompute cached explanations on the next call. Earlier rankings may change.
-
-- Fix spurious gene trends, reversals and changes in agreement when equal expression values differ only by floating-point roundoff. The interactive chart now uses the reported endpoint effect.
+- Preserve single-precision importance scores across CSV reloads and recompute scores if the file has changed.
+- Require SHAP 0.47 or later for explanations and notebooks, and XGBoost 3.2 or later for the optional XGBoost models.
+- Check sample and observation IDs, fold membership, annotations and training overlap before combining predictions. Resolve class ties consistently across clocks.
+- Reject nonfinite ages and prevent prediction columns from being used as targets or sample IDs. Imported regression contrasts use the prediction even if the input contains an old expected age.
+- Treat near-equal gene expression values consistently when scoring trends and omitting samples. The interactive chart now uses the reported endpoint effect.
 
 ## 0.2.0
 

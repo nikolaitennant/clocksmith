@@ -9,22 +9,37 @@
 
 Clocksmith is a Python toolkit for building, interpreting and testing aging clocks from single-cell and single-nucleus RNA sequencing data.
 
-A single animal can contribute thousands of cells. If some go into training and others into testing, a clock can recognize the sample. Clocksmith lets you hold out a whole animal, inspect the genes behind a prediction and test whether the clock still works in another study.
+**Can a clock predict the age of an animal it has never seen?** One mouse can contribute thousands of cells. If cells from the same mouse appear in both training and testing, the clock may recognize the mouse. Clocksmith keeps each animal or donor together when you split by sample. You can then check which genes influenced the predictions and test the clock in a second study.
+
+Clocksmith grew out of [TimeFlies](docs/timeflies.md), our work on aging in the fruit fly head. The [original study](https://doi.org/10.1038/s41598-026-48613-0) used TensorFlow. Clocksmith includes a PyTorch implementation of that model alongside simpler baselines.
 
 [Documentation](https://nikolaitennant.com/clocksmith/) · [Installation](docs/installation.md) · [Notebooks](docs/notebooks.md) · [Python API](docs/reference/api.md) · [Command line](docs/reference/cli.md)
 
 ## Quickstart
 
-Use Python 3.12 in a [virtual environment](docs/installation.md#create-an-environment). The example runs on CPU and includes simulated data.
+Use Python 3.12 in a [virtual environment](docs/installation.md#create-an-environment). The example needs only a CPU. It includes 432 simulated cells from 18 animals.
 
 ```bash
-python -m pip install "clocksmith[lab]"
-clocksmith launch
+python -m pip install clocksmith
 ```
 
-JupyterLab opens the [quickstart](examples/quickstart.ipynb). Choose **Run → Run All Cells**. The notebook fits a ridge regression clock on 18 simulated animals and plots one held-out prediction per animal. Open `~/Clocksmith/results/quickstart/index.html` for the report.
+```python
+import clocksmith as cs
 
-Prefer a script? Install with `python -m pip install clocksmith` and run the [Python example](docs/quickstart.md). The library accepts AnnData objects and `.h5ad` files.
+cells = cs.datasets.synthetic()
+study = cs.prepare(cells, age="age", sample="animal", units="months", layer="X")
+plan = cs.plan(
+    study.bulk(), models=["ridge"], task="regression",
+    folds=3, device="cpu", output="results/quickstart",
+)
+result = cs.run_plan(plan)
+print(result.predictions["animal"].nunique())  # 18
+print(result.scores()["unit_mae"])  # Mean absolute error in months
+```
+
+Open `results/quickstart/index.html`. Each animal has one prediction from a model trained without its cells. Under **Simple controls**, compare the clock with `depth`. Older animals in this simulation tend to have more RNA counts, so depth alone gives a useful prediction. The [walkthrough](docs/quickstart.md) explains how to read the comparison and use your own data.
+
+Prefer a notebook? Install `python -m pip install "clocksmith[lab]"`, run `clocksmith launch` and select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
 
 ## Build a clock
 
@@ -38,7 +53,7 @@ Prefer a script? Install with `python -m pip install clocksmith` and run the [Py
 
 For repeatable experiments, edit [study.yaml](examples/study.yaml), preview the fits with `clocksmith study study.yaml --dry-run` and [review the study](docs/guide/studies.md) before training. You can also [queue and resume individual fits](docs/guide/experiments.md).
 
-Clocksmith grew out of [TimeFlies](docs/timeflies.md), our work on aging in the fruit fly head. A gene can help a clock predict age without causing the changes that come with age. The [interpretation guide](docs/guide/evaluation.md) explains how to check which signals recur across fits.
+A gene can help a clock predict age without causing the changes that come with age. The [interpretation guide](docs/guide/evaluation.md) explains how to check which signals recur across fits.
 
 ## Six clock recipes across four species
 

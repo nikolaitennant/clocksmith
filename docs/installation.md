@@ -142,7 +142,7 @@ clocksmith init          # writes clocksmith.yaml, the full set of options
 
 ## Install a specific release
 
-For a reproducible study, pin a version with `python -m pip install "clocksmith[lab]==0.2.0"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install "./clocksmith-0.2.0-py3-none-any.whl[lab]"` with the filename you downloaded.
+For a reproducible study, pin a version with `python -m pip install "clocksmith[lab]==0.3.0"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install "./clocksmith-0.3.0-py3-none-any.whl[lab]"` with the filename you downloaded.
 
 ## For development
 

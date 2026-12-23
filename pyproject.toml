@@ -57,16 +57,22 @@ content-type = "text/markdown"
 text = """
 # Clocksmith
 
-Clocksmith builds aging clocks from single-cell and single-nucleus RNA sequencing data.
-Hold out whole animals or donors, inspect the genes behind a prediction and test a
-frozen model on an independent cohort.
+Clocksmith is a Python toolkit for building and testing aging clocks from
+single-cell and single-nucleus RNA sequencing data.
 
-Install the notebook tools to try a complete example on simulated data.
+Can a clock predict the age of an animal it has never seen? Hold out whole
+animals or donors, compare the clock with simple controls and check which
+genes help it predict age. Then test the trained clock in an independent study.
+
+Try the notebook on 18 simulated animals. It runs on a CPU and includes the data.
 
 ```bash
 python -m pip install "clocksmith[lab]"
 clocksmith launch
 ```
+
+Select **Run → Run All Cells**. The report compares the clock with a model
+that knows only how much RNA was measured.
 
 For Python scripts or the command line, install the base package with
 `python -m pip install clocksmith`.

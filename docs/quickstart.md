@@ -35,7 +35,24 @@ print(result.predictions[["animal", "age", "predicted"]].head())
 print(result.scores()["unit_mae"])
 ```
 
-There is one held-out prediction per animal. The mean absolute error is in months. Open `results/quickstart/index.html` for the report. The simulated counts contain an age effect by design. For a real study, [review the sampling design](guide/studies.md) and [validate in a separate cohort](guide/transfer.md).
+There is one held-out prediction per animal. Open `results/quickstart/index.html`. The mean absolute error tells you how far the predictions missed the recorded ages, in months.
+
+## Could sequencing depth explain the result?
+
+If you saw a warning about sequencing depth, you noticed a feature of the simulation. Eight genes have an age effect built in. That also changes the total number of counts, so a model that knows only how much RNA was measured can already predict something about age.
+
+Read **Simple controls** in the report or inspect the per-animal errors directly.
+
+```python
+import pandas as pd
+
+controls = pd.read_csv("results/quickstart/controls.csv")
+print(controls.groupby("control")["unit_mae"].mean())
+```
+
+Compare `depth` with `result.scores()["unit_mae"]`. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average, compared with 6.7 months for depth alone and 7.0 months for the training median. Your values can vary. These numbers describe the simulation.
+
+For a real cohort, if depth does about as well as the clock, check how the samples were collected and sequenced before interpreting a gene list. Even a clear improvement needs [validation in a separate study](guide/transfer.md).
 
 ## Other workflows
 
