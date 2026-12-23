@@ -1558,6 +1558,27 @@ A reference list only annotates the result and cannot restrict the rankings.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="clocksmith.ranking_sensitivity">
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">ranking_sensitivity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rankings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">design</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">top</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.ranking_sensitivity" title="Link to this definition">¶</a></dt>
+<dd><p>Compare runs differing in exactly one recorded factor on a common gene set.</p>
+<p>Index design by run name and include every factor that varied. Supply
+nonnegative magnitudes. Withhold overlap if zeros or a boundary tie would
+make membership arbitrary. Spearman correlations use average ranks.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rankings</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em> | </em><em>Series</em><em> | </em><em>DataFrame</em><em>]</em>)</p></li>
+<li><p><strong>design</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>top</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.age_trajectory">
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">age_trajectory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">study</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">subset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ages</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gene_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_cells</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.age_trajectory" title="Link to this definition">¶</a></dt>
 <dd><p>Sum raw counts by sample, then compare means of log2(1 + counts per million).</p>
@@ -1568,7 +1589,8 @@ optional list of exact time points. Each requested age must survive filtering.</
 the optional .var column gene_id. Only unique IDs enter the result. Constant
 measured genes contribute zero to the signed trend score. A reversal means
 that age means contain both an increase and a decrease, without a test of
-significance. Sample IDs must represent the units of replication.</p>
+significance. Differences up to 1e-12 log2(1 + CPM) are treated as
+numerical ties. Sample IDs must represent the units of replication.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2045,6 +2067,146 @@ to sample IDs so different cell types from one subject stay in the same fold.</p
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#clocksmith.Plan" title="clocksmith.studies.plan.Plan"><em>Plan</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="clocksmith.inner_folds">
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">inner_folds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_splits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.inner_folds" title="Link to this definition">¶</a></dt>
+<dd><p>Shuffle sorted training IDs and balance donor counts, without looking at ages.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>samples</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><em>Iterable</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a><em>]</em>)</p></li>
+<li><p><strong>n_splits</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#clocksmith.InnerFolds" title="clocksmith.studies.tuning.InnerFolds"><em>InnerFolds</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="clocksmith.InnerFolds">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">InnerFolds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">groups</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.InnerFolds" title="Link to this definition">¶</a></dt>
+<dd><p>An explicit partition of training samples, independent of row positions.</p>
+<p>Call split again whenever rows move. Each pair indexes the training
+matrix, never the full study. Fit transformations within each pair.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>groups</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>...</em><em>]</em><em>, </em><em>...</em><em>]</em>)</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.InnerFolds.split">
+<span class="sig-name descname"><span class="pre">split</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">samples</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.InnerFolds.split" title="Link to this definition">¶</a></dt>
+<dd><p>Map every row of the current training matrix to fit and validation indices.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>samples</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><em>Iterable</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a><em>]</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>ndarray</em></a>, <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>ndarray</em></a>]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.InnerFolds.save">
+<span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.InnerFolds.save" title="Link to this definition">¶</a></dt>
+<dd><p>Write one row per training sample, including IDs that look numeric.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.InnerFolds.order_stability">
+<span class="sig-name descname"><span class="pre">order_stability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predict</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeats</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.InnerFolds.order_stability" title="Link to this definition">¶</a></dt>
+<dd><p>Refit a numeric clock after reversing and shuffling training rows.</p>
+<p>The callback takes a row permutation and inner splits indexing those
+permuted rows. Return one prediction per independent probe, indexed
+by its ID. Keep the probes, model seed and all other choices fixed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>samples</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><em>Iterable</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a><em>]</em>)</p></li>
+<li><p><strong>predict</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em>[</em><em>[</em><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>ndarray</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>ndarray</em></a><em>, </em><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><em>ndarray</em></a><em>]</em><em>]</em><em>]</em><em>, </em><em>Series</em><em>]</em>)</p></li>
+<li><p><strong>repeats</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.InnerFolds.load">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.InnerFolds.load" title="Link to this definition">¶</a></dt>
+<dd><p>Restore a saved partition without regenerating it from a seed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#clocksmith.InnerFolds" title="clocksmith.studies.tuning.InnerFolds"><em>InnerFolds</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="clocksmith.feature_support">
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">feature_support</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">test</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.feature_support" title="Link to this definition">¶</a></dt>
+<dd><p>Compare independent samples on the same scale with the same feature set.</p>
+<p>Use explicit row IDs and features as columns. Columns are matched by name.
+The maximum absolute z-score uses training population SD, excluding constants.
+Ignore roundoff within 1e-10 of the largest absolute training value per feature.
+These marginal ranges do not give probabilities of being an outlier.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>train</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>test</strong> (<em>DataFrame</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="clocksmith.metadata_controls">
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">metadata_controls</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">test</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sex</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'regression'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.metadata_controls" title="Link to this definition">¶</a></dt>
+<dd><p>Predict from training sample means or majority labels, with no expression data.</p>
+<p>Index each frame by unique sample IDs. Test targets are ignored. A missing
+or unseen category falls back to the whole training set. The joint control
+tries batch alone first. The matched column records which rule was used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>train</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>test</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>target</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>batch</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>sex</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>task</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><em>Literal</em></a><em>[</em><em>'classification'</em><em>, </em><em>'regression'</em><em>]</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
 </dd>
 </dl>
 </dd></dl>
@@ -2888,6 +3050,7 @@ with no guarantee for a subgroup or a change of population.</p>
 <li><a class="reference internal" href="#clocksmith.read_gmt"><code class="docutils literal notranslate"><span class="pre">read_gmt()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.compare_rankings"><code class="docutils literal notranslate"><span class="pre">compare_rankings()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.ranking_stability"><code class="docutils literal notranslate"><span class="pre">ranking_stability()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.ranking_sensitivity"><code class="docutils literal notranslate"><span class="pre">ranking_sensitivity()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.age_trajectory"><code class="docutils literal notranslate"><span class="pre">age_trajectory()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.AgeTrajectory"><code class="docutils literal notranslate"><span class="pre">AgeTrajectory</span></code></a><ul>
 <li><a class="reference internal" href="#clocksmith.AgeTrajectory.leave_one_out"><code class="docutils literal notranslate"><span class="pre">AgeTrajectory.leave_one_out()</span></code></a></li>
@@ -2924,6 +3087,16 @@ with no guarantee for a subgroup or a change of population.</p>
 </li>
 <li><a class="reference internal" href="#clocksmith.pseudobulk"><code class="docutils literal notranslate"><span class="pre">pseudobulk()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.inner_folds"><code class="docutils literal notranslate"><span class="pre">inner_folds()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.InnerFolds"><code class="docutils literal notranslate"><span class="pre">InnerFolds</span></code></a><ul>
+<li><a class="reference internal" href="#clocksmith.InnerFolds.split"><code class="docutils literal notranslate"><span class="pre">InnerFolds.split()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.InnerFolds.save"><code class="docutils literal notranslate"><span class="pre">InnerFolds.save()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.InnerFolds.order_stability"><code class="docutils literal notranslate"><span class="pre">InnerFolds.order_stability()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.InnerFolds.load"><code class="docutils literal notranslate"><span class="pre">InnerFolds.load()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith.feature_support"><code class="docutils literal notranslate"><span class="pre">feature_support()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.metadata_controls"><code class="docutils literal notranslate"><span class="pre">metadata_controls()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.Plan"><code class="docutils literal notranslate"><span class="pre">Plan</span></code></a><ul>
 <li><a class="reference internal" href="#clocksmith.Plan.preview"><code class="docutils literal notranslate"><span class="pre">Plan.preview()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.Plan.recipe"><code class="docutils literal notranslate"><span class="pre">Plan.recipe()</span></code></a></li>
@@ -2987,7 +3160,7 @@ with no guarantee for a subgroup or a change of population.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f1f9ae6c"></script>
+</div><script src="../_static/documentation_options.js?v=802ce435"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

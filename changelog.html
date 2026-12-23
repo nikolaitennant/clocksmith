@@ -274,7 +274,30 @@
           <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
 <section id="id1">
-<span id="020"></span><h2>0.2.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<span id="030"></span><h2>0.3.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<section id="check-what-a-clock-learned">
+<h3>Check what a clock learned<a class="headerlink" href="#check-what-a-clock-learned" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Compare predictions with controls that use only training ages, batch, sex or both metadata fields. The report shows when a control had to fall back to a broader group.</p></li>
+<li><p>Save donor assignments for tuning with <code class="docutils literal notranslate"><span class="pre">inner_folds</span></code> and check how predictions change when training rows are reordered. Pass the saved splits to the estimator explicitly.</p></li>
+<li><p>Check which features fall outside the training range. For regression, the report also flags ages and estimates outside each fold’s training ages. Errors still use the original values.</p></li>
+<li><p>Compare gene rankings between runs that differ in one recorded setting. The comparison flags ties that prevent an unambiguous choice of the top genes.</p></li>
+</ul>
+</section>
+<section id="upgrading-an-existing-study">
+<h3>Upgrading an existing study<a class="headerlink" href="#upgrading-an-existing-study" title="Link to this heading">¶</a></h3>
+<p><strong>Rerun explanations before comparing gene lists across versions.</strong> Linear and ordinal models now use the full recorded SHAP background. Trees use interventional SHAP with that background. The next explanation rebuilds earlier caches. Keep a copy of the original rankings, version and background if you need to reproduce an earlier analysis.</p>
+<ul class="simple">
+<li><p>Preserve single-precision importance scores across CSV reloads and recompute scores if the file has changed.</p></li>
+<li><p>Require SHAP 0.47 or later for explanations and notebooks, and XGBoost 3.2 or later for the optional XGBoost models.</p></li>
+<li><p>Check sample and observation IDs, fold membership, annotations and training overlap before combining predictions. Resolve class ties consistently across clocks.</p></li>
+<li><p>Reject nonfinite ages and prevent prediction columns from being used as targets or sample IDs. Imported regression contrasts use the prediction even if the input contains an old expected age.</p></li>
+<li><p>Treat near-equal gene expression values consistently when scoring trends and omitting samples. The interactive chart now uses the reported endpoint effect.</p></li>
+</ul>
+</section>
+</section>
+<section id="id2">
+<span id="020"></span><h2>0.2.0<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p>Choose fixed gene lists in one study, compare them with expression changes and test their age trends on another cohort. The validation notebook now includes an interactive gene report.</p></li>
 <li><p>Check gene mapping, coverage and the influence of individual samples. Marker checks now count affected samples as well as cells.</p></li>
@@ -282,8 +305,8 @@
 <li><p>Accept sample tables whose grouping column has the same name as the index.</p></li>
 </ul>
 </section>
-<section id="id2">
-<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<section id="id3">
+<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <section id="validation-and-interpretation">
 <h3>Validation and interpretation<a class="headerlink" href="#validation-and-interpretation" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -362,8 +385,13 @@
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Changelog</a><ul>
-<li><a class="reference internal" href="#id1">0.2.0</a></li>
-<li><a class="reference internal" href="#id2">0.1.0</a><ul>
+<li><a class="reference internal" href="#id1">0.3.0</a><ul>
+<li><a class="reference internal" href="#check-what-a-clock-learned">Check what a clock learned</a></li>
+<li><a class="reference internal" href="#upgrading-an-existing-study">Upgrading an existing study</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id2">0.2.0</a></li>
+<li><a class="reference internal" href="#id3">0.1.0</a><ul>
 <li><a class="reference internal" href="#validation-and-interpretation">Validation and interpretation</a></li>
 <li><a class="reference internal" href="#getting-started">Getting started</a></li>
 <li><a class="reference internal" href="#working-with-timeflies">Working with TimeFlies</a></li>
@@ -380,7 +408,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f1f9ae6c"></script>
+</div><script src="_static/documentation_options.js?v=802ce435"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

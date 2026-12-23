@@ -345,9 +345,20 @@ clock, <code class="docutils literal notranslate"><span class="pre">above_30</sp
 before the monotonic adjustment. It does not explain the final probability
 of a 30-day prediction. For a binary linear classifier the single margin
 refers to the second class.</p>
-<p>Attributions say what the model used, not what causes aging. If a
-confounder is present (see <a class="reference internal" href="checks.html"><span class="std std-doc">Checking what a clock has learned</span></a>), the genes that mark the
-confounder will rank highly.</p>
+<p>Linear and tree models use every selected training cell in the saved background.
+Tree explanations use interventional SHAP on the model’s raw output. For a
+random forest classifier this is a class probability. For an XGBoost classifier
+it is a margin. Larger backgrounds cost more time. Neural networks use expected
+gradients and sample paths from the selected cells, so their estimates can vary.</p>
+<p>Through 0.2.0, linear explanations could use only 100 of the recorded background
+cells. Tree explanations used training counts along tree paths. Rerun
+<code class="docutils literal notranslate"><span class="pre">explain</span></code> to recompute old explanations before comparing rankings. Save a
+copy of earlier results first if you need both. Keep any manual edits in a
+separate file. If the saved CSV changes, the next call recomputes the ranking.</p>
+<p>A high ranking shows how a model used a feature relative to the reference.
+Correlated genes can substitute for one another. Combining values from
+different cells can also create implausible profiles. Check for batch and
+sample effects (see <a class="reference internal" href="checks.html"><span class="std std-doc">Checking what a clock has learned</span></a>) before interpreting a ranking biologically.</p>
 </section>
 <section id="check-gene-stability">
 <h2>Check gene stability<a class="headerlink" href="#check-gene-stability" title="Link to this heading">¶</a></h2>
@@ -495,7 +506,7 @@ measures agreement between fits. Testing a mechanism requires separate evidence.
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f1f9ae6c"></script>
+</div><script src="../_static/documentation_options.js?v=802ce435"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

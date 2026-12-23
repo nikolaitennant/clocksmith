@@ -304,7 +304,20 @@
 <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">scores</span><span class="p">()[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">])</span>
 </pre></div>
 </div>
-<p>There is one held-out prediction per animal. The mean absolute error is in months. Open <code class="docutils literal notranslate"><span class="pre">results/quickstart/index.html</span></code> for the report. The simulated counts contain an age effect by design. For a real study, <a class="reference internal" href="guide/studies.html"><span class="std std-doc">review the sampling design</span></a> and <a class="reference internal" href="guide/transfer.html"><span class="std std-doc">validate in a separate cohort</span></a>.</p>
+<p>There is one held-out prediction per animal. Open <code class="docutils literal notranslate"><span class="pre">results/quickstart/index.html</span></code>. The mean absolute error tells you how far the predictions missed the recorded ages, in months.</p>
+</section>
+<section id="could-sequencing-depth-explain-the-result">
+<h2>Could sequencing depth explain the result?<a class="headerlink" href="#could-sequencing-depth-explain-the-result" title="Link to this heading">¶</a></h2>
+<p>If you saw a warning about sequencing depth, you noticed a feature of the simulation. Eight genes have an age effect built in. That also changes the total number of counts, so a model that knows only how much RNA was measured can already predict something about age.</p>
+<p>Read <strong>Simple controls</strong> in the report or inspect the per-animal errors directly.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">controls</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;results/quickstart/controls.csv&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">controls</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;control&quot;</span><span class="p">)[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Compare <code class="docutils literal notranslate"><span class="pre">depth</span></code> with <code class="docutils literal notranslate"><span class="pre">result.scores()[&quot;unit_mae&quot;]</span></code>. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average, compared with 6.7 months for depth alone and 7.0 months for the training median. Your values can vary. These numbers describe the simulation.</p>
+<p>For a real cohort, if depth does about as well as the clock, check how the samples were collected and sequenced before interpreting a gene list. Even a clear improvement needs <a class="reference internal" href="guide/transfer.html"><span class="std std-doc">validation in a separate study</span></a>.</p>
 </section>
 <section id="other-workflows">
 <h2>Other workflows<a class="headerlink" href="#other-workflows" title="Link to this heading">¶</a></h2>
@@ -371,6 +384,7 @@
 <li><a class="reference internal" href="#inspect-a-cohort">Inspect a cohort</a></li>
 <li><a class="reference internal" href="#hold-out-entire-animals">Hold out entire animals</a></li>
 <li><a class="reference internal" href="#read-the-predictions">Read the predictions</a></li>
+<li><a class="reference internal" href="#could-sequencing-depth-explain-the-result">Could sequencing depth explain the result?</a></li>
 <li><a class="reference internal" href="#other-workflows">Other workflows</a></li>
 </ul>
 </li>
@@ -383,7 +397,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=f1f9ae6c"></script>
+</div><script src="_static/documentation_options.js?v=802ce435"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -334,7 +334,7 @@
 <p>Open <code class="docutils literal notranslate"><span class="pre">index.html</span></code> in a browser. Select a gene and look for early increases followed by late decreases. Use the same units in both studies. Different age ranges generate a warning. Request exact ages to analyze a shorter window. An absent age stops the comparison.</p>
 <ul class="simple">
 <li><p><strong>Coverage</strong> is the number of uniquely mapped genes detected at one or both endpoints in each study divided by the number selected. Missing genes stay on the list. Low coverage is flagged even if the measured genes agree.</p></li>
-<li><p><strong>Agreement</strong> is the mean score over measured genes. Matching directions score one, opposite directions zero and ties half. A change of any size can affect the direction. Inspect the actual differences.</p></li>
+<li><p><strong>Agreement</strong> is the mean score over measured genes. Matching directions score one, opposite directions zero and ties half. Differences up to 1e-12 on the log₂(1 + CPM) scale count as numerical ties when ranking ages, comparing endpoints and omitting samples. Larger differences can still be biologically small. Inspect the actual effects.</p></li>
 <li><p><strong>Signed rho</strong> uses the Spearman correlation between age and the mean target expression at each age, oriented by the source endpoint change. A constant series or a zero source change scores zero. Genes seen only at intermediate target ages may contribute here. Check <code class="docutils literal notranslate"><span class="pre">series_measured</span></code>. With only two ages this score provides no additional trajectory evidence.</p></li>
 <li><p><strong>Omissions</strong> keep the original gene set and endpoints fixed. A missing result means that dropping one sample removed an endpoint. Omitting an intermediate sample cannot change the endpoint contrast. The flag <code class="docutils literal notranslate"><span class="pre">reversal</span></code> records increases and decreases between age means, even small ones.</p></li>
 </ul>
@@ -424,7 +424,7 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f1f9ae6c"></script>
+</div><script src="../_static/documentation_options.js?v=802ce435"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

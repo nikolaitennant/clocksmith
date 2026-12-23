@@ -431,6 +431,51 @@
 <li><p>Compare the clock with the median or majority, depth, technical batch and cell-type composition controls. Each available control gets one feature row per subject. <code class="docutils literal notranslate"><span class="pre">permutations=1000</span></code> also shuffles numeric ages across held-out sample means with predictions fixed. This is a diagnostic. It does not refit the full selection pipeline under a null hypothesis.</p></li>
 </ol>
 </section>
+<section id="check-what-explains-the-score">
+<h3>Check what explains the score<a class="headerlink" href="#check-what-explains-the-score" title="Link to this heading">¶</a></h3>
+<p>A low error can have a simple explanation. When batches correspond to different ages, even a model without expression data can look accurate. The report compares each control with the clock on the same held-out samples. It uses sample-level absolute error for regression and mean within-sample accuracy for classification. A warning calls for a look at the study design. This comparison is descriptive and never selects a model.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">batch_only</span></code>, <code class="docutils literal notranslate"><span class="pre">sex_only</span></code> and <code class="docutils literal notranslate"><span class="pre">batch+sex_only</span></code> use one training mean or majority label per group. Majority ties use the first label in text order. The separate <code class="docutils literal notranslate"><span class="pre">batch</span></code> model uses batch proportions. A sample spanning several batches has no single batch label for the lookup.</p></li>
+<li><p>In <code class="docutils literal notranslate"><span class="pre">controls.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">matched</span></code> and <code class="docutils literal notranslate"><span class="pre">n_train</span></code> show where a lookup obtained its prediction. The joint rule falls back to batch, then all training samples. Inspect fallback counts before comparing results across cohorts. For your own split call <code class="docutils literal notranslate"><span class="pre">cs.metadata_controls(train,</span> <span class="pre">test,</span> <span class="pre">target=&quot;age&quot;,</span> <span class="pre">batch=&quot;batch&quot;,</span> <span class="pre">sex=&quot;sex&quot;)</span></code> with one row per donor indexed by ID.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">feature-support.csv</span></code> compares the mean input per held-out sample with the training samples in that fold, before model-specific preprocessing. It counts values outside the observed range, reports the largest absolute standardized distance, and lists training constants that change as a separate count with one example. With few donors, many genes can fall outside the range by chance. Inspect the measurement, its scale and the prediction together. A large value does not identify the cause of an error.</p></li>
+<li><p>For another cohort, call <code class="docutils literal notranslate"><span class="pre">cs.feature_support(source,</span> <span class="pre">external)</span></code> on aligned sample-by-feature tables using common units. Check coverage separately before restricting to shared genes. This diagnostic cannot detect every joint distribution shift.</p></li>
+</ul>
+</section>
+<section id="record-tuning-folds">
+<h3>Record tuning folds<a class="headerlink" href="#record-tuning-folds" title="Link to this heading">¶</a></h3>
+<p>Some estimators choose a penalty inside the training set. Their defaults may split rows by position. Clocksmith cannot infer or override the private tuning logic of an arbitrary estimator. If your estimator accepts explicit validation pairs, use the current training IDs and keep any scaling inside each fit. The example assumes a numeric age, one row per donor, and independent validation probes. Reserve your final test for the locked model.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Ridge</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.model_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridSearchCV</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_pipeline</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.preprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">StandardScaler</span>
+
+<span class="c1"># X and probe are feature tables indexed by donor. y is indexed like X.</span>
+<span class="n">folds</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">inner_folds</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">n_splits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">folds</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">&quot;inner.csv&quot;</span><span class="p">)</span>
+<span class="n">folds</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">InnerFolds</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;inner.csv&quot;</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">predict</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">splits</span><span class="p">):</span>
+    <span class="n">search</span> <span class="o">=</span> <span class="n">GridSearchCV</span><span class="p">(</span>
+        <span class="n">make_pipeline</span><span class="p">(</span><span class="n">StandardScaler</span><span class="p">(),</span> <span class="n">Ridge</span><span class="p">()),</span>
+        <span class="p">{</span><span class="s2">&quot;ridge__alpha&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]},</span>
+        <span class="n">cv</span><span class="o">=</span><span class="n">splits</span><span class="p">,</span>
+        <span class="n">scoring</span><span class="o">=</span><span class="s2">&quot;neg_mean_absolute_error&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">search</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">y</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">X</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">order</span><span class="p">]])</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">search</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">probe</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="n">probe</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+
+<span class="n">changes</span> <span class="o">=</span> <span class="n">folds</span><span class="o">.</span><span class="n">order_stability</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">predict</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">changes</span><span class="p">[</span><span class="s2">&quot;max_abs_change&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>For a study plan, <code class="docutils literal notranslate"><span class="pre">plan.folds[0].inner_folds(n_splits=4)</span></code> uses only the first fold’s training IDs. Supply the ID of every row in its actual order to <code class="docutils literal notranslate"><span class="pre">folds.split(ids)</span></code>. Repeated IDs stay together. This does not balance the loss across donors with unequal cell counts or guarantee class coverage. Verify labels and record the feature order, solver version, tolerance and selected penalty. Repeat with different partitions to measure split sensitivity. Reordering with a fixed partition answers a different question.</p>
+</section>
+<section id="compare-gene-rankings-under-one-change-at-a-time">
+<h3>Compare gene rankings under one change at a time<a class="headerlink" href="#compare-gene-rankings-under-one-change-at-a-time" title="Link to this heading">¶</a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">cs.ranking_sensitivity(scores,</span> <span class="pre">design,</span> <span class="pre">top=50)</span></code> with a mapping from run ID to nonnegative gene importance and a table indexed by the same IDs. Record fold, seed, preprocessing, cohort and any other settings that changed. Rows must specify distinct combinations. Only pairs differing in one column are compared, using the genes shared across all runs. A seed that also regenerates the split mixes two sources of variation. Fix the partitions to isolate model randomness.</p>
+<p>Inspect <code class="docutils literal notranslate"><span class="pre">common</span></code>, <code class="docutils literal notranslate"><span class="pre">shared</span></code>, <code class="docutils literal notranslate"><span class="pre">jaccard</span></code> and <code class="docutils literal notranslate"><span class="pre">spearman</span></code> together. Zeros and boundary ties can make a unique top list impossible. Such pairs have <code class="docutils literal notranslate"><span class="pre">supported=False</span></code> and no overlap statistic. Check units before comparing raw coefficients. Agreement in direction, agreement in ranking and evidence for a causal role are three different claims.</p>
+</section>
 </section>
 <section id="freeze-and-transfer">
 <h2>Freeze and transfer<a class="headerlink" href="#freeze-and-transfer" title="Link to this heading">¶</a></h2>
@@ -463,6 +508,8 @@
 <p>Matched contrasts compare sample means within each stratum. Unmatched strata stay visible. One sample per arm is descriptive. With replication, Welch intervals describe uncertainty conditional on the observed composition. Standardized contrasts use the mean control fractions on types present in every subject in the stratum. The reported coverage is the fraction of the reference mixture retained. A change in a clock reading alone cannot establish a causal effect or a change in the rate of aging.</p>
 <section id="bring-predictions-or-pathway-annotations">
 <h3>Bring predictions or pathway annotations<a class="headerlink" href="#bring-predictions-or-pathway-annotations" title="Link to this heading">¶</a></h3>
+<p>Give every observation a stable ID before combining files. Keep the donor ID in a separate column. Read IDs as text to preserve leading zeroes. Clocksmith rejects surrounding whitespace and identifiers that would merge when converted to text. A row number alone cannot establish that two clocks scored the same cell.</p>
+<p>Use the measured age as the target. Prediction columns cannot serve as the target or sample ID. Regression uses <code class="docutils literal notranslate"><span class="pre">predicted</span></code> for both scores and contrasts. For numeric classes, Clocksmith recomputes expected age from the probabilities. It discards a leftover <code class="docutils literal notranslate"><span class="pre">expected_age</span></code> when importing either kind of model with <code class="docutils literal notranslate"><span class="pre">target=&quot;age&quot;</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 
 <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;external-clock.csv&quot;</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
@@ -473,7 +520,10 @@
 <span class="p">)</span>
 </pre></div>
 </div>
-<p>For classification supply <code class="docutils literal notranslate"><span class="pre">probability_3</span></code>, <code class="docutils literal notranslate"><span class="pre">probability_18</span></code> and <code class="docutils literal notranslate"><span class="pre">probability_24</span></code> in this example. For regression supply <code class="docutils literal notranslate"><span class="pre">predicted</span></code> and omit <code class="docutils literal notranslate"><span class="pre">classes</span></code>. Use <code class="docutils literal notranslate"><span class="pre">training_samples</span></code> to check known overlaps. Imported predictions remain explicitly unverified. <code class="docutils literal notranslate"><span class="pre">cs.ensemble([result,</span> <span class="pre">other])</span></code> aligns rows and classes and rejects conflicting age labels, fold IDs or units. For gene interpretation use <code class="docutils literal notranslate"><span class="pre">cs.gene_importance</span></code>, <code class="docutils literal notranslate"><span class="pre">cs.compare_rankings</span></code> and <code class="docutils literal notranslate"><span class="pre">cs.enrich(selected_genes,</span> <span class="pre">gene_sets,</span> <span class="pre">universe=tested_genes)</span></code>. The enrichment table includes unmeasured genes and Benjamini–Hochberg adjusted Fisher tests over the supplied sets.</p>
+<p>For classification supply <code class="docutils literal notranslate"><span class="pre">probability_3</span></code>, <code class="docutils literal notranslate"><span class="pre">probability_18</span></code> and <code class="docutils literal notranslate"><span class="pre">probability_24</span></code> in this example. For regression supply <code class="docutils literal notranslate"><span class="pre">predicted</span></code> and omit <code class="docutils literal notranslate"><span class="pre">classes</span></code>. Use <code class="docutils literal notranslate"><span class="pre">training_samples</span></code> to check known overlaps. Imported predictions remain explicitly unverified.</p>
+<p>Before calling <code class="docutils literal notranslate"><span class="pre">cs.ensemble([result,</span> <span class="pre">other])</span></code>, attach the same sample annotations to each table by observation ID. A group difference can reverse if one file has the treatment labels backwards. Clocksmith checks that annotations match even when rows arrive in different orders. Remove model-specific notes from the input tables and keep them in the provenance record. When you supply fold labels, every sample must belong to one complete fold.</p>
+<p>For tied class probabilities the ensemble uses the shared class order. If the components declare different orders, the ensemble uses natural order, so age 2 comes before age 10.</p>
+<p>For gene interpretation use <code class="docutils literal notranslate"><span class="pre">cs.gene_importance</span></code>, <code class="docutils literal notranslate"><span class="pre">cs.compare_rankings</span></code> and <code class="docutils literal notranslate"><span class="pre">cs.enrich(selected_genes,</span> <span class="pre">gene_sets,</span> <span class="pre">universe=tested_genes)</span></code>. The enrichment table includes unmeasured genes and Benjamini–Hochberg adjusted Fisher tests over the supplied sets.</p>
 </section>
 </section>
 <section id="compare-frozen-clocks">
@@ -546,6 +596,7 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
 </tbody>
 </table>
 </div>
+<p>For regression, <code class="docutils literal notranslate"><span class="pre">samples.csv</span></code> includes the lowest and highest training ages for each held-out sample. Check <code class="docutils literal notranslate"><span class="pre">estimate_outside</span></code> for predictions beyond those limits and <code class="docutils literal notranslate"><span class="pre">observed_outside</span></code> for test ages beyond them. A large error within the observed age range can still arise from unusual expression or cell composition. The report retains all estimates, including extreme ones.</p>
 <p>Reports and manifests may contain sample IDs, annotations and local paths. Review them before sharing. Existing <a class="reference internal" href="results.html"><span class="std std-doc">export restrictions</span></a> still apply. A local study does not grant permission to redistribute data or weights.</p>
 </section>
 </section>
@@ -614,6 +665,9 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
 <li><a class="reference internal" href="#compare-candidates-fairly">Compare candidates fairly</a><ul>
 <li><a class="reference internal" href="#change-the-model">Change the model</a></li>
 <li><a class="reference internal" href="#three-experiments-worth-trying">Three experiments worth trying</a></li>
+<li><a class="reference internal" href="#check-what-explains-the-score">Check what explains the score</a></li>
+<li><a class="reference internal" href="#record-tuning-folds">Record tuning folds</a></li>
+<li><a class="reference internal" href="#compare-gene-rankings-under-one-change-at-a-time">Compare gene rankings under one change at a time</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#freeze-and-transfer">Freeze and transfer</a></li>
@@ -634,7 +688,7 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f1f9ae6c"></script>
+</div><script src="../_static/documentation_options.js?v=802ce435"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
