@@ -11,6 +11,7 @@ import pandas as pd
 from ..config import Task
 from ..errors import ConfigError, DataError
 from .study import Study
+from .tuning import InnerFolds, inner_folds
 
 Groups = Sequence[Sequence[str]]
 
@@ -23,6 +24,10 @@ class Fold:
     train: tuple[str, ...]
     validation: tuple[str, ...]
     test: tuple[str, ...]
+
+    def inner_folds(self, *, n_splits: int = 5, seed: int = 42) -> InnerFolds:
+        """Subdivide only this fold's training samples for additional tuning."""
+        return inner_folds(self.train, n_splits=n_splits, seed=seed)
 
 
 def _assign(labels: pd.Series, task: Task, k: int, seed: int) -> list[list[str]]:

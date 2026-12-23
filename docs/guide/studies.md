@@ -114,6 +114,53 @@ A scikit-learn factory creates a fresh estimator for each fit and accepts the sa
 2. Train separate clocks with `cs.train_by(study, group="cell_type", models=["ridge", "mlp"], output="results/types")`. Read `groups.csv` for groups with insufficient replication. Compare errors on shared samples before drawing conclusions.
 3. Compare the clock with the median or majority, depth, technical batch and cell-type composition controls. Each available control gets one feature row per subject. `permutations=1000` also shuffles numeric ages across held-out sample means with predictions fixed. This is a diagnostic. It does not refit the full selection pipeline under a null hypothesis.
 
+### Check what explains the score
+
+A low error can have a simple explanation. When batches correspond to different ages, even a model without expression data can look accurate. The report compares each control with the clock on the same held-out samples. It uses sample-level absolute error for regression and mean within-sample accuracy for classification. A warning calls for a look at the study design. This comparison is descriptive and never selects a model.
+
+* `batch_only`, `sex_only` and `batch+sex_only` use one training mean or majority label per group. Majority ties use the first label in text order. The separate `batch` model uses batch proportions. A sample spanning several batches has no single batch label for the lookup.
+* In `controls.csv`, `matched` and `n_train` show where a lookup obtained its prediction. The joint rule falls back to batch, then all training samples. Inspect fallback counts before comparing results across cohorts. For your own split call `cs.metadata_controls(train, test, target="age", batch="batch", sex="sex")` with one row per donor indexed by ID.
+* `feature-support.csv` compares the mean input per held-out sample with the training samples in that fold, before model-specific preprocessing. It counts values outside the observed range, reports the largest absolute standardized distance, and lists training constants that change as a separate count with one example. With few donors, many genes can fall outside the range by chance. Inspect the measurement, its scale and the prediction together. A large value does not identify the cause of an error.
+* For another cohort, call `cs.feature_support(source, external)` on aligned sample-by-feature tables using common units. Check coverage separately before restricting to shared genes. This diagnostic cannot detect every joint distribution shift.
+
+### Record tuning folds
+
+Some estimators choose a penalty inside the training set. Their defaults may split rows by position. Clocksmith cannot infer or override the private tuning logic of an arbitrary estimator. If your estimator accepts explicit validation pairs, use the current training IDs and keep any scaling inside each fit. The example assumes a numeric age, one row per donor, and independent validation probes. Reserve your final test for the locked model.
+
+```python
+import pandas as pd
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+# X and probe are feature tables indexed by donor. y is indexed like X.
+folds = cs.inner_folds(X.index, n_splits=4, seed=42)
+folds.save("inner.csv")
+folds = cs.InnerFolds.load("inner.csv")
+
+def predict(order, splits):
+    search = GridSearchCV(
+        make_pipeline(StandardScaler(), Ridge()),
+        {"ridge__alpha": [0.1, 1.0, 10.0]},
+        cv=splits,
+        scoring="neg_mean_absolute_error",
+    )
+    search.fit(X.iloc[order], y.loc[X.index[order]])
+    return pd.Series(search.predict(probe), index=probe.index)
+
+changes = folds.order_stability(X.index, predict)
+print(changes["max_abs_change"].max())
+```
+
+For a study plan, `plan.folds[0].inner_folds(n_splits=4)` uses only the first fold's training IDs. Supply the ID of every row in its actual order to `folds.split(ids)`. Repeated IDs stay together. This does not balance the loss across donors with unequal cell counts or guarantee class coverage. Verify labels and record the feature order, solver version, tolerance and selected penalty. Repeat with different partitions to measure split sensitivity. Reordering with a fixed partition answers a different question.
+
+### Compare gene rankings under one change at a time
+
+Use `cs.ranking_sensitivity(scores, design, top=50)` with a mapping from run ID to nonnegative gene importance and a table indexed by the same IDs. Record fold, seed, preprocessing, cohort and any other settings that changed. Rows must specify distinct combinations. Only pairs differing in one column are compared, using the genes shared across all runs. A seed that also regenerates the split mixes two sources of variation. Fix the partitions to isolate model randomness.
+
+Inspect `common`, `shared`, `jaccard` and `spearman` together. Zeros and boundary ties can make a unique top list impossible. Such pairs have `supported=False` and no overlap statistic. Check units before comparing raw coefficients. Agreement in direction, agreement in ranking and evidence for a causal role are three different claims.
+
 ## Freeze and transfer
 
 ```python

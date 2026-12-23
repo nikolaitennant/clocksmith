@@ -17,6 +17,7 @@ from matplotlib.figure import Figure
 from .._version import __version__
 from .combine import bootstrap, probability_columns, sample_scores, score
 from .controls import controls, permutation_check
+from .support import study_support
 
 if TYPE_CHECKING:
     from .engine import Benchmark
@@ -296,6 +297,37 @@ def _held_out_results(result: Benchmark, units: pd.DataFrame, unit_intervals: pd
     return body
 
 
+def _input_checks(result: Benchmark, ctrl: pd.DataFrame) -> str:
+    p = result.plan
+    support = study_support(p)
+    support.to_csv(p.output / "feature-support.csv")
+    regression = p.task == "regression"
+    metric = "unit_mae" if regression else "unit_accuracy"
+    clock = result.scores()[metric]
+    baseline = ctrl.groupby("control")[[metric]].mean()
+    as_good = baseline[metric] <= clock if regression else baseline[metric] >= clock
+    caution = []
+    if as_good.any():
+        caution.append(
+            "Controls matching or beating the clock on the same test samples: "
+            + ", ".join(baseline.index[as_good])
+            + ". Check for confounding."
+        )
+    return (
+        "<h2>Simple controls</h2><p>One vote per sample. These controls were "
+        f"excluded from selection. Clock {metric} = {clock:.4g}. See "
+        '<a href="controls.csv">controls.csv</a> for training matches and fallbacks.</p>'
+        + _warnings(caution)
+        + _table(baseline.reset_index())
+        + "<h2>Feature ranges</h2><p>Sample means of the supplied inputs, before model "
+        "transforms. Largest absolute deviations in training standard deviations are shown "
+        "first. Training constants that change are counted separately. A range violation "
+        "alone does not invalidate a prediction. "
+        '<a href="feature-support.csv">All test samples</a></p>'
+        + _table(support.sort_values("max_abs_z", ascending=False).reset_index(), 5)
+    )
+
+
 def write_benchmark(result: Benchmark) -> Path:
     """Create a standalone report without uploading any research data."""
     p = result.plan
@@ -311,8 +343,7 @@ def write_benchmark(result: Benchmark) -> Path:
     per_group = _by_group(result)
     board = result.leaderboard()
     ctrl = controls(p)
-    metric = ctrl.columns[-1]
-    baseline = ctrl.groupby("control")[[metric]].mean().reset_index()
+    checks = _input_checks(result, ctrl)
     result.predictions.to_csv(path / "predictions.csv", index_label="observation")
     units.to_csv(path / "samples.csv")
     board.to_csv(path / "leaderboard.csv")
@@ -357,10 +388,7 @@ def write_benchmark(result: Benchmark) -> Path:
     if "ensemble" in board.index:
         body += "<p>Ensembles reuse their component fits. The times exclude prediction.</p>"
     body += "<h2>Test results by fold</h2>" + _table(result.choices)
-    body += (
-        "<h2>Simple controls</h2><p>One input per sample. These controls were "
-        "excluded from selection.</p>" + _table(baseline)
-    )
+    body += checks
     body += "<h2>Where the clock struggles</h2>" + _table(
         units.sort_values(
             "mae" if "mae" in units else "accuracy", ascending="mae" not in units

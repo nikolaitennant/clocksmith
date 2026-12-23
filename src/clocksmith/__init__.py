@@ -15,6 +15,7 @@ from .genes import (
     differential_expression,
     gene_importance,
     gene_overlap,
+    ranking_sensitivity,
     ranking_stability,
 )
 from .interpret import ExplanationPanel, explain_replicates
@@ -28,10 +29,12 @@ from .studies.catalog import catalog, gallery, read_plan, run_study
 from .studies.embeddings import EmbeddingResult, embedding_benchmark
 from .studies.engine import Benchmark, benchmark, run_plan, train_by
 from .studies.inputs import inspect_data, pseudobulk, read_data
+from .studies.metadata import metadata_controls
 from .studies.plan import Plan, plan
 from .studies.pooling import PoolingResult, pooling_benchmark
 from .studies.replication import GeneReplication, RankedPanels, rank_gene_panels, replicate_genes
 from .studies.study import Study, prepare
+from .studies.support import feature_support
 from .studies.trajectory import AgeTrajectory, age_trajectory
 from .studies.transfer import (
     Clock,
@@ -41,6 +44,7 @@ from .studies.transfer import (
     import_predictions,
     load_clock,
 )
+from .studies.tuning import InnerFolds, inner_folds
 
 __all__ = [
     "AgeTrajectory",
@@ -55,6 +59,7 @@ __all__ = [
     "EmbeddingResult",
     "ExplanationPanel",
     "GeneReplication",
+    "InnerFolds",
     "Plan",
     "PoolingResult",
     "RankedPanels",
@@ -82,17 +87,20 @@ __all__ = [
     "evaluate",
     "explain_replicates",
     "export_clock",
+    "feature_support",
     "fetch_clock",
     "find_run",
     "gallery",
     "gene_importance",
     "gene_overlap",
     "import_predictions",
+    "inner_folds",
     "inspect_data",
     "load_clock",
     "load_config",
     "load_pretrained",
     "load_run",
+    "metadata_controls",
     "package_clock",
     "plan",
     "pooling_benchmark",
@@ -102,6 +110,7 @@ __all__ = [
     "qc_cells",
     "queue",
     "rank_gene_panels",
+    "ranking_sensitivity",
     "ranking_stability",
     "read_data",
     "read_gmt",

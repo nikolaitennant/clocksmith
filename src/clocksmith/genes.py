@@ -218,6 +218,67 @@ def compare_rankings(
     return pd.DataFrame(rows)
 
 
+def ranking_sensitivity(
+    rankings: Mapping[str, str | Path | pd.Series | pd.DataFrame],
+    design: pd.DataFrame,
+    *,
+    top: int = 50,
+) -> pd.DataFrame:
+    """Compare runs differing in exactly one recorded factor on a common gene set.
+
+    Index design by run name and include every factor that varied. Supply
+    nonnegative magnitudes. Withhold overlap if zeros or a boundary tie would
+    make membership arbitrary. Spearman correlations use average ranks.
+    """
+    if (
+        not isinstance(top, int)
+        or top < 1
+        or len(rankings) < 2
+        or design.empty
+        or not design.index.is_unique
+        or not design.columns.is_unique
+        or set(design.index) != set(rankings)
+        or design.isna().any().any()
+        or design.duplicated().any()
+    ):
+        raise DataError("Give each run one distinct, complete design and a positive top size")
+    scores = {name: gene_importance(value) for name, value in rankings.items()}
+    if any((s < 0).any() for s in scores.values()):
+        raise DataError("Compare nonnegative importance magnitudes")
+    common = sorted(set.intersection(*(set(s.index) for s in scores.values())))
+    if len(common) < top:
+        raise DataError(f"Only {len(common)} common genes, fewer than top={top}")
+    aligned = {key: s.reindex(common) for key, s in scores.items()}
+    rows = []
+    for left, right in itertools.combinations(scores, 2):
+        changes = design.columns[design.loc[left].to_numpy() != design.loc[right].to_numpy()]
+        if len(changes) != 1:
+            continue
+        a, b = aligned[left], aligned[right]
+        rho = a.corr(b, method="spearman") if min(a.nunique(), b.nunique()) > 1 else np.nan
+        hits = [s.nlargest(top, keep="all") for s in (a, b)]
+        supported = all(len(h) == top and h.min() > 0 for h in hits)
+        overlap = len(hits[0].index.intersection(hits[1].index)) if supported else np.nan
+        rows.append(
+            {
+                "left": left,
+                "right": right,
+                "factor": changes[0],
+                "common": len(common),
+                "left_genes": len(scores[left]),
+                "right_genes": len(scores[right]),
+                "top": top,
+                "supported": supported,
+                "shared": overlap,
+                "jaccard": overlap / (2 * top - overlap),
+                "spearman": rho,
+            }
+        )
+    if not rows:
+        raise DataError("No matched pairs differ in only one recorded factor")
+    return pd.DataFrame(rows)
+
+
 def ranking_stability(
     rankings: Mapping[str, str | Path | pd.Series | pd.DataFrame],
     *,

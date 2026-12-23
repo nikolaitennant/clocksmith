@@ -8,6 +8,7 @@ from sklearn.linear_model import LogisticRegression, Ridge
 
 from ..errors import DataError
 from .folds import Fold
+from .metadata import metadata_controls
 from .plan import Plan
 
 
@@ -41,6 +42,31 @@ def _predict_control(
     return np.asarray(model.predict(features.loc[list(fold.test), used]))
 
 
+def _metadata(p: Plan, labels: pd.Series) -> pd.DataFrame:
+    s = p.study
+    key = s.cells.obs[s.sample].astype(str)
+    data = labels.to_frame("target")
+    for role, col in (("batch", s.batch), ("sex", s.sex)):
+        if col:
+            groups = s.cells.obs[col].groupby(key)
+            # A donor spanning batches has no single batch to look up.
+            data[role] = groups.first().where(groups.nunique(dropna=False).eq(1))
+    parts = []
+    for fold in p.folds:
+        part = metadata_controls(
+            data.loc[list(fold.train)],
+            data.loc[list(fold.test)],
+            target="target",
+            batch="batch" if s.batch else None,
+            sex="sex" if s.sex else None,
+            task=p.task,
+        )
+        part["fold"] = fold.number
+        part["observed"] = part["sample"].map(labels)
+        parts.append(part)
+    return pd.concat(parts, ignore_index=True)
+
+
 def controls(p: Plan) -> pd.DataFrame:
     """Use training-only nuisance predictors, never available for model selection."""
     labels, views = _features(p)
@@ -60,6 +86,8 @@ def controls(p: Plan) -> pd.DataFrame:
                     }
                 )
     frame = pd.DataFrame(result)
+    if p.study.batch or p.study.sex or p.task == "regression":
+        frame = pd.concat([frame, _metadata(p, labels)], ignore_index=True)
     if p.task == "regression":
         frame["unit_mae"] = (frame.predicted - pd.to_numeric(frame.observed)).abs()
     else:

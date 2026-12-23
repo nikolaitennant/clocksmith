@@ -103,6 +103,7 @@ is shown.
 .. autofunction:: clocksmith.compare_rankings
 
 .. autofunction:: clocksmith.ranking_stability
+.. autofunction:: clocksmith.ranking_sensitivity
 
 .. autofunction:: clocksmith.age_trajectory
 .. autoclass:: clocksmith.AgeTrajectory
@@ -142,6 +143,11 @@ See [the study guide](../guide/studies.md) for a complete experiment.
    :members: bulk, retention, report, benchmark
 .. autofunction:: clocksmith.pseudobulk
 .. autofunction:: clocksmith.plan
+.. autofunction:: clocksmith.inner_folds
+.. autoclass:: clocksmith.InnerFolds
+   :members: split, save, load, order_stability
+.. autofunction:: clocksmith.feature_support
+.. autofunction:: clocksmith.metadata_controls
 .. autoclass:: clocksmith.Plan
    :members: preview, recipe
 .. autofunction:: clocksmith.benchmark
