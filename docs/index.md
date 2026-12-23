@@ -1,30 +1,36 @@
 # Clocksmith
 
-Clocksmith is a Python toolkit for building, interpreting and testing aging clocks from single-cell and single-nucleus RNA sequencing data. It works with AnnData objects and `.h5ad` files.
+Build an aging clock from single-cell or single-nucleus RNA sequencing data, test it on new donors and find out which genes influenced its predictions.
 
-[Installation](installation.md) · [Quick start](quickstart.md) · [Notebooks](notebooks.md) · [Python API](reference/api.md) · [Command line](reference/cli.md)
+[Install](installation.md) · [Notebooks](notebooks.md) · [Use your own data](guide/your-data.md)
 
 ## Can a clock predict the age of a new animal?
 
-Start with 432 cells from 18 simulated animals. Pool the counts for each animal, then hold out whole animals in three folds. Every animal gets one prediction from a model that has never seen its cells.
+This example uses 432 cells from 18 simulated animals. It sums the counts for each animal and fits a ridge regression model. Each animal gets one prediction from a model trained without any of its cells.
 
 ```python
 import clocksmith as cs
 
 cells = cs.datasets.synthetic()
 study = cs.prepare(
-    cells, age="age", sample="animal", units="months", layer="X"
+    cells, age="age", sample="animal",
+    units="months", layer="X",
 )
 plan = cs.plan(
-    study.bulk(), models=["ridge"], task="regression",
-    folds=3, device="cpu", output="results/quickstart",
+    study.bulk(), models=["ridge"],
+    task="regression", folds=3,
+    device="cpu",
+    output="results/quickstart",
 )
-print(plan.preview())
 result = cs.run_plan(plan)
-print(result.predictions[["animal", "age", "predicted"]].head())
+print(result.scores()["unit_mae"])
 ```
 
-Open `results/quickstart/index.html` to see the errors in months. The [walkthrough](quickstart.md) explains each step and how to substitute your own data.
+The number you get is the mean absolute error in months. In `results/quickstart/index.html`, look under **Simple controls**. How well could you predict age from sequencing depth alone? [Read the results](quickstart.md#could-sequencing-depth-explain-the-result).
+
+## What does an age prediction mean?
+
+Two mice are both 18 months old. The clock puts one at 15 months and the other at 21. Is that ordinary error, a difference in sequencing, or something worth investigating? [See what to check](purpose.md), with an example from TimeFlies.
 
 ## Plan a study
 
@@ -33,6 +39,7 @@ Open `results/quickstart/index.html` to see the errors in months. The [walkthrou
 | Do my counts and sample labels make sense? | [Inspect your data](guide/your-data.md) and [check for confounding](guide/checks.md) |
 | Which model works on unseen donors? | [Set up a grouped comparison](guide/studies.md) and [choose models](guide/models.md) |
 | Which genes drive the predictions? | [Compare gene rankings across fits](guide/evaluation.md) |
+| Do the same genes change with age in another study? | [Test a gene list in a second cohort](guide/replication.md) |
 | Does the clock transfer to a new dataset? | [Freeze a clock and validate it](guide/transfer.md) |
 | How do I interpret a shift in predicted age? | [Match controls and assess calibration](guide/acceleration.md) |
 
@@ -49,6 +56,7 @@ Open `results/quickstart/index.html` to see the errors in months. The [walkthrou
 
 installation
 quickstart
+What a clock can tell you <purpose>
 notebooks
 guide/your-data
 ```

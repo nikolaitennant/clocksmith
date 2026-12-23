@@ -9,11 +9,11 @@
 
 Clocksmith is a Python toolkit for building, interpreting and testing aging clocks from single-cell and single-nucleus RNA sequencing data.
 
-**Can a clock predict the age of an animal it has never seen?** One mouse can contribute thousands of cells. If cells from the same mouse appear in both training and testing, the clock may recognize the mouse. Clocksmith keeps each animal or donor together when you split by sample. You can then check which genes influenced the predictions and test the clock in a second study.
+**Will a clock work on an animal it has never seen?** One mouse can contribute thousands of cells. Clocksmith lets you keep them together when you split the data, compare a model with simple controls and test whether the genes it uses show the same age trends in another study.
 
-Clocksmith grew out of [TimeFlies](docs/timeflies.md), our work on aging in the fruit fly head. The [original study](https://doi.org/10.1038/s41598-026-48613-0) used TensorFlow. Clocksmith includes a PyTorch implementation of that model alongside simpler baselines.
+Clocksmith grew out of [TimeFlies](docs/timeflies.md), our research on aging in fruit flies. It includes a PyTorch implementation of the fly clock and a common workflow for testing other models on your own data.
 
-[Documentation](https://nikolaitennant.com/clocksmith/) · [Installation](docs/installation.md) · [Notebooks](docs/notebooks.md) · [Python API](docs/reference/api.md) · [Command line](docs/reference/cli.md)
+[What can a clock tell us?](https://nikolaitennant.com/clocksmith/purpose.html) · [Installation](docs/installation.md) · [Notebooks](docs/notebooks.md) · [Python API](docs/reference/api.md) · [Command line](docs/reference/cli.md)
 
 ## Quickstart
 
@@ -37,23 +37,21 @@ print(result.predictions["animal"].nunique())  # 18
 print(result.scores()["unit_mae"])  # Mean absolute error in months
 ```
 
-Open `results/quickstart/index.html`. Each animal has one prediction from a model trained without its cells. Under **Simple controls**, compare the clock with `depth`. Older animals in this simulation tend to have more RNA counts, so depth alone gives a useful prediction. The [walkthrough](docs/quickstart.md) explains how to read the comparison and use your own data.
+Each animal gets one prediction from a model trained without its cells. Open `results/quickstart/index.html` and compare the clock with `depth` under **Simple controls**. In this simulation, older animals tend to have higher RNA counts. The [walkthrough](docs/quickstart.md) explains how that can help a model guess age.
 
-Prefer a notebook? Install `python -m pip install "clocksmith[lab]"`, run `clocksmith launch` and select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
+Prefer a notebook? Run `python -m pip install "clocksmith[lab]"` followed by `clocksmith launch`. Select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
 
 ## Build a clock
 
-| Question | Where to start |
+| Research task | Start here |
 |---|---|
-| Can I use my own data? | [Check the input](examples/check-data.ipynb) for duplicate profiles, uncertain sample IDs, missing controls and batch effects. Review any [filtering decisions](docs/guide/checks.md) before training. |
-| Which model should I use? | [Build a clock](examples/build-a-clock.ipynb) with a simple baseline. Compare [eleven built-in models](docs/guide/models.md) or your own estimator on the same held-out samples. |
-| Which genes matter? | [Compare clocks](examples/compare-clocks.ipynb) across training seeds. Match the [top genes](docs/guide/evaluation.md#compare-clock-genes-with-expression-changes) to increases and decreases in expression. |
-| Do the gene trends repeat? | [Choose genes in one study](docs/guide/replication.md) and check their age trends in another. Explore how the answer changes when you leave one sample out. |
-| Will it work in another experiment? | [Freeze a clock](examples/transfer.ipynb), check compatibility and score new animals. [Inspect uncertainty](examples/validate-a-clock.ipynb) and see which controls a calibration missed. |
+| Use your own AnnData or `.h5ad` file | [Check sample labels, duplicate profiles and batch effects](examples/check-data.ipynb) |
+| Compare models on the same donors | [Fit a baseline](examples/build-a-clock.ipynb), then try [another model](docs/guide/models.md) or [your own estimator](docs/guide/studies.md#change-the-model) |
+| Choose genes for follow-up | [Compare rankings across fits](examples/compare-clocks.ipynb) and [check the trends in a second study](docs/guide/replication.md) |
+| Test a trained clock elsewhere | [Freeze the model](examples/transfer.ipynb) and [evaluate predictions on a new cohort](examples/validate-a-clock.ipynb) |
+| Repeat the analysis | [Save the study design](examples/study.yaml), [inspect the splits](docs/guide/studies.md) and [resume a queue](docs/guide/experiments.md) |
 
-For repeatable experiments, edit [study.yaml](examples/study.yaml), preview the fits with `clocksmith study study.yaml --dry-run` and [review the study](docs/guide/studies.md) before training. You can also [queue and resume individual fits](docs/guide/experiments.md).
-
-A gene can help a clock predict age without causing the changes that come with age. The [interpretation guide](docs/guide/evaluation.md) explains how to check which signals recur across fits.
+A gene can help predict age without causing age-related changes. See [what the TimeFlies lifespan experiment tested](https://nikolaitennant.com/clocksmith/purpose.html#an-example-from-timeflies).
 
 ## Six clock recipes across four species
 
@@ -66,9 +64,9 @@ A gene can help a clock predict age without causing the changes that come with a
 | [HickoryDickory](examples/clock_collection.py) | Mouse brain, age in months | Mouse |
 | [PeterPan](examples/clock_collection.py) | Naked mole-rat skin, young or aged | Animal |
 
-The [collection guide](docs/guide/collection.md) lists the source datasets and explains each evaluation design. The two fly-head recipes share data. These examples require training and do not include fitted weights.
+These are [training recipes](docs/guide/collection.md). Bring the source data to fit each model. The two fly-head recipes share data. No fitted weights are included.
 
-The [TimeFlies notebook](examples/timeflies-paper.ipynb) separates the cell-level split used for comparison with the [published study](https://doi.org/10.1038/s41598-026-48613-0) from the library-level experiment above. The [original TensorFlow implementation](https://github.com/rsinghlab/TimeFlies#research-revisions) remains available. To compare cell and sample models on the same animals, see [grouped study experiments](docs/guide/collection.md#grouped-study-experiments).
+The [TimeFlies notebook](examples/timeflies-paper.ipynb) distinguishes the cell-level split used for comparison with the paper from the library-level test above. The [original TensorFlow repository](https://github.com/rsinghlab/TimeFlies#research-revisions) documents the research revisions.
 
 ## Citing
 
