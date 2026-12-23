@@ -206,6 +206,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="purpose.html">What a clock can tell you</a></li>
 <li class="toctree-l1"><a class="reference internal" href="notebooks.html">Notebooks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="guide/your-data.html">Using your own data</a></li>
 </ul>
@@ -273,27 +274,33 @@
         <article role="main" id="furo-main-content">
           <section id="clocksmith">
 <h1>Clocksmith<a class="headerlink" href="#clocksmith" title="Link to this heading">¶</a></h1>
-<p>Clocksmith is a Python toolkit for building, interpreting and testing aging clocks from single-cell and single-nucleus RNA sequencing data. It works with AnnData objects and <code class="docutils literal notranslate"><span class="pre">.h5ad</span></code> files.</p>
-<p><a class="reference internal" href="installation.html"><span class="std std-doc">Installation</span></a> · <a class="reference internal" href="quickstart.html"><span class="std std-doc">Quick start</span></a> · <a class="reference internal" href="notebooks.html"><span class="std std-doc">Notebooks</span></a> · <a class="reference internal" href="reference/api.html"><span class="std std-doc">Python API</span></a> · <a class="reference internal" href="reference/cli.html"><span class="std std-doc">Command line</span></a></p>
+<p>Build an aging clock from single-cell or single-nucleus RNA sequencing data, test it on new donors and find out which genes influenced its predictions.</p>
+<p><a class="reference internal" href="installation.html"><span class="std std-doc">Install</span></a> · <a class="reference internal" href="notebooks.html"><span class="std std-doc">Notebooks</span></a> · <a class="reference internal" href="guide/your-data.html"><span class="std std-doc">Use your own data</span></a></p>
 <section id="can-a-clock-predict-the-age-of-a-new-animal">
 <h2>Can a clock predict the age of a new animal?<a class="headerlink" href="#can-a-clock-predict-the-age-of-a-new-animal" title="Link to this heading">¶</a></h2>
-<p>Start with 432 cells from 18 simulated animals. Pool the counts for each animal, then hold out whole animals in three folds. Every animal gets one prediction from a model that has never seen its cells.</p>
+<p>This example uses 432 cells from 18 simulated animals. It sums the counts for each animal and fits a ridge regression model. Each animal gets one prediction from a model trained without any of its cells.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
 
 <span class="n">cells</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">synthetic</span><span class="p">()</span>
 <span class="n">study</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
-    <span class="n">cells</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span>
+    <span class="n">cells</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span>
+    <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">plan</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span>
-    <span class="n">study</span><span class="o">.</span><span class="n">bulk</span><span class="p">(),</span> <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span>
-    <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/quickstart&quot;</span><span class="p">,</span>
+    <span class="n">study</span><span class="o">.</span><span class="n">bulk</span><span class="p">(),</span> <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span>
+    <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span>
+    <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/quickstart&quot;</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">preview</span><span class="p">())</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">run_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">predictions</span><span class="p">[[</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="s2">&quot;predicted&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">scores</span><span class="p">()[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">])</span>
 </pre></div>
 </div>
-<p>Open <code class="docutils literal notranslate"><span class="pre">results/quickstart/index.html</span></code> to see the errors in months. The <a class="reference internal" href="quickstart.html"><span class="std std-doc">walkthrough</span></a> explains each step and how to substitute your own data.</p>
+<p>The number you get is the mean absolute error in months. In <code class="docutils literal notranslate"><span class="pre">results/quickstart/index.html</span></code>, look under <strong>Simple controls</strong>. How well could you predict age from sequencing depth alone? <a class="reference internal" href="quickstart.html#could-sequencing-depth-explain-the-result"><span class="std std-ref">Read the results</span></a>.</p>
+</section>
+<section id="what-does-an-age-prediction-mean">
+<h2>What does an age prediction mean?<a class="headerlink" href="#what-does-an-age-prediction-mean" title="Link to this heading">¶</a></h2>
+<p>Two mice are both 18 months old. The clock puts one at 15 months and the other at 21. Is that ordinary error, a difference in sequencing, or something worth investigating? <a class="reference internal" href="purpose.html"><span class="std std-doc">See what to check</span></a>, with an example from TimeFlies.</p>
 </section>
 <section id="plan-a-study">
 <h2>Plan a study<a class="headerlink" href="#plan-a-study" title="Link to this heading">¶</a></h2>
@@ -314,10 +321,13 @@
 <tr class="row-even"><td><p>Which genes drive the predictions?</p></td>
 <td><p><a class="reference internal" href="guide/evaluation.html"><span class="std std-doc">Compare gene rankings across fits</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Does the clock transfer to a new dataset?</p></td>
+<tr class="row-odd"><td><p>Do the same genes change with age in another study?</p></td>
+<td><p><a class="reference internal" href="guide/replication.html"><span class="std std-doc">Test a gene list in a second cohort</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Does the clock transfer to a new dataset?</p></td>
 <td><p><a class="reference internal" href="guide/transfer.html"><span class="std std-doc">Freeze a clock and validate it</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>How do I interpret a shift in predicted age?</p></td>
+<tr class="row-odd"><td><p>How do I interpret a shift in predicted age?</p></td>
 <td><p><a class="reference internal" href="guide/acceleration.html"><span class="std std-doc">Match controls and assess calibration</span></a></p></td>
 </tr>
 </tbody>
@@ -388,6 +398,7 @@
             <ul>
 <li><a class="reference internal" href="#">Clocksmith</a><ul>
 <li><a class="reference internal" href="#can-a-clock-predict-the-age-of-a-new-animal">Can a clock predict the age of a new animal?</a></li>
+<li><a class="reference internal" href="#what-does-an-age-prediction-mean">What does an age prediction mean?</a></li>
 <li><a class="reference internal" href="#plan-a-study">Plan a study</a></li>
 <li><a class="reference internal" href="#timeflies-and-the-clock-collection">TimeFlies and the clock collection</a><ul>
 </ul>
