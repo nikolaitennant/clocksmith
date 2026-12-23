@@ -50,7 +50,7 @@ from .data.prepare import (
     filter_cells,
     training_rows,
 )
-from .data.quality import require_ids
+from .data.quality import expression_signature, require_ids
 from .errors import ConfigError, DataError
 
 # The names themselves live in clocksmith.files; they are imported here because
@@ -278,10 +278,11 @@ def train(
     _write_run(run_dir, config, prepared, model, history, validation)
 
     # Release the training features before loading dense corrected data for scoring.
+    signature = prepared.input_signature
     del prepared, model
     scores = evaluate(run_dir, adata, device=config.device) if evaluate_after else None
     if scores is None:
-        results.write_summary(run_dir.parent)
+        results.write_summary(run_dir.parent, signature=signature)
     return TrainResult(run_dir=run_dir, validation=validation, evaluation=scores)
 
 
@@ -310,6 +311,7 @@ class _Prepared:
     y_val: np.ndarray
     warnings: tuple[str, ...]
     input_signature: str
+    expression_signature: str
     split_sha256: str | None
 
 
@@ -337,6 +339,7 @@ def _prepare(config: Config, adata: ad.AnnData | None) -> _Prepared:
         train_rows=train_rows,
         warnings=report.warnings,
         input_signature=results.input_signature(config, adata),
+        expression_signature=expression_signature(dataset),
         split_sha256=results.split_digest(io.dataset_dir(config)),
         x_train=preprocessor.features(training),
         y_train=preprocessor.labels(training),
@@ -383,9 +386,11 @@ def _run_record(
         "target": config.data.target,
         "task": config.model.task,
         "cells": results.cells_label(config),
+        "cohort_key": results.cohort_key(config),
         "include_mixed_sex": config.data.include_mixed_sex,
         "model": config.model.name,
         "input_signature": prepared.input_signature,
+        "expression_signature": prepared.expression_signature,
         "split_sha256": prepared.split_sha256,
         "training_warnings": list(prepared.warnings),
         "batch_corrected": config.data.batch_corrected,
@@ -475,6 +480,7 @@ def evaluate(
     device: str = "auto",
     *,
     data: str | Path | ad.AnnData | None = None,
+    layer: str | None = None,
     **cells: Any,
 ) -> dict[str, Any]:
     """Score a trained run on held-out cells, or on cells it was not trained for.
@@ -497,6 +503,8 @@ def evaluate(
     data
         A file or cells in memory to score without the original split.
         Check sample independence separately before claiming external validation.
+    layer
+        Expression source for external data. Defaults to the training layer.
     **cells
         Cell filters to score with instead of the run's own: ``sex``,
         ``cell_type``, ``where`` and ``include_mixed_sex``.
@@ -519,10 +527,15 @@ def evaluate(
 
     split: dict[str, Any] = {"test_unit": "external", "weighting": "cell", "groups": {}}
     if data is None:
+        if layer is not None:
+            raise ConfigError(
+                "Specify layer only with external data. Held-out cells use the training layer."
+            )
         if adata is None and config.data.file is None and not config.data.batch_corrected:
             raise DataError("For an in-memory run, pass the cells used for training to evaluate().")
         # Check first. Loading cells without a saved split would create a new one.
-        verified = results.verify_input(run_dir, results.input_signature(config, adata))
+        signature = results.input_signature(config, adata)
+        verified = results.verify_input(run_dir, signature)
         dataset, held_out = load_cells(config, adata)
         chosen = filter_cells(dataset, scored, "eval", held_out)
         if verified:
@@ -531,9 +544,12 @@ def evaluate(
         else:
             split["test_unit"] = "unknown"
     else:
-        other = _other_dataset(scored, data)
-        in_memory = data if isinstance(data, ad.AnnData) else None
-        chosen = filter_cells(io.load(other, in_memory), other, "eval")
+        if adata is not None:
+            raise DataError(
+                "Pass either the original cells as adata or an external cohort as data."
+            )
+        query = _external_cells(run_dir, data, scored, layer)
+        chosen = filter_cells(query, scored, "eval")
         if preprocessor.layer:
             chosen = transform_counts(run_dir, chosen)
 
@@ -546,10 +562,31 @@ def evaluate(
             from . import interpret
 
             interpret.explain(run_dir, adata)
-        results.write_summary(run_dir.parent)
+        results.write_summary(run_dir.parent, signature=signature if verified else None)
     else:
         logger.info("Wrote this evaluation to %s", out_dir)
     return scores
+
+
+def _external_cells(
+    run_dir: Path, data: str | Path | ad.AnnData, config: Config, layer: str | None
+) -> ad.AnnData:
+    """Read an external matrix without overriding the run selector or its saved split."""
+    if not isinstance(data, ad.AnnData):
+        source = config.data.file
+        if not Path(data).is_file():
+            raise DataError(f"External file {data} does not exist")
+        if source is not None and source.is_file() and source.samefile(data):
+            raise DataError("This is the training file. Omit data to evaluate only held-out cells.")
+        data = ad.read_h5ad(data)
+    query = _query_matrix(data, config, layer)
+    record = run_dir / RUN_FILE
+    original = _read_json(record).get("expression_signature") if record.is_file() else None
+    if original and original == expression_signature(query):
+        raise DataError(
+            "This is a copy of the training matrix. Omit data to evaluate only held-out cells."
+        )
+    return query
 
 
 def _other_dataset(config: Config, data: str | Path | ad.AnnData) -> Config:
@@ -717,12 +754,21 @@ def prediction_table(
     return table
 
 
+def _query_matrix(cells: ad.AnnData, config: Config, layer: str | None) -> ad.AnnData:
+    chosen = io.select_expression(
+        cells, config.data.layer if layer is None else layer, explicit=True
+    )
+    require_ids(chosen)
+    return chosen
+
+
 def predict(
     run_dir: str | Path,
     adata: ad.AnnData,
     device: str = "auto",
     *,
     missing_genes: MissingGenes = "error",
+    layer: str | None = None,
 ) -> pd.DataFrame:
     """Apply a trained run to any cells, without needing their true labels.
 
@@ -741,9 +787,11 @@ def predict(
         ``"error"`` refuses a dataset that lacks any gene the model was
         trained on. ``"zero"`` treats absent genes as undetected. Check gene
         identifiers and the effect on predictions before using this option.
+    layer
+        Use X, raw or a named query layer. Defaults to the saved training layer.
     """
-    require_ids(adata)
-    _, preprocessor, model = load_run(run_dir, device)
+    config, preprocessor, model = load_run(run_dir, device)
+    adata = _query_matrix(adata, config, layer)
     data = transform_counts(Path(run_dir), adata) if preprocessor.layer else adata
     features = preprocessor.features(data, missing_genes)
     return prediction_table(adata, model.predict(features), preprocessor)

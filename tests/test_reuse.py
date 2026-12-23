@@ -137,3 +137,69 @@ def test_the_command_line_scores_a_run_on_other_cells(quick, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "held-out" in out
     assert "evaluations" in out
+
+
+@pytest.mark.parametrize("other_fitted", [False, True])
+def test_evaluate_selects_the_source_run_before_opening_the_query(quick, tmp_path, other_fitted):
+    source = quick.with_overrides({"model.name": "logistic"})
+    run = clocksmith.train(source)
+    cfg = tmp_path / "source.yaml"
+    cfg.write_text(yaml.safe_dump(source.to_dict()))
+    other = tmp_path / "second.h5ad"
+    make_adata(seed=19).write_h5ad(other)
+    if other_fitted:
+        clocksmith.train(source.with_overrides({"data.file": str(other)}))
+    assert main(["evaluate", "best", "-c", str(cfg), "--data", str(other)]) == 0
+    assert (run.run_dir / "evaluations/second/metrics.json").exists()
+    assert not list((source.output.root / "second").glob("*/evaluations/*/metrics.json"))
+
+
+def test_predict_uses_the_training_layer_and_allows_an_explicit_query_layer(quick, tmp_path):
+    data = make_adata()
+    data.layers["counts"] = data.X.copy()
+    data.write_h5ad(quick.data.file)
+    run = clocksmith.train(quick, settings={"data.layer": "counts"}, model="logistic")
+    query = make_adata(seed=7)
+    expected = clocksmith.predict(run.run_dir, query, layer="X")
+    query.layers["counts"] = query.X.copy()
+    query.X = query.X[:, ::-1].copy()
+    pd.testing.assert_frame_equal(clocksmith.predict(run.run_dir, query), expected)
+    pd.testing.assert_frame_equal(
+        clocksmith.load_clock(run.run_dir).predict(query, layer="counts"),
+        expected,
+        check_dtype=False,
+        rtol=1e-6,
+        atol=1e-7,
+    )
+    path = tmp_path / "query.h5ad"
+    query.write_h5ad(path)
+    result = tmp_path / "predictions.csv"
+    assert main(["predict", str(path), "--run", str(run.run_dir), "-o", str(result)]) == 0
+    assert (
+        pd.read_csv(result).predicted.astype(str).tolist()
+        == expected.predicted.astype(str).tolist()
+    )
+    del query.layers["counts"]
+    with pytest.raises(clocksmith.DataError, match="counts"):
+        clocksmith.predict(run.run_dir, query)
+
+
+@pytest.mark.parametrize("reserved", ["X", "raw"])
+def test_training_and_prediction_agree_on_reserved_sources(quick, reserved):
+    data = make_adata()
+    if reserved == "raw":
+        data.raw = data.copy()
+    data.layers[reserved] = data.X.copy()
+    data.write_h5ad(quick.data.file)
+    with pytest.raises(clocksmith.DataError, match="layer"):
+        clocksmith.train(quick, settings={"data.layer": reserved}, model="logistic")
+
+
+def test_predict_requires_an_unambiguous_query(quick):
+    run = clocksmith.train(quick, model="logistic")
+    query = make_adata(seed=7)
+    query.layers["counts"] = query.X.copy()
+    with pytest.raises(clocksmith.DataError, match="layer"):
+        clocksmith.predict(run.run_dir, query)
+    with pytest.raises(clocksmith.DataError, match="layer"):
+        clocksmith.evaluate(run.run_dir, data=query)

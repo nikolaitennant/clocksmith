@@ -35,6 +35,32 @@ def named_layers(cells: ad.AnnData) -> list[str]:
     return [key for key in cells.layers if key is not None]
 
 
+def select_expression(
+    cells: ad.AnnData, layer: str | None, *, explicit: bool = False
+) -> ad.AnnData:
+    """Select a query matrix once, preserving its gene identifiers."""
+    if layer is None:
+        if explicit and (cells.raw is not None or named_layers(cells)):
+            raise DataError("Multiple expression sources. Set layer='X' or give a layer name.")
+        return cells
+    if layer == "X":
+        if "X" in cells.layers:
+            raise DataError("Rename the layer named 'X' to distinguish it from the main matrix.")
+        return cells
+    if layer == "raw" and cells.raw is not None:
+        if "raw" in cells.layers:
+            raise DataError(
+                "Both .raw and a layer named 'raw' exist. Rename that layer or supply "
+                "cells.raw.to_adata() with layer='X'."
+            )
+        return cells.raw.to_adata()
+    if layer not in cells.layers:
+        raise DataError(
+            f"Unknown layer for data.layer={layer!r}. Available layers: {named_layers(cells)}"
+        )
+    return ad.AnnData(cells.layers[layer], obs=cells.obs, var=cells.var, obsm=dict(cells.obsm))
+
+
 def read_table(path: Path, *, text: bool = False, sep: str | None = None) -> pd.DataFrame:
     """Read a labelled matrix or annotation table without guessing its index."""
     if sep is None:
@@ -107,18 +133,10 @@ def _counts(adata: ad.AnnData, config: Config) -> ad.AnnData:
     layer = config.data.layer
     if layer is None or adata.uns.get(_FROM_LAYER) == layer:
         return adata
-    if layer not in adata.layers:
-        raise DataError(
-            f"data.layer is '{layer}', which is not a layer of this dataset. "
-            f"Layers: {named_layers(adata) or 'none'}"
-        )
-    return ad.AnnData(
-        adata.layers[layer],
-        obs=adata.obs,
-        var=adata.var,
-        obsm=dict(adata.obsm),
-        uns={_FROM_LAYER: layer},
-    )
+    selected = select_expression(adata, layer)
+    if selected is not adata:
+        selected.uns[_FROM_LAYER] = layer
+    return selected
 
 
 @dataclass(frozen=True)

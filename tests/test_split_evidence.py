@@ -112,9 +112,66 @@ def test_unknown_group_overlap_is_distinct_from_zero(project):
     assert row.held_out_accuracy == run.evaluation["accuracy"]
 
 
-def test_external_data_is_never_assumed_independent(atlas):
+def test_cannot_bypass_the_holdout_by_passing_the_training_file_as_external(atlas):
     run = cs.train(atlas)
-    scores = cs.evaluate(run.run_dir, data=atlas.data.file)
+    with pytest.raises(cs.DataError, match="training file"):
+        cs.evaluate(run.run_dir, data=atlas.data.file)
+    assert not (run.run_dir / "evaluations").exists()
+
+
+@pytest.mark.parametrize("copy", ["file", "memory", "reordered"])
+def test_copies_of_the_training_matrix_cannot_be_scored_as_external(atlas, tmp_path, copy):
+    import anndata as ad
+
+    run = cs.train(atlas)
+    cells = ad.read_h5ad(atlas.data.file)
+    if copy == "file":
+        data = tmp_path / "other.h5ad"
+        cells.write_h5ad(data)
+    elif copy == "reordered":
+        data = cells[::-1, ::-1].copy()
+        data.X = data.X.toarray().astype(float)
+    else:
+        data = cells
+    with pytest.raises(cs.DataError, match="copy of the training matrix"):
+        cs.evaluate(run.run_dir, data=data)
+
+
+def test_best_distinguishes_different_columns_with_the_same_cell_type_name(atlas):
+    cells = make_adata()
+    cells.obs["second"] = (
+        cells.obs["afca_annotation_broad"].astype(str).map({"glia": "neuron", "neuron": "glia"})
+    )
+    cells.write_h5ad(atlas.data.file)
+    first = atlas.with_overrides({"data.cell_type": "glia"})
+    second = first.with_overrides({"data.cell_type_column": "second"})
+    a = cs.train(first)
+    b = cs.train(second)
+    assert cs.find_run(first, "best") == a.run_dir
+    assert cs.find_run(second, "best") == b.run_dir
+
+
+def test_best_excludes_a_fit_when_its_file_has_been_replaced(atlas, capsys):
+    older = cs.train(atlas).run_dir
+    make_adata(seed=43).write_h5ad(atlas.data.file)
+    with pytest.raises(cs.DataError, match="input"):
+        cs.find_run(atlas, "best")
+    assert not cs.runs(atlas).best.any()
+    assert cs.find_run(atlas, older.name) == older
+    capsys.readouterr()
+    assert main(["runs", "-c", str(older / "config.yaml")]) == 0
+    assert "different" in capsys.readouterr().out
+    newer = cs.train(atlas).run_dir
+    summary = pd.read_csv(older.parent / "summary.csv").set_index("run")
+    assert not summary.loc[older.name, "best"]
+    assert summary.loc[newer.name, "best"]
+
+
+def test_external_data_is_never_assumed_independent(atlas, tmp_path):
+    run = cs.train(atlas)
+    external = tmp_path / "external.h5ad"
+    make_adata(seed=52).write_h5ad(external)
+    scores = cs.evaluate(run.run_dir, data=external)
     assert scores["split"]["test_unit"] == "external"
     assert scores["split"]["groups"] == {}
     assert scores["n_cells"] == 400

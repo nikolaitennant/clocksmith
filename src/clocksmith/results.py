@@ -72,8 +72,7 @@ def _slug(text: object) -> str:
 def cells_label(config: Config) -> str:
     """Describe the cells and genes a run uses, e.g. ``"males-afca"``.
 
-    Runs with the same label were trained and scored on the same cells, so
-    their scores can be compared; ``best`` picks among them.
+    This label is for display. Distinct filters can yield the same filename.
     """
     data, genes = config.data, config.genes
     parts = []
@@ -102,6 +101,26 @@ def cells_label(config: Config) -> str:
     if config.normalize:
         parts.append("normalized")
     return "-".join(parts) or "all-cells"
+
+
+def cohort_key(config: Config) -> str:
+    """Distinguish cell selections whose human-readable names happen to match."""
+    data = config.to_dict()["data"]
+    for key in ("file", "name", "target"):
+        data.pop(key, None)
+    if config.data.cell_type == "all":
+        data.pop("cell_type_column", None)
+    data["where"] = {k: sorted(v) for k, v in config.data.where.items()}
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _selection(record: dict[str, Any], run_file: Path) -> str:
+    if "cohort_key" in record:
+        return str(record["cohort_key"])
+    saved = run_file.with_name(CONFIG_FILE)
+    if saved.exists():
+        return cohort_key(Config.from_dict(yaml.safe_load(saved.read_text("utf8"))))
+    return "unknown"
 
 
 def target_label(config: Config) -> str:
@@ -276,18 +295,28 @@ def runs(source: Config | str | Path) -> pd.DataFrame:
         ``cells`` it used and its ``model``, validation and held-out scores,
         and ``best``, true for the best run of each target and set of cells.
     """
+    if isinstance(source, str | Path) and Path(source).suffix == ".h5ad":
+        source = Config().with_overrides({"data.file": str(source)})
     if isinstance(source, Config):
-        dataset_dir = io.dataset_dir(source)
-    elif Path(source).suffix == ".h5ad":
-        dataset_dir = io.dataset_dir(Config().with_overrides({"data.file": str(source)}))
-    else:
-        dataset_dir = Path(source)
+        return _run_table(io.dataset_dir(source), source)
+    return _run_table(Path(source))
+
+
+def _run_table(
+    dataset_dir: Path, config: Config | None = None, *, signature: str | None = None
+) -> pd.DataFrame:
+    """Folder listings use split history. A supplied dataset also verifies its contents."""
     rows = []
     current = split_digest(dataset_dir)
+    if config and current and (config.data.file is not None or config.data.batch_corrected):
+        signature = input_signature(config)
     for run_file in sorted(Path(dataset_dir).glob(f"*/{RUN_FILE}")):
         record = json.loads(run_file.read_text("utf-8"))
         original = record.get("split_sha256")
         status = "unknown" if not original else "current" if original == current else "changed"
+        input_status = "unknown"
+        if signature is not None and record.get("input_signature"):
+            input_status = "current" if signature == record["input_signature"] else "different"
         metrics_file = run_file.with_name(METRICS_FILE)
         held_out = json.loads(metrics_file.read_text("utf-8")) if metrics_file.exists() else {}
         names = _headline(record["task"])
@@ -301,6 +330,8 @@ def runs(source: Config | str | Path) -> pd.DataFrame:
                 "cells": _recorded_cells(record, run_file),
                 "model": record["model"],
                 "split_status": status,
+                "input_status": input_status,
+                "cohort_key": _selection(record, run_file),
                 **{f"validation_{n}": record["validation"].get(n) for n in names},
                 **{f"held_out_{n}": held_out.get(n) for n in names},
                 **test_columns(held_out),
@@ -316,10 +347,12 @@ def runs(source: Config | str | Path) -> pd.DataFrame:
         .reset_index(drop=True)
     )
     table["best"] = False
-    for _, group in table.groupby(["target", "task", "cells"], sort=False):
+    for _, group in table.groupby(["target", "task", "cells", "cohort_key"], sort=False):
         # Preserve historical comparisons in folders containing only older records.
         current_runs = group.loc[group["split_status"] == "current"]
         eligible = group if group["split_status"].eq("unknown").all() else current_runs
+        if signature is not None:
+            eligible = eligible.loc[eligible["input_status"] == "current"]
         if not eligible.empty:
             table.loc[_best_index(eligible), "best"] = True
     return table
@@ -332,9 +365,9 @@ def _best_index(group: pd.DataFrame) -> Any:
     return group["validation_mae"].astype(float).idxmin()
 
 
-def write_summary(dataset_dir: Path) -> pd.DataFrame:
+def write_summary(dataset_dir: Path, *, signature: str | None = None) -> pd.DataFrame:
     """Rewrite ``summary.csv`` from the runs in the folder, and return the table."""
-    table = runs(dataset_dir)
+    table = _run_table(dataset_dir, signature=signature)
     table.to_csv(dataset_dir / SUMMARY_FILE, index=False)
     return table
 
@@ -375,7 +408,7 @@ def find_run(config: Config, run: str | Path | None = None) -> Path:
             return dataset_dir / str(run)
         raise DataError(f"No run found at {run} or {dataset_dir / str(run)}")
 
-    table = runs(dataset_dir)
+    table = _run_table(dataset_dir, config if run == "best" else None)
     if table.empty:
         raise DataError(f"No runs in {dataset_dir} yet. Run `clocksmith train` first.")
     if run == "best":
@@ -383,6 +416,7 @@ def find_run(config: Config, run: str | Path | None = None) -> Path:
             (table["target"] == config.data.target)
             & (table["task"] == config.model.task)
             & (table["cells"] == cells_label(config))
+            & (table["cohort_key"] == cohort_key(config))
         ]
         if mine.empty:
             kinds = sorted(
@@ -393,6 +427,11 @@ def find_run(config: Config, run: str | Path | None = None) -> Path:
                 f"{dataset_dir}. Runs there predict: {', '.join(kinds)}"
             )
         if not mine["best"].any():
+            if mine["split_status"].eq("current").any():
+                raise DataError(
+                    "No run matches the current inputs. Restore the original data or choose "
+                    "a historical run by name."
+                )
             raise DataError("The saved split changed. Restore split.json or choose a run by name.")
         return dataset_dir / str(mine.loc[mine["best"], "run"].iloc[0])
     return dataset_dir / str(table["run"].iloc[-1])

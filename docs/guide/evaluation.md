@@ -17,12 +17,21 @@ clocksmith.evaluate(run, data="another_lab.h5ad")       # every cell of another 
 
 ```bash
 clocksmith evaluate best --sex male
-clocksmith evaluate best --data another_lab.h5ad
+clocksmith evaluate best -c training.yaml --data another_lab.h5ad --layer counts
 ```
 
-Cells of the same dataset are always drawn from its held-out cells, so a
-model is never scored on cells it trained on. Another dataset is scored in
-full, since the model never saw any of it; it must have the target column.
+The training configuration selects the run. Use `--data` only for the
+cohort you want to score. Without it the command uses the saved holdout.
+With it the command scores all eligible rows in the supplied cohort,
+which must have the target column. The saved expression layer is the default.
+In Python, pass `layer="counts"` to select a differently named query layer.
+
+Clocksmith checks for the original file. New runs also record a signature
+to detect a complete copy of the expression matrix. Subsets, transformed
+copies or new measurements of the same subjects may pass these checks.
+Verify that donor IDs are independent before describing a result as external
+validation. Use the [grouped workflow](studies.md) to test new donors.
+
 Each evaluation writes the files below to `evaluations/<cells>/` inside the
 run (`evaluations/males/`, `evaluations/another_lab/`), using the run's own
 preprocessing.

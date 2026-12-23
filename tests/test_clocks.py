@@ -35,6 +35,24 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def test_export_preserves_the_raw_layer_name(project, tmp_path, cache):
+    cells = make_adata()
+    cells.layers["counts"] = cells.X.copy()
+    cells.X = cells.X * 0
+    cells.write_h5ad(project.data.file)
+    run = clocksmith.train(
+        project.with_overrides({"data.layer": "counts", "model.name": "logistic"})
+    )
+    path = tmp_path / "layer.zip"
+    clocksmith.export_clock(
+        run.run_dir, path, name="Layer test", description="Synthetic", trust_local_estimator=True
+    )
+    fetched = clocksmith.fetch_clock(path)
+    pd.testing.assert_frame_equal(
+        clocksmith.predict(fetched, cells), clocksmith.predict(run.run_dir, cells)
+    )
+
+
 def test_a_fetched_clock_predicts_exactly_like_the_run_it_came_from(trained, archive, cache):
     run_dir = clocksmith.fetch_clock(archive)
     cells = make_adata(40, seed=3)

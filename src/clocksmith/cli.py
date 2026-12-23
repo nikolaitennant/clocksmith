@@ -37,8 +37,13 @@ def _add_evaluate(commands: Any, common: argparse.ArgumentParser) -> None:
     evaluate.add_argument("--sex", help="score held-out cells of this sex instead")
     evaluate.add_argument("--cell-type", help="score held-out cells of this cell type instead")
     evaluate.add_argument(
-        "--data", type=_existing_file, help="score every cell of another .h5ad file instead"
+        "--data",
+        dest="external",
+        metavar="FILE",
+        type=_existing_file,
+        help="score every cell of another .h5ad file instead",
     )
+    evaluate.add_argument("--layer", help="Expression layer of the external file")
     evaluate.set_defaults(run=_evaluate)
 
 
@@ -112,6 +117,7 @@ def _add_acceleration(commands: Any, common: argparse.ArgumentParser) -> None:
         metavar="COLUMN",
         help="columns to match on, e.g. age sex",
     )
+    acceleration.add_argument("--layer", help="X, raw or a named expression layer")
     acceleration.add_argument("--sample", help=".obs column naming each cell's animal or library")
     acceleration.add_argument("--run", dest="run_name", metavar="RUN", help="run name or path")
     acceleration.add_argument(
@@ -211,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="run name or path, or a clock archive or URL (default: latest)",
     )
     predict.add_argument("-o", "--output", type=Path, default=Path("predictions.csv"))
+    predict.add_argument("--layer", help="X, raw or a named expression layer")
     predict.set_defaults(run=_predict)
 
     _add_acceleration(commands, common)
@@ -458,10 +465,12 @@ def _evaluate(args: argparse.Namespace) -> None:
         for key, value in (("sex", args.sex), ("cell_type", args.cell_type))
         if value is not None
     }
-    scores = pipeline.evaluate(run_dir, device=config.device, data=args.data, **cells)
+    scores = pipeline.evaluate(
+        run_dir, device=config.device, data=args.external, layer=args.layer, **cells
+    )
     stored = pipeline.load_run_config(run_dir)
-    _print_scores("external" if args.data else "held-out", scores, stored.model.task)
-    print(f"Results written to {pipeline.evaluation_dir(run_dir, data=args.data, **cells)}")
+    _print_scores("external" if args.external else "held-out", scores, stored.model.task)
+    print(f"Results written to {pipeline.evaluation_dir(run_dir, data=args.external, **cells)}")
 
 
 def _run_dir(config: Config, run_name: str | None) -> Path:
@@ -488,7 +497,9 @@ def _predict(args: argparse.Namespace) -> None:
 
     config = _config(args)
     run_dir = _run_dir(config, args.run_name)
-    table = pipeline.predict(run_dir, ad.read_h5ad(args.file), device=config.device)
+    table = pipeline.predict(
+        run_dir, ad.read_h5ad(args.file), device=config.device, layer=args.layer
+    )
     table.to_csv(args.output)
     print(f"Wrote predictions for {len(table):,} cells to {args.output}")
 
@@ -501,7 +512,11 @@ def _acceleration(args: argparse.Namespace) -> None:
     config = _config(args)
     run_dir = _run_dir(config, args.run_name)
     predictions = pipeline.predict(
-        run_dir, ad.read_h5ad(args.file), device=config.device, missing_genes=args.missing_genes
+        run_dir,
+        ad.read_h5ad(args.file),
+        device=config.device,
+        missing_genes=args.missing_genes,
+        layer=args.layer,
     )
     calibration = None
     if args.calibrate:
@@ -573,13 +588,21 @@ def _eda(args: argparse.Namespace) -> None:
 
 
 def _runs(args: argparse.Namespace) -> None:
-    dataset_dir = results.lookup_dir(_config(args))
-    table = results.runs(dataset_dir)
+    config = _config(args)
+    dataset_dir = results.lookup_dir(config)
+    table = results.runs(config if config.data.file is not None else dataset_dir)
     if table.empty:
         print(f"No runs in {dataset_dir} yet")
         return
     shown = [c for c in ("held_out_accuracy", "held_out_mae") if c in table]
-    context = ["test_unit", "weighting", "group_column", "test_groups", "shared_groups"]
+    context = [
+        "input_status",
+        "test_unit",
+        "weighting",
+        "group_column",
+        "test_groups",
+        "shared_groups",
+    ]
     view = table[["run", *shown, *context]].assign(
         best=table["best"].map({True: "best", False: ""})
     )

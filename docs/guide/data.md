@@ -17,6 +17,16 @@ in the dataset's results folder, `results/<file name>/`, described in
 [](results.md). `data.name` changes the folder's name, and must be set when
 the cells are passed in memory rather than as a file.
 
+## Choosing the expression matrix
+
+For single-run training, `data.layer` selects the matrix. A saved layer
+name carries over to `predict`, `evaluate` and `acceleration`. If the query
+uses a different name, supply `--layer` on the command line or `layer=`
+in Python. Set `layer="X"` to use the main matrix. When there are several
+possible sources and the run does not specify one, choose explicitly.
+Rename a literal layer called `X` or a `raw` layer that conflicts with
+`.raw` before selecting it.
+
 ## Choosing cells
 
 | Setting | Shortcut | Effect |

@@ -21,7 +21,7 @@ from ..config import Config
 from ..errors import DataError
 from ..files import SPLIT_FILE
 from . import io
-from .quality import checked_ids, require_ids
+from .quality import SUBJECT_IDS, checked_ids, require_ids
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +30,7 @@ def split_evidence(config: Config, pool: pd.DataFrame, test: pd.DataFrame) -> di
     """Count tested IDs also used in fitting or validation, after all cell filters."""
     holdout = config.holdout
     columns = [holdout.group_by] if holdout.group_by else []
-    for name in ("donor", "animal", "sample", "library"):
-        columns.extend([name, f"{name}_id"])
+    columns.extend((*SUBJECT_IDS, "sample", "sample_id", "library", "library_id"))
     groups = {}
     for column in dict.fromkeys(columns):
         try:

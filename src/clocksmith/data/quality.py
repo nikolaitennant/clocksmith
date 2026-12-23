@@ -13,6 +13,13 @@ from scipy import sparse
 
 from ..errors import DataError
 
+# Biological subjects can have multiple technical samples or libraries.
+SUBJECT_IDS = tuple(
+    key
+    for kind in ("donor", "subject", "animal", "mouse", "patient")
+    for key in (kind, f"{kind}_id")
+)
+
 
 def checked_ids(values: pd.Series, label: str = "sample IDs") -> pd.Series:
     """Keep grouping identical before and after conversion to text."""
@@ -60,6 +67,17 @@ def _blocks(cells: ad.AnnData) -> Iterator[tuple[slice, sparse.csr_matrix]]:
         matrix.eliminate_zeros()
         matrix.sort_indices()
         yield rows, matrix
+
+
+def expression_signature(cells: ad.AnnData) -> str:
+    """Recognise a full copy even when storage type or row and gene order change."""
+    ordered = cells[cells.obs_names.argsort(), cells.var_names.argsort()]
+    digest = hashlib.sha256(np.asarray(ordered.shape, dtype="<i8").tobytes())
+    for _, block in _blocks(ordered):
+        for values in (block.indptr, block.indices):
+            digest.update(values.astype("<i8", copy=False).tobytes())
+        digest.update(block.data.astype("<f8", copy=False).tobytes())
+    return digest.hexdigest()
 
 
 def profile_ids(cells: ad.AnnData) -> pd.Series:

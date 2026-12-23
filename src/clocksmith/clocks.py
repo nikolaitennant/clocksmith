@@ -95,6 +95,7 @@ def _portable_config(run_dir: Path) -> bytes:
     portable = Config().with_overrides(
         {
             "data.target": config.data.target,
+            "data.layer": config.data.layer,
             "data.batch_corrected": config.data.batch_corrected,
             "model.name": config.model.name,
             "model.task": config.model.task,
