@@ -1,6 +1,5 @@
 """Rerunning work that has already been done, and scoring clocks on other cells."""
 
-import hashlib
 import json
 import logging
 
@@ -28,12 +27,16 @@ def run_folders(config):
 
 def test_unfiltered_fits_keep_their_original_fingerprint():
     config = clocksmith.load_config()
-    old = config.to_dict()
-    del old["device"], old["output"]
-    for key in ("include", "types", "annotation", "version", "shuffle_seed"):
-        del old["genes"][key]
-    saved = hashlib.sha256(json.dumps(old, sort_keys=True).encode()).hexdigest()[:16]
+    # Recorded from the 0.3.0 wheel. Rebuilding the old config from today's
+    # defaults would include fields that didn't exist when the run was saved.
+    saved = "547d93e9c50beb9d"
     assert results.fingerprint(config) == saved
+    report = config.with_overrides({"evaluation.library_pattern": "_(.+)$"})
+    assert results.fingerprint(report) != saved
+    archived = clocksmith.load_config(
+        preset="timeflies", overrides={"evaluation.library_pattern": None}
+    )
+    assert results.fingerprint(archived) == "f3da8cedbf7ff169"
     selected = config.with_overrides({"genes.include": ["A"], "genes.version": "v1"})
     assert results.fingerprint(selected) != saved
     shuffled = config.with_overrides({"genes.shuffle": True})
