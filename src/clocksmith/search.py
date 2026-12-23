@@ -34,7 +34,8 @@ import math
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,7 @@ import yaml
 from . import files, pipeline, results
 from .config import Config, load_config
 from .data import io
+from .data.holdout import create_holdout
 from .errors import ClocksmithError, ConfigError
 from .files import METRICS_FILE, RUN_FILE
 
@@ -241,6 +243,88 @@ def _sampler(
     raise ConfigError(f"method: {method!r} is not one of 'tpe', 'random', 'grid'")
 
 
+def _search_identity(base: Config, space: dict[str, Any], method: str) -> dict[str, Any]:
+    """Identify the experiment independently of its trial budget."""
+    if not results.split_digest(io.dataset_dir(base)):
+        create_holdout(base)
+    return {
+        "base": results.fingerprint(base),
+        "inputs": results.input_signature(base),
+        "method": method,
+        "space": space,
+        "order": list(space),
+    }
+
+
+def _resume_search(study: Any, identity: dict[str, Any], metric: str) -> None:
+    attrs = study.user_attrs
+    if study.trials and (attrs.get("metric") != metric or attrs.get("identity") != identity):
+        raise ConfigError(
+            "The search settings, data or split changed, or the existing study cannot be "
+            "verified. Choose a new search name or use --fresh to replace the old search."
+        )
+    if not study.trials:
+        study.set_user_attr("metric", metric)
+        study.set_user_attr("identity", identity)
+
+
+@contextmanager
+def _open_search(
+    optuna: Any, base: Config, spec_path: Path, spec: Mapping[str, Any], metric: str, fresh: bool
+) -> Iterator[tuple[Any, int]]:
+    """Bind an Optuna study to its inputs and release SQLite on every exit path."""
+    from sqlalchemy.pool import NullPool
+
+    space = spec["space"]
+    method = spec.get("method", "tpe")
+    sampler, n_trials = _sampler(optuna, method, space, spec, base.seed)
+    if n_trials <= 0:
+        raise ConfigError("Search requires at least one trial and a nonempty space")
+    fixed = {
+        "model.task",
+        "data.target",
+        "data.file",
+        "data.name",
+        "data.batch_corrected",
+        "output.root",
+        "genes.sex_genes",
+        "genes.autosomal_genes",
+    }
+    sections = {key.split(".")[0] for key in fixed}
+    if any(name in sections or name in fixed or name.split(".")[0] == "holdout" for name in space):
+        raise ConfigError(
+            "Use dotted settings and keep the task, target, input and holdout fixed across trials."
+        )
+    out_dir = io.dataset_dir(base)
+    storage_file = out_dir / f"{spec_path.stem}.optuna.db"
+    if storage_file.exists() and not fresh and not results.split_digest(out_dir):
+        raise ConfigError("The original split is missing. Restore split.json or use --fresh.")
+    identity = _search_identity(base, space, method)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if fresh:
+        storage_file.unlink(missing_ok=True)
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    # No connection pool, so every connection is closed as soon as it is used.
+    storage = optuna.storages.RDBStorage(
+        f"sqlite:///{storage_file.as_posix()}", engine_kwargs={"poolclass": NullPool}
+    )
+    try:
+        study = optuna.create_study(
+            study_name=spec_path.stem,
+            storage=storage,
+            load_if_exists=True,
+            direction="maximize" if metric == "accuracy" else "minimize",
+            sampler=sampler,
+        )
+        _resume_search(study, identity, metric)
+        if "prefix" not in study.user_attrs:
+            study.set_user_attr("prefix", _study_name(base, spec_path.stem))
+        yield study, n_trials
+    finally:
+        storage.engine.dispose()
+
+
 def tune(
     spec_path: Path, overrides: Mapping[str, Any] | None = None, *, fresh: bool = False
 ) -> tuple[Config, pd.DataFrame]:
@@ -272,7 +356,6 @@ def tune(
     """
     try:
         import optuna
-        from sqlalchemy.pool import NullPool
     except ImportError as error:
         raise ClocksmithError(
             "Hyperparameter search needs optuna: pip install 'clocksmith[tune]'"
@@ -285,66 +368,51 @@ def tune(
     classification = base.model.task == "classification"
     metric = "accuracy" if classification else "mae"
 
-    sampler, n_trials = _sampler(optuna, method, space, spec, base.seed)
+    with _open_search(optuna, base, spec_path, spec, metric, fresh) as (study, n_trials):
+        prefix = study.user_attrs["prefix"]
+        done = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+        if done:
+            logger.info(
+                "Continuing %s: %d of %d trials already done", spec_path.stem, len(done), n_trials
+            )
 
-    out_dir = io.dataset_dir(base)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    storage_file = out_dir / f"{spec_path.stem}.optuna.db"
-    if fresh:
-        storage_file.unlink(missing_ok=True)
-    optuna.logging.set_verbosity(optuna.logging.WARNING)
-    # No connection pool, so every connection is closed as soon as it is used.
-    storage = optuna.storages.RDBStorage(
-        f"sqlite:///{storage_file.as_posix()}", engine_kwargs={"poolclass": NullPool}
-    )
-    study = optuna.create_study(
-        study_name=spec_path.stem,
-        storage=storage,
-        load_if_exists=True,
-        direction="maximize" if classification else "minimize",
-        sampler=sampler,
-    )
-    if study.trials and study.user_attrs.get("metric") != metric:
-        raise ConfigError("Search objective changed or is unknown. Use a fresh search name.")
-    study.set_user_attr("metric", metric)
-    if "prefix" not in study.user_attrs:
-        study.set_user_attr("prefix", _study_name(base, spec_path.stem))
-    prefix = study.user_attrs["prefix"]
-    done = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
-    if done:
-        logger.info(
-            "Continuing %s: %d of %d trials already done", spec_path.stem, len(done), n_trials
-        )
+        def objective(trial: Any) -> float:
+            settings = {name: _suggest(trial, name, choice) for name, choice in space.items()}
+            result = pipeline.train(
+                base.with_overrides(settings),
+                name=f"{prefix}-trial-{trial.number:03d}",
+                evaluate_after=False,
+            )
+            score = float(result.validation[metric])
+            # Kept with the trial, so a search continued later still knows them.
+            trial.set_user_attr("settings", settings)
+            values = [t.value for t in study.trials if t.value is not None] + [score]
+            best = max(values) if classification else min(values)
+            logger.info(
+                "Trial %d/%d: validation %s %.4f (best so far %.4f)",
+                trial.number + 1,
+                n_trials,
+                metric,
+                score,
+                best,
+            )
+            return score
 
-    def objective(trial: Any) -> float:
-        settings = {name: _suggest(trial, name, choice) for name, choice in space.items()}
-        result = pipeline.train(
-            base.with_overrides(settings),
-            name=f"{prefix}-trial-{trial.number:03d}",
-            evaluate_after=False,
-        )
-        score = float(result.validation[metric])
-        # Kept with the trial, so a search continued later still knows them.
-        trial.set_user_attr("settings", settings)
-        values = [t.value for t in study.trials if t.value is not None] + [score]
-        best = max(values) if classification else min(values)
-        logger.info(
-            "Trial %d/%d: validation %s %.4f (best so far %.4f)",
-            trial.number + 1,
-            n_trials,
-            metric,
-            score,
-            best,
-        )
-        return score
-
-    try:
-        study.optimize(objective, n_trials=max(n_trials - len(done), 0))
+        remaining = n_trials - len(done)
+        if method == "grid":
+            study.optimize(objective, n_trials=max(remaining, 0))
+        else:
+            # Storage remembers trials, not the sampler's random state. Use the same
+            # per-trial stream whether the budget is run at once or extended later.
+            start = len(study.trials)
+            for number in range(start, start + remaining):
+                seed = (base.seed + number) % (2**32)
+                study.sampler, _ = _sampler(optuna, method, space, spec, seed)
+                study.optimize(objective, n_trials=1)
         finished = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
         best_number = study.best_trial.number
-    finally:
-        storage.engine.dispose()
 
+    out_dir = io.dataset_dir(base)
     tried = {t.number: t.user_attrs["settings"] for t in finished}
     trials = pd.DataFrame(
         [

@@ -219,3 +219,57 @@ def test_malformed_spec_is_a_config_error(tmp_path):
     path.write_text("runs: [unclosed")
     with pytest.raises(ConfigError, match="not valid YAML"):
         search.compare(path)
+
+
+@pytest.mark.parametrize("change", ["space", "method", "settings", "split", "data"])
+def test_resume_rejects_a_different_search(base, tmp_path, project, change):
+    spec = {"base": base.name, "method": "grid", "space": {"model.name": ["logistic"]}}
+    path = write(tmp_path, "choice.yaml", spec)
+    search.tune(path)
+    overrides = {}
+    if change == "space":
+        write(tmp_path, path.name, {**spec, "space": {"model.name": ["random_forest"]}})
+    elif change == "method":
+        write(tmp_path, path.name, {**spec, "method": "random", "n_trials": 1})
+    elif change == "settings":
+        overrides["seed"] = 81
+    elif change == "split":
+        split = clocksmith.data.io.dataset_dir(project) / "split.json"
+        split.write_bytes(split.read_bytes() + b"\n")
+    else:
+        from tests.conftest import make_adata
+
+        make_adata(seed=8).write_h5ad(project.data.file)
+    with pytest.raises(ConfigError, match="fresh"):
+        search.tune(path, overrides)
+
+
+@pytest.mark.parametrize(
+    "space",
+    [
+        {"data": [{"target": "genotype"}]},
+        {"model.task": ["regression"]},
+        {"holdout.group_by": ["sex"]},
+    ],
+)
+def test_tuning_rejects_changes_to_the_question(base, tmp_path, space):
+    path = write(tmp_path, "switch.yaml", {"base": base.name, "method": "grid", "space": space})
+    with pytest.raises(ConfigError, match="fixed"):
+        search.tune(path)
+
+
+@pytest.mark.parametrize("method", ["random", "tpe"])
+def test_extending_a_search_does_not_repeat_the_first_trial(base, tmp_path, method):
+    spec = {
+        "base": base.name,
+        "method": method,
+        "n_trials": 1,
+        "space": {"mlp.dropout": {"low": 0.05, "high": 0.8}},
+    }
+    settings = {"model.name": "mlp", "training.epochs": 1}
+    search.tune(write(tmp_path, "random.yaml", spec), settings)
+    spec["n_trials"] = 2
+    _, continued = search.tune(write(tmp_path, "random.yaml", spec), settings)
+    _, single = search.tune(write(tmp_path, "single.yaml", spec), settings)
+    assert continued["mlp.dropout"].nunique() == 2
+    pd.testing.assert_series_equal(continued["mlp.dropout"], single["mlp.dropout"])

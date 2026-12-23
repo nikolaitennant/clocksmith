@@ -128,13 +128,16 @@ space:
 clocksmith tune search.yaml
 ```
 
-A range (`low`, `high`, optionally `log`) is sampled; a list is a choice. The
-search needs the `tune` extra. Trials are stored as they finish in
-`search.optuna.db`, so an interrupted search continues from the last trial;
-`--fresh` starts over. The trials are tabulated in `search-trials.csv` and the
-best settings written to `search-best.yaml`, ready for
-`clocksmith train -c`.
+A range (`low`, `high`, optionally `log`) is sampled. A list gives the
+available choices. Install the `tune` extra to run the search. Trials go
+to `search.optuna.db` and `search-trials.csv`. To fit the winner, run
+`clocksmith train -c search-best.yaml`.
 
-Trials are scored on validation cells only. The held-out cells are never used
-to choose between configurations, so the number reported from them stays an
-honest estimate.
+Increase `n_trials` to extend a random or TPE search. Keep the data, split,
+base settings, sampler and ordered search space unchanged. Each trial uses
+a seed derived from its trial number. If you change the experiment or have
+an older database without an input record, use a new filename to preserve
+the earlier search. Use `--fresh` only to replace its trial history.
+
+Selection uses validation scores. Keep the held-out results out of decisions
+about which configurations to try next.
