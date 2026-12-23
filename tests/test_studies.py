@@ -208,6 +208,36 @@ def test_classification_queue_and_transfer(cells, tmp_path):
         cs.benchmark(cs.prepare(cells), models=models, folds=3, output=out)
 
 
+def test_age_ranges_use_only_the_training_donors_and_never_clip(cells, tmp_path):
+    cells.obs["age"] = np.repeat([1, 2, 3, 4, 3, 6, 7, 8, 9, 10, 11, 12], 6)
+    result = cs.benchmark(
+        cs.prepare(cells, sample="animal", units="days"),
+        models="ridge",
+        task="regression",
+        seeds=[42],
+        folds=[[f"s{i}" for i in range(j, j + 4)] for j in (0, 4, 8)],
+        output=tmp_path,
+    )
+    # Fold one trains on ages 9 to 12. Age 8 is only seen in validation.
+    pred = result.predictions
+    pred["predicted"] = 10.0
+    for sample, value in [("s0", 8.0), ("s1", 12.0), ("s2", 9.0), ("s3", 400.0)]:
+        pred.loc[pred.animal == sample, "predicted"] = value
+    pred.loc[pred.animal.isin(["s5", "s6", "s7"]), "predicted"] = 3.0
+    pred.loc[pred.animal == "s4", "predicted"] = [0.0, 6.0] * 3
+    original = result.scores()
+    result.report()
+    out = pd.read_csv(tmp_path / "samples.csv", index_col=0)
+    assert out.loc["s0", "training_min"] == 9
+    assert out.loc["s0", "training_max"] == 12
+    assert out.loc["s0", "observed_outside"]
+    assert not out.loc["s4", "observed_outside"]
+    assert set(out.index[out.estimate_outside]) == {"s0", "s3", "s8", "s9", "s10", "s11"}
+    assert out.loc["s3", "estimate"] == 400
+    assert result.scores() == original
+    assert "6 of 12 sample estimates" in (tmp_path / "index.html").read_text("utf8")
+
+
 def test_yaml_and_resume(cells, tmp_path, capsys):
     del cells.obs["batch"]
     cells.write_h5ad(tmp_path / "mouse.h5ad")

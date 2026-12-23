@@ -256,6 +256,46 @@ def _diagnostics(result: Benchmark) -> str:
     )
 
 
+def _training_ranges(result: Benchmark, units: pd.DataFrame) -> pd.DataFrame:
+    """Compare each held-out sample mean with the ages used to fit its clock."""
+    s = result.plan.study
+    assert s.sample is not None
+    obs = s.cells.obs
+    ages = pd.to_numeric(obs[s.age]).groupby(obs[s.sample].astype(str)).first()
+    bounds = {}
+    for fold in result.plan.folds:
+        train = ages.loc[list(fold.train)]
+        limits = (train.min(), train.max())
+        bounds.update(dict.fromkeys(fold.test, limits))
+    ranges = pd.DataFrame.from_dict(
+        bounds, orient="index", columns=["training_min", "training_max"]
+    )
+    out = units.join(ranges)
+    for key in ("estimate", "observed"):
+        out[f"{key}_outside"] = ~pd.to_numeric(out[key]).between(out.training_min, out.training_max)
+    return out
+
+
+def _held_out_results(result: Benchmark, units: pd.DataFrame, unit_intervals: pd.DataFrame) -> str:
+    p = result.plan
+    body = (
+        "<h2>Performance on unseen samples</h2><p>Each row was tested once. "
+        "Accuracy gives each sample equal weight. Age error is measured after "
+        "averaging within each sample. Intervals resample samples, keeping fits "
+        "fixed.</p>"
+    )
+    if p.task == "regression":
+        body += (
+            f"<p><strong>{units.estimate_outside.sum()} of {len(units)} sample estimates</strong> "
+            "fell outside the training age range for their fold. "
+            f"The observed age fell outside that range for {units.observed_outside.sum()} "
+            f'of {len(units)} samples. See <a href="samples.csv">samples.csv</a> for the '
+            "limits and original estimates. All estimates contribute to the errors.</p>"
+        )
+    body += _table(unit_intervals) + _sample_plot(units, p.output, p.study.units)
+    return body
+
+
 def write_benchmark(result: Benchmark) -> Path:
     """Create a standalone report without uploading any research data."""
     p = result.plan
@@ -266,6 +306,8 @@ def write_benchmark(result: Benchmark) -> Path:
         s.aggregation_audit.to_csv(path / "bulk-inclusion.csv", index_label="observation")
     units = sample_scores(result.predictions, s.age, s.sample)
     unit_intervals = bootstrap(units)
+    if p.task == "regression":
+        units = _training_ranges(result, units)
     per_group = _by_group(result)
     board = result.leaderboard()
     ctrl = controls(p)
@@ -304,13 +346,7 @@ def write_benchmark(result: Benchmark) -> Path:
     warnings = fits.loc[fits.warnings.ne(""), "warnings"].nunique()
     if warnings:
         body += f'<p>Review {warnings} warnings in <a href="fits.csv">fits.csv</a>.</p>'
-    body += (
-        "<h2>Performance on unseen samples</h2><p>Each row was tested once. "
-        "Accuracy gives each sample equal weight. Age error is measured after "
-        "averaging within each sample. Intervals resample samples, keeping fits "
-        "fixed.</p>"
-    )
-    body += _table(unit_intervals) + _sample_plot(units, path, s.units)
+    body += _held_out_results(result, units, unit_intervals)
     body += (
         f"<h2>Validation ranking</h2><p>Ranked by {escape(p.objective)}. The saved "
         f"recipe is {escape(str(board.index[0]))}. Its pooled predictions need an "

@@ -227,4 +227,6 @@ Copy `examples/study.yaml` next to the data and adjust the fields. File paths in
 | `samples.csv`, `predictions.csv`, `controls.csv`, `intervals.csv`, `by-group.csv` | Investigate failures and uncertainty. |
 | `clock.json`, `runs/`, `model-card.md`, `versions.json`, `methods.md` | Review the local clock, evidence and reproducibility record. |
 
+For regression, `samples.csv` includes the lowest and highest training ages for each held-out sample. Check `estimate_outside` for predictions beyond those limits and `observed_outside` for test ages beyond them. A large error within the observed age range can still arise from unusual expression or cell composition. The report retains all estimates, including extreme ones.
+
 Reports and manifests may contain sample IDs, annotations and local paths. Review them before sharing. Existing [export restrictions](results.md) still apply. A local study does not grant permission to redistribute data or weights.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show which held-out regression estimates and observed ages fall outside the ages used to fit each fold. Keep the original values when calculating error.
+
 - Reject inconsistent annotations and samples split across folds when pooling predictions. Resolve ties consistently when clocks list classes in different orders. Check for training overlap when numeric sample IDs have been read as floats.
 
 - Use the regression prediction for age contrasts even if an imported table still includes an old expected age. Prevent prediction fields from being used as observed ages or sample IDs.
