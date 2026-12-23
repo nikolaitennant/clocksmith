@@ -20,7 +20,49 @@ the same partition in a [grouped study](studies.md). For a goal such as
 classifying cell types within one dataset, the single-run example below
 uses a cell-level split.
 
-## A worked example
+## Start from two spreadsheets
+
+Export the counts and annotations as CSV files. Put one cell per row in
+both files. Use the same cell IDs in the first column. The order can differ.
+
+| File | Column headings | Example row |
+|---|---|---|
+| `counts.csv` | `cell,gene_A,gene_B` | `c1,3,8` |
+| `cells.csv` | `cell,donor,age` | `c1,01,12` |
+
+```python
+import clocksmith as cs
+
+study = cs.prepare(
+    "counts.csv", metadata="cells.csv", sample="donor", age="age", units="months",
+)
+print(study.check.n_samples)
+print(study.retention())
+study.report("results/review")
+```
+
+Check the donor count against your sample sheet and open
+`results/review/review.html` before fitting. Clocksmith reads annotation
+columns as text to keep IDs such as `01` and `1` distinct. If a spreadsheet
+has already dropped leading zeros, recover the IDs from the original records.
+
+For a study with enough independent donors for [grouped validation](studies.md),
+start with a single model.
+
+```python
+result = study.benchmark(
+    models=["ridge"], task="regression", folds=4, output="results/ridge",
+)
+print(result.scores()["unit_mae"])
+```
+
+This gives the mean absolute error in months after averaging predictions
+within each donor. Open `results/ridge/index.html` to compare with simple
+controls. Use `samples.csv` for one row per donor and `predictions.csv`
+for one row per cell. When loading the sample table in pandas, use
+`pd.read_csv("results/ridge/samples.csv", dtype={"donor": str}, keep_default_na=False)`.
+
+## A cell classification example
 
 This runs on the small human blood dataset that ships with scanpy, so there
 is nothing to download:

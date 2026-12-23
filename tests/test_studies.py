@@ -95,6 +95,36 @@ def test_tables_preserve_labels(cells, tmp_path):
         cs.read_data(counts)
 
 
+@pytest.mark.parametrize(("suffix", "sep"), [("csv", ","), ("tsv.gz", "\t")])
+def test_sample_labels_survive_metadata_import(tmp_path, suffix, sep):
+    path = tmp_path / f"metadata.{suffix}"
+    x = tmp_path / "counts.csv"
+    x.write_text("cell,a,b\n01,1,3\n02,2,4\n03,3,5\n04,4,6\n")
+    donors = ["01", "1", "02", "2"]
+    meta = pd.DataFrame({"mouse": donors, "age": [5, 5, 10, 10]}, index=["01", "02", "03", "04"])
+    meta.iloc[::-1].to_csv(path, sep=sep)
+    study = cs.prepare(x, metadata=path, age="age", sample="mouse", preprocessing="raw")
+    assert study.check.n_samples == 4
+    assert study.cells.obs.mouse.tolist() == donors
+    assert pd.to_numeric(study.cells.obs.age).tolist() == [5, 5, 10, 10]
+
+
+def test_extra_field_cannot_reassign_cells(tmp_path):
+    x = tmp_path / "counts.csv"
+    x.write_text("id,g,h\na,1,2\nb,3,4\n")
+    info = tmp_path / "metadata.csv"
+    info.write_text("id,donor,age\nb,a,A,5\na,b,B,10\n")
+    with pytest.raises(cs.DataError, match="fields"):
+        cs.read_data(x, metadata=info)
+
+
+def test_duplicate_id_header_cannot_rename_a_gene(tmp_path):
+    x = tmp_path / "counts.csv"
+    x.write_text("id,id,b\na,1,2\nb,3,4\n")
+    with pytest.raises(cs.DataError, match="distinct"):
+        cs.read_data(x)
+
+
 def test_matrix_market(cells, tmp_path):
     mmwrite(tmp_path / "matrix.mtx", cells.X.T)
     (tmp_path / "features.tsv").write_text(
@@ -160,6 +190,26 @@ def test_plan_locks_cohort_and_classes(cells, tmp_path):
     cells.obs.loc["r0", "age"] = 10
     with pytest.raises(cs.DataError, match="One age"):
         cs.plan(cs.prepare(cells))
+
+
+def test_held_out_ages_do_not_change_ridge_predictions(cells, tmp_path):
+    # Fix the groups before changing any labels. Each fold contains all three ages.
+    groups = [[f"s{i}" for i in range(start, 12, 4)] for start in range(4)]
+    changed = cells.obs.animal.isin(groups[0])
+
+    def run(data, name):
+        study = cs.prepare(data, sample="animal", age="age")
+        plan = cs.plan(
+            study, models=["ridge"], task="regression", folds=groups, output=tmp_path / name
+        )
+        return cs.run_plan(plan).predictions.predicted
+
+    before = run(cells, "original")
+    cells.obs.loc[changed, "age"] += 100
+    after = run(cells, "changed")
+    np.testing.assert_array_equal(before[changed], after[changed])
+    # The same animals are training data in other rotations, where the change must matter.
+    assert (before[~changed] - after[~changed]).abs().max() > 1
 
 
 def test_classification_queue_and_transfer(cells, tmp_path):
