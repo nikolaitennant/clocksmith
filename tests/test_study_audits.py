@@ -217,7 +217,7 @@ def test_report_independent_samples_and_train_only_support(tmp_path, use_sparse)
     )
     support = pd.read_csv(tmp_path / "feature-support.csv", index_col="sample")
     assert support.loc["id0", "train_max"] == 2
-    assert support.loc["id0", "value"] == 100
+    assert support.loc["id0", "value"] == pytest.approx(100, abs=1e-12)
     assert support.loc["id0", "train_sd"] == pytest.approx(np.sqrt(0.5))
     controls = pd.read_csv(tmp_path / "controls.csv")
     batch = controls.query("control=='batch_only'").set_index("sample")

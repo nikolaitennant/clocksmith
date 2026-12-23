@@ -182,10 +182,9 @@ def explain(run_dir: str | Path, adata: ad.AnnData | None = None) -> pd.DataFram
                 and str(saved["table_sha256"]) == hashlib.sha256(table.read_bytes()).hexdigest()
             ):
                 logger.info("Reused the SHAP values in %s", run_dir / SHAP_FILE)
-                cached = pd.read_csv(
-                    table, keep_default_na=False, dtype={"gene": str}, float_precision="round_trip"
-                )
-                return cached.set_index("gene")
+                # Parse decimal strings once so close rankings survive a CSV round trip.
+                cached = pd.read_csv(table, keep_default_na=False, dtype=str)
+                return cached.set_index("gene").astype(float)
     rng = np.random.default_rng(config.seed)
     dataset, is_held_out = pipeline.load_cells(config, adata)
 

@@ -86,6 +86,18 @@ def cnn_settings(
     return values
 
 
+def logistic_regression(**options: Any) -> LogisticRegression:
+    """Keep the inverse penalty in existing configurations across sklearn versions."""
+    if "C" in options and "alpha" in inspect.signature(LogisticRegression).parameters:
+        strength = options.pop("C")
+        if "alpha" in options:
+            raise ConfigError("Set either C or alpha for logistic regression, not both")
+        if not isinstance(strength, int | float) or not strength > 0:
+            raise ConfigError("Expected a positive C for logistic regression")
+        options["alpha"] = 1.0 / strength
+    return LogisticRegression(**options)
+
+
 class OrdinalClassifier:
     """Fit cumulative logistic thresholds and project tails to a decreasing sequence."""
 
@@ -100,7 +112,7 @@ class OrdinalClassifier:
             raise ConfigError("Ordinal training needs two or more consecutive encoded classes")
         self.models = []
         for threshold in self.classes_[:-1]:
-            self.models.append(LogisticRegression(**self.options).fit(x, y > threshold))
+            self.models.append(logistic_regression(**self.options).fit(x, y > threshold))
 
     def predict_proba(self, x: Matrix) -> np.ndarray:
         tails = np.column_stack([model.predict_proba(x)[:, 1] for model in self.models])
@@ -127,4 +139,4 @@ def regularized(config: Config) -> Any:
             options["l1_ratio"] = ratio
     else:
         options["l1_ratio"] = ratio
-    return LogisticRegression(**options)
+    return logistic_regression(**options)

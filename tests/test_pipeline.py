@@ -253,6 +253,20 @@ def test_metrics_file_is_strict_json(ready):
     json.loads((run_dir / "metrics.json").read_text(), parse_constant=pytest.fail)
 
 
+def test_logistic_regularization_is_inverse_strength():
+    from clocksmith.models.extensions import logistic_regression
+
+    x = np.array([[-2.0], [-1.0], [1.0], [2.0]])
+    y = np.array([0, 0, 1, 1])
+    model = logistic_regression(C=4.0, solver="lbfgs", tol=1e-10).fit(x, y)
+    # At the optimum, the loss gradient cancels the L2 penalty gradient.
+    gradient = x.T @ (model.predict_proba(x)[:, 1] - y)
+    np.testing.assert_allclose(gradient + model.coef_[0] / 4.0, 0.0, atol=1e-6)
+    if "alpha" in model.get_params():
+        with pytest.raises(clocksmith.ConfigError, match="either C or alpha"):
+            logistic_regression(C=4.0, alpha=0.25)
+
+
 def test_invalid_estimator_settings_are_config_errors(ready):
     from clocksmith.errors import ConfigError
 
