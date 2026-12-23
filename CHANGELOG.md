@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject a misspelled missing-gene policy, duplicate observation or gene IDs and attempts to fill a model's entire input with zeros when genes are absent. The transfer check now counts rows with no expression in matching genes.
+- Reject ambiguous gene ranking files before comparing lists. Duplicate score columns, shifted rows and padded gene IDs can change which genes rank highest.
 - Preserve donor IDs such as `01` and `1` in CSV and TSV annotations. Reject duplicate headers and extra fields that could shift labels onto the wrong cells. If you used numeric-looking IDs, check the donor count against your original records before interpreting older runs.
 - Keep logistic regression strength, Matrix Market loading and cached gene scores consistent across newer scikit-learn, SciPy and pandas versions.
 

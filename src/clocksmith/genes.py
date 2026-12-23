@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse, stats
 
+from .data.io import read_table
 from .data.prepare import target_values
 from .data.quality import require_ids
 from .errors import DataError
@@ -169,10 +170,9 @@ def gene_importance(value: str | Path | pd.Series | pd.DataFrame) -> pd.Series:
     if isinstance(value, str | Path):
         path = Path(value)
         # 'nan' is the FlyBase symbol for nanchung. Parse missing values only in scores.
-        table = pd.read_csv(
-            path / IMPORTANCE_FILE if path.is_dir() else path, keep_default_na=False, dtype=str
-        )
-        value = table.set_index(table.columns[0])
+        value = read_table(path / IMPORTANCE_FILE if path.is_dir() else path, text=True, sep=",")
+    if isinstance(value, pd.DataFrame) and not value.columns.is_unique:
+        raise DataError("Importance columns must be unique")
     try:
         value = value.astype(float)
     except (TypeError, ValueError) as exc:
@@ -188,6 +188,8 @@ def gene_importance(value: str | Path | pd.Series | pd.DataFrame) -> pd.Series:
     ):
         raise DataError("Gene IDs must be unique and nonempty and importance values finite")
     scores = scores.rename(index=str)
+    if not scores.index.equals(scores.index.str.strip()):
+        raise DataError("Trim surrounding whitespace in gene IDs before ranking")
     if scores.index.has_duplicates:
         raise DataError("Gene IDs must be unique when read as text")
     return scores.sort_index().sort_values(ascending=False, kind="stable")

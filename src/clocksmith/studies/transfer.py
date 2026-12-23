@@ -14,7 +14,7 @@ import pandas as pd
 
 from ..clocks import fetch_clock
 from ..data.prepare import MissingGenes, Preprocessor
-from ..data.quality import checked_ids, require_ids
+from ..data.quality import _blocks, checked_ids, require_ids
 from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
 from ..frozen import TRANSFORM, required_genes
@@ -22,6 +22,18 @@ from ..pipeline import load_run_config, predict
 from .combine import bootstrap_deltas, combine, probability_columns, sample_scores, score
 from .inputs import Source, cell_quality, pseudobulk, read_data
 from .study import prediction_field, reject_predictions
+
+
+def _empty_profiles(cells: ad.AnnData, genes: set[str], total_counts: pd.Series) -> tuple[int, int]:
+    """Count empty rows before and after restricting the query to clock inputs."""
+    empty = int(total_counts.eq(0).sum())
+    matched = cells.var_names.isin(genes)
+    if matched.all():
+        return empty, empty
+    aligned = sum(
+        int(np.count_nonzero(np.diff(block.indptr) == 0)) for _, block in _blocks(cells[:, matched])
+    )
+    return empty, aligned
 
 
 def _check_roles(target: str, sample: str) -> None:
@@ -430,6 +442,7 @@ license is implied.
         prep = [Preprocessor.load(d / PREPROCESSOR_FILE) for d in self.runs]
         genes, portable = self._features(prep)
         missing = sorted(genes - set(cells.var_names))
+        important = [important] if isinstance(important, str) else important
         data = self.card
         key = sample or data.get("sample")
         overlap = []
@@ -449,6 +462,9 @@ license is implied.
         }
         warnings = []
         qc = cell_quality(cells, None, mito_prefix=None)
+        empty, empty_aligned = _empty_profiles(cells, genes, qc.total_counts)
+        if empty_aligned:
+            warnings.append(f"{empty_aligned} rows have no expression in any matched clock gene.")
         fractional = bool(qc.fractional.any())
         incompatible = fractional and data["preprocessing"] in {"raw", "log", "auto"}
         if incompatible:
@@ -480,7 +496,8 @@ license is implied.
             "required_genes": len(genes),
             "fractional_expression": fractional,
             "scale_mismatch": incompatible,
-            "zero_profiles": int(qc.total_counts.eq(0).sum()),
+            "zero_profiles": empty,
+            "zero_model_profiles": empty_aligned,
             "training_ages": data["ages"],
             "units": data["units"],
             "coverage": 1 - len(missing) / len(genes),

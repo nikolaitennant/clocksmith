@@ -68,6 +68,19 @@ check = clock.check_compatibility("controls.h5ad", sample="mouse", layer="X",
 print(check)
 ```
 
+Two numbers help you spot a gene mismatch. `coverage` is the fraction of
+required genes present by name. `zero_model_profiles` counts rows with no
+expression in any matching clock gene. A row can contain plenty of RNA in
+other genes and still contribute no signal to the clock. Check the organism,
+gene identifiers and count layer before interpreting those predictions.
+
+Pass `important=["gene_A", "gene_B"]` to check your genes of interest against
+the missing model genes. Clocksmith matches exact identifiers. Resolve aliases
+and duplicated symbols against your annotation before transfer. Missing genes
+stop prediction by default. Use `missing_genes="zero"` only if treating the
+absent features as undetected is justified. Each fit still needs a matching
+gene and some measured expression when filling gaps.
+
 Compare the sample roster with the original study yourself. Local studies can check known sample IDs. A distributed package deliberately omits that roster. Check for renamed animals, repeated libraries and previously used controls. Review age support, units, assay, sex, tissue, scale and missing genes. For a pseudobulk clock, supply cells with the sample column or pass `aggregated=True` with correctly pre-aggregated input.
 
 ```python

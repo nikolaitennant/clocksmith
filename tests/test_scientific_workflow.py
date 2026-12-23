@@ -174,6 +174,30 @@ def test_literal_gene_names_are_distinct_from_missing_scores(tmp_path):
             clocksmith.gene_importance(path)
 
 
+@pytest.mark.parametrize(
+    "table",
+    [
+        "gene,score\nx,a,1\ny,b,2\n",
+        "gene,score\na,1\nx,b,2\n",
+        "gene,score,score\na,10,1\nb,3,9\n",
+        "gene,gene\na,1\n",
+        "gene,score\na,1\na ,2\n",
+    ],
+)
+def test_ranking_rejects_ambiguous_csv(tmp_path, table):
+    path = tmp_path / "genes.csv"
+    path.write_text(table)
+    with pytest.raises(clocksmith.DataError):
+        clocksmith.gene_importance(path)
+
+
+def test_ranking_checks_in_memory_columns_and_ids():
+    with pytest.raises(clocksmith.DataError, match="columns"):
+        clocksmith.gene_importance(pd.DataFrame([[1, 2]], columns=["a", "a"]))
+    with pytest.raises(clocksmith.DataError, match="whitespace"):
+        clocksmith.gene_importance(pd.Series([1, 2], index=["abc", "abc "]))
+
+
 def test_resume_compares_expression_in_memory_and_on_disk(project):
     config = project.with_overrides({"model.name": "logistic"})
     cells = fixture_cells()

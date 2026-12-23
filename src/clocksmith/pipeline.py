@@ -50,6 +50,7 @@ from .data.prepare import (
     filter_cells,
     training_rows,
 )
+from .data.quality import require_ids
 from .errors import ConfigError, DataError
 
 # The names themselves live in clocksmith.files; they are imported here because
@@ -723,9 +724,10 @@ def predict(
         Where to run the model.
     missing_genes
         ``"error"`` refuses a dataset that lacks any gene the model was
-        trained on. ``"zero"`` treats those genes as not detected, which is
-        reasonable when few are missing and logs how many were.
+        trained on. ``"zero"`` treats absent genes as undetected. Check gene
+        identifiers and the effect on predictions before using this option.
     """
+    require_ids(adata)
     _, preprocessor, model = load_run(run_dir, device)
     data = transform_counts(Path(run_dir), adata) if preprocessor.layer else adata
     features = preprocessor.features(data, missing_genes)

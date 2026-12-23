@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import csv
-import gzip
 import inspect
 from collections.abc import Sequence
 from pathlib import Path
@@ -15,7 +13,7 @@ import pandas as pd
 from scipy import sparse
 from scipy.io import mmread
 
-from ..data.io import named_layers
+from ..data.io import named_layers, read_table
 from ..data.quality import _blocks, checked_ids, require_ids
 from ..errors import DataError
 
@@ -52,26 +50,6 @@ ALIASES = {
     ),
     "sex": ("sex", "gender"),
 }
-
-
-def _table(path: Path, *, metadata: bool = False) -> pd.DataFrame:
-    sep = "," if ".csv" in path.suffixes else "\t"
-    opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rt", encoding="utf-8-sig") as stream:
-        header = next(csv.reader(stream, delimiter=sep), [])
-    if len(header) < 2 or len(set(header)) != len(header) or "" in header[1:]:
-        raise DataError(f"Expected distinct, nonempty columns and an ID field in {path.name}")
-    # Any metadata column can be the sample key. Inferring numbers merges "01" and "1".
-    try:
-        frame = pd.read_csv(
-            path, sep=sep, dtype=str if metadata else {0: str}, keep_default_na=False
-        )
-    except pd.errors.ParserError as exc:
-        raise DataError(f"Check the number of fields in each row of {path.name}") from exc
-    # With an extra field, pandas can silently use the first column as an implicit index.
-    if not isinstance(frame.index, pd.RangeIndex):
-        raise DataError(f"More fields than column names in {path.name}. Include the ID header.")
-    return frame.set_index(frame.columns[0])
 
 
 def _mate(folder: Path, names: Sequence[str]) -> Path:
@@ -137,7 +115,7 @@ def _load(data: Source, gene_ids: bool, genes_in_rows: bool) -> ad.AnnData:
             if gene_ids:
                 cells.var_names = cells.var["gene_ids"].astype(str)
         elif any(x in path.suffixes for x in (".csv", ".tsv", ".txt")):
-            frame = _table(path)
+            frame = read_table(path)
             frame = frame.T if genes_in_rows else frame
             try:
                 cells = ad.AnnData(
@@ -184,7 +162,7 @@ def read_data(
         table = (
             metadata.copy()
             if isinstance(metadata, pd.DataFrame)
-            else _table(Path(metadata), metadata=True)
+            else read_table(Path(metadata), text=True)
         )
         table.index = table.index.astype(str)
         if not table.index.is_unique or set(obs.index) != set(table.index):

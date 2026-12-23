@@ -212,6 +212,25 @@ def test_held_out_ages_do_not_change_ridge_predictions(cells, tmp_path):
     assert (before[~changed] - after[~changed]).abs().max() > 1
 
 
+def test_transfer_checks_expression_on_clock_genes_only(cells, tmp_path):
+    study = cs.prepare(cells, sample="animal", age="age")
+    clock = study.benchmark(models=["ridge"], folds=3, output=tmp_path).best()
+    query = cells[:3, :3].copy()
+    query.var_names = ["MT-A", "g0", "other"]
+    query.X = sparse.csr_matrix([[0, 1, 2], [0, 0, 3], [0, 0, 0]])
+    info = clock.check_compatibility(query, important="g1")
+    assert info["missing_important"] == ["g1"]
+    assert info["zero_profiles"] == 1
+    assert info["zero_model_profiles"] == 2
+    assert any("no expression" in w for w in info["warnings"])
+    with pytest.raises(cs.DataError, match="no expression"):
+        clock.apply(query[1:], missing_genes="zero")
+    query.X = query.X.toarray()
+    assert clock.check_compatibility(query)["zero_model_profiles"] == 2
+    with pytest.raises(cs.DataError, match="no expression"):
+        clock.apply(query[1:], missing_genes="zero")
+
+
 def test_classification_queue_and_transfer(cells, tmp_path):
     study = cs.prepare(cells, units="days")
     models = ["ridge", "ordinal"]

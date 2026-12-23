@@ -13,6 +13,8 @@ from memory. Everything clocksmith writes about it goes to one folder,
 
 from __future__ import annotations
 
+import csv
+import gzip
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +33,26 @@ _FROM_LAYER = "clocksmith_counts_layer"
 def named_layers(cells: ad.AnnData) -> list[str]:
     """List extra expression sources. AnnData 0.13 also maps the main X matrix to None."""
     return [key for key in cells.layers if key is not None]
+
+
+def read_table(path: Path, *, text: bool = False, sep: str | None = None) -> pd.DataFrame:
+    """Read a labelled matrix or annotation table without guessing its index."""
+    if sep is None:
+        sep = "," if ".csv" in path.suffixes else "\t"
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8-sig") as stream:
+        header = next(csv.reader(stream, delimiter=sep), [])
+    if len(header) < 2 or len(set(header)) != len(header) or "" in header[1:]:
+        raise DataError(f"Expected distinct, nonempty columns and an ID field in {path.name}")
+    # Any metadata column can be the sample key. Inferring numbers merges "01" and "1".
+    try:
+        frame = pd.read_csv(path, sep=sep, dtype=str if text else {0: str}, keep_default_na=False)
+    except pd.errors.ParserError as exc:
+        raise DataError(f"Check the number of fields in each row of {path.name}") from exc
+    # With an extra field, pandas can silently use the first column as an implicit index.
+    if not isinstance(frame.index, pd.RangeIndex):
+        raise DataError(f"More fields than column names in {path.name}. Include the ID header.")
+    return frame.set_index(frame.columns[0])
 
 
 def dataset_name(config: Config) -> str:

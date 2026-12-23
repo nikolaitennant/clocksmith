@@ -290,6 +290,27 @@ def test_predict_can_score_a_dataset_that_lacks_some_of_the_models_genes(ready):
     assert table["expected_age"].between(5, 70).all()
 
 
+def test_prediction_requires_gene_support_and_an_explicit_missing_policy(ready):
+    run = clocksmith.train(ready, name="run", evaluate_after=False).run_dir
+    cells = make_adata(20, seed=4)
+    with pytest.raises(clocksmith.DataError, match="missing_genes"):
+        clocksmith.predict(run, cells[:, 1:], missing_genes="zeroo")
+    cells.var_names = "other_" + cells.var_names
+    with pytest.raises(clocksmith.DataError, match="No matching genes"):
+        clocksmith.predict(run, cells, missing_genes="zero")
+
+
+@pytest.mark.parametrize("axis", ["obs_names", "var_names"])
+def test_single_run_rejects_ambiguous_ids(ready, axis):
+    run = clocksmith.train(ready, name="run", evaluate_after=False).run_dir
+    cells = make_adata(20, seed=4)
+    names = list(getattr(cells, axis))
+    names[-1] = names[0]
+    setattr(cells, axis, names)
+    with pytest.raises(clocksmith.DataError, match="duplicate"):
+        clocksmith.predict(run, cells, missing_genes="zero")
+
+
 def test_a_run_can_be_named_by_a_plain_string_path(ready):
     run_dir = str(clocksmith.train(ready, name="run").run_dir)
 

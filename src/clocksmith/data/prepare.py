@@ -307,21 +307,28 @@ class Preprocessor:
         return replace(fitted, mean=mean, scale=scale)
 
     def _expression(self, adata: ad.AnnData, missing_genes: MissingGenes = "error") -> Matrix:
+        if missing_genes not in ("error", "zero"):
+            raise DataError("Choose 'error' or 'zero' for missing_genes")
         genes = pd.Index(self.genes)
         present = genes.isin(adata.var_names)
-        if not present.all():
+        complete = bool(present.all())
+        if not complete:
             message = (
                 f"{int((~present).sum())} of the model's {len(genes)} genes are not in "
                 f"this dataset, e.g. {list(genes[~present][:5])}"
             )
             if missing_genes == "error":
                 raise DataError(message)
+            if not present.any():
+                raise DataError("No matching genes. Check the gene identifiers before predicting.")
             logger.warning("%s; treating them as undetected", message)
         subset = adata if genes.equals(adata.var_names) else adata[:, list(genes[present])]
         x = subset.layers[self.layer] if self.layer else subset.X
-        if sparse.issparse(x):
-            csr = _as_csr(x)
-            if not present.all():
+        csr = _as_csr(x) if sparse.issparse(x) else None
+        if not complete and not (csr.count_nonzero() if csr is not None else np.any(x)):
+            raise DataError("All rows have no expression in the matching genes. Check the panel.")
+        if csr is not None:
+            if not complete:
                 # Scatter the genes that exist into their columns; the rest stay empty.
                 placed = sparse.csr_matrix(
                     (csr.data, np.flatnonzero(present)[csr.indices], csr.indptr),
@@ -331,7 +338,7 @@ class Preprocessor:
             if self.target_sum is not None:
                 csr = csr.multiply(self._factors(csr)).tocsr()
             return csr.log1p() if self.log1p else csr
-        if present.all():
+        if complete:
             dense = np.asarray(x, dtype=np.float32)
         else:
             dense = np.zeros((adata.n_obs, len(genes)), dtype=np.float32)
