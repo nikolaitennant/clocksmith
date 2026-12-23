@@ -12,11 +12,18 @@ import pandas as pd
 
 from ..config import Config
 from ..data.checks import DataCheck, inspect_cells
-from ..data.io import named_layers
 from ..data.prepare import target_values
 from ..data.quality import checked_ids
 from ..errors import ConfigError, DataError
-from .inputs import Metadata, Source, cell_quality, pseudobulk, read_data, suggestions
+from .inputs import (
+    Metadata,
+    Source,
+    cell_quality,
+    explicit_source,
+    pseudobulk,
+    read_data,
+    suggestions,
+)
 
 if TYPE_CHECKING:
     from .engine import Benchmark
@@ -184,21 +191,6 @@ def _screen(
     return audit
 
 
-def _choose_layer(data: Source, preprocessing: Recipe, layer: str | None) -> Source:
-    if layer is None and preprocessing not in {"manual", "inspect"}:
-        original = data if isinstance(data, ad.AnnData) else None
-        if original is None and Path(str(data)).suffix == ".h5ad":
-            original = ad.read_h5ad(data)
-            data_in: Source = original
-        else:
-            data_in = data
-        if original is not None and (original.raw is not None or named_layers(original)):
-            raise DataError("Multiple expression sources. Set layer='X' or give a layer name.")
-    else:
-        data_in = data
-    return data_in
-
-
 def prepare(
     data: Source,
     *,
@@ -229,7 +221,7 @@ def prepare(
         raise ConfigError(f"Unknown preprocessing choice {preprocessing}")
     if preprocessing == "inspect" and qc:
         raise ConfigError("Inspection cannot exclude cells")
-    data_in = _choose_layer(data, preprocessing, layer)
+    data_in = data if preprocessing in {"manual", "inspect"} else explicit_source(data, layer)
     cells = read_data(
         data_in,
         metadata=metadata,

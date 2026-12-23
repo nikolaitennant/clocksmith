@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Check the expression layer and sample count before scoring a new cohort. Pseudobulk clocks check the grouping and minimum cell count, and report how many samples and profiles remain. Use `--aggregated` for pre-pooled rows.
+- Reject scores with incomplete predictions, conflicting class probabilities or samples split across folds. Transfer reports check the current predictions against their summaries and protect existing study results.
+
 - Run the TimeFlies notebook's CPU simulation to see how recognising a library can look like predicting age.
 - Read the test and validation units, weighting and group overlap alongside scores. The TimeFlies preset can read library IDs from atlas barcodes.
 - Use a new dataset name when changing how cells are grouped. Incompatible saved splits now stop training. Rescoring checks the original input signature, and runs with a changed split fingerprint no longer compete for `best`.

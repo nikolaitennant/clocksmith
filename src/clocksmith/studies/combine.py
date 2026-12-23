@@ -102,8 +102,41 @@ def combine(
     return out
 
 
+def _check_readings(table: pd.DataFrame, target: str, columns: list[str]) -> None:
+    """Recheck predictions that may have been edited in a notebook."""
+    if (
+        table.empty
+        or not table.index.is_unique
+        or table.index.hasnans
+        or not table.columns.is_unique
+        or "predicted" not in table
+    ):
+        raise DataError("Scoring needs predictions with unique observation IDs and columns")
+    values = _values(table, table.index, columns)
+    if not columns:
+        return
+    labels = tuple(c.removeprefix("probability_") for c in columns)
+    calls = np.asarray(labels)[values.argmax(axis=1)]
+    if table.predicted.isna().any() or not np.array_equal(table.predicted.astype(str), calls):
+        raise DataError("Predicted classes disagree with their probabilities. Recompute the calls.")
+    expected = expected_value(values, labels)
+    field = f"expected_{target}"
+    if expected is None:
+        if field in table:
+            raise DataError("Non-numeric classes cannot supply a probability-weighted age")
+    elif field not in table or not np.allclose(
+        pd.to_numeric(table[field], errors="coerce").to_numpy(dtype=float, na_value=np.nan),
+        expected,
+        rtol=1e-6,
+        atol=1e-7,
+    ):
+        raise DataError("Expected ages disagree with class probabilities. Recompute the estimates.")
+
+
 def sample_scores(table: pd.DataFrame, target: str, sample: str) -> pd.DataFrame:
     """Compute per-sample accuracy and errors of mean age estimates."""
+    columns = probability_columns(table)
+    _check_readings(table, target, columns)
     if any(c not in table or table[c].isna().any() for c in (sample, target)):
         raise DataError("Scoring requires complete target and sample columns")
     key = checked_ids(table[sample])
@@ -111,7 +144,6 @@ def sample_scores(table: pd.DataFrame, target: str, sample: str) -> pd.DataFrame
     if y.groupby(key).nunique().ne(1).any():
         raise DataError("Scoring requires a single true age per independent sample")
     scores = pd.DataFrame({"cells": key.groupby(key).size(), "observed": y.groupby(key).first()})
-    columns = probability_columns(table)
     if columns:
         scores["accuracy"] = table.predicted.astype(str).eq(y).groupby(key).mean()
     value = f"expected_{target}" if columns else "predicted"

@@ -130,6 +130,17 @@ def _load(data: Source, gene_ids: bool, genes_in_rows: bool) -> ad.AnnData:
     return cells
 
 
+def explicit_source(data: Source, layer: str | None) -> Source:
+    """Require a matrix choice for both training and transfer, loading h5ad only once."""
+    if layer is not None:
+        return data
+    if not isinstance(data, ad.AnnData) and Path(data).suffix == ".h5ad":
+        data = ad.read_h5ad(data)
+    if isinstance(data, ad.AnnData) and (data.raw is not None or named_layers(data)):
+        raise DataError("Multiple expression sources. Set layer='X' or give a layer name.")
+    return data
+
+
 def read_data(
     data: Source,
     *,
@@ -147,8 +158,14 @@ def read_data(
     """
     cells = _load(data, gene_ids, genes_in_rows)
     require_ids(cells)
-    if layer == "raw" and "raw" not in cells.layers and cells.raw is not None:
+    if layer == "raw" and cells.raw is not None:
+        if "raw" in cells.layers:
+            raise DataError(
+                "Both .raw and a layer named 'raw' exist. Rename that layer or supply "
+                "cells.raw.to_adata() with layer='X'."
+            )
         cells = cells.raw.to_adata()
+        require_ids(cells)
         layer = None
     if layer == "X":
         layer = None
@@ -158,6 +175,8 @@ def read_data(
     if x is None or min(x.shape) == 0:
         raise DataError("Empty matrix. Specify a populated count layer.")
     obs = cells.obs.copy()
+    if not obs.columns.is_unique:
+        raise DataError("Metadata columns must be unique")
     if metadata is not None:
         table = (
             metadata.copy()
@@ -267,13 +286,22 @@ def pseudobulk(
     require_ids(data)
     fields = list(dict.fromkeys([sample, *by]))
     extra = [k for k in dict.fromkeys(keep) if k not in fields]
-    if min_cells < 1 or not set(fields + extra) <= set(data.obs):
+    if "n_cells" in fields + extra:
+        raise DataError("Rename n_cells before pooling. It stores the number of cells per group.")
+    if (
+        isinstance(min_cells, bool)
+        or not isinstance(min_cells, (int, np.integer))
+        or min_cells < 1
+        or not set(fields + extra) <= set(data.obs)
+    ):
         raise DataError("Check pseudobulk annotation names and minimum cell count")
     # A sample table can use the grouping field as its index name too.
     frame = data.obs[fields + extra].rename_axis(index=None)
     if frame.isna().any().any():
         raise DataError("Missing pseudobulk labels")
     checked_ids(frame[sample])
+    for name in fields[1:]:
+        checked_ids(frame[name], f"IDs in '{name}'")
     groups = frame.groupby(fields, observed=True, sort=False)
     if extra and groups[extra].nunique().gt(1).any().any():
         raise DataError("Some requested metadata vary within a pseudobulk sample")

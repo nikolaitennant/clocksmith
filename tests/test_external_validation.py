@@ -1,0 +1,248 @@
+"""A frozen clock must score the requested expression and biological units."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import clocksmith as cs
+from clocksmith.cli import main
+
+
+@pytest.fixture(scope="module")
+def clocks(tmp_path_factory):
+    cells = cs.datasets.synthetic()
+    cells.obs["type"] = ["A", "B"] * (cells.n_obs // 2)
+    study = cs.prepare(cells, cell_type="type", units="months")
+    root = tmp_path_factory.mktemp("transfer")
+    return {
+        name: source.benchmark(
+            models=["ridge"], task="regression", device="cpu", folds=3, output=root / name
+        ).best()
+        for name, source in [
+            ("cells", study),
+            ("bulk", study.bulk(min_cells=10)),
+            ("types", study.bulk(by_cell_type=True, min_cells=10)),
+        ]
+    }
+
+
+@pytest.fixture
+def query():
+    cells = cs.datasets.synthetic(seed=42)
+    cells.obs["animal"] = "external-" + cells.obs.animal
+    cells.obs["type"] = ["A", "B"] * (cells.n_obs // 2)
+    return cells
+
+
+@pytest.mark.parametrize("source", ["raw", "layer", "h5ad"])
+def test_transfer_requires_a_matrix_choice(clocks, query, source, tmp_path):
+    clock = clocks["bulk"]
+    original = clock.predict(query)
+    if source == "raw":
+        query.raw = query.copy()
+    else:
+        query.layers["counts"] = query.X.copy()
+    query.X = query.X[:, ::-1].copy()
+    if source == "h5ad":
+        query.write_h5ad(tmp_path / "query.h5ad")
+        query = tmp_path / "query.h5ad"
+    for method in (clock.check_compatibility, clock.validate):
+        with pytest.raises(cs.DataError, match="layer="):
+            method(query)
+    layer = "raw" if source == "raw" else "counts"
+    result = clock.validate(query, layer=layer)
+    assert result.compatibility["layer"] == layer
+    np.testing.assert_array_equal(result.predictions.predicted, original.predicted)
+    assert not np.allclose(clock.predict(query, layer="X").predicted, original.predicted)
+
+
+@pytest.mark.parametrize("kind", ["bulk", "types"])
+def test_pooled_rows_must_match_the_clock(clocks, query, kind):
+    clock = clocks[kind]
+    with pytest.raises(cs.DataError, match="one row"):
+        clock.validate(query, aggregated=True)
+    by = ["type"] if kind == "types" else []
+    pooled = cs.pseudobulk(query, sample="animal", by=by, keep=["age"])
+    expected = clock.predict(query)
+    actual = clock.validate(pooled, aggregated=True)
+    pd.testing.assert_frame_equal(actual.predictions, expected)
+    assert actual.compatibility["aggregation"]["preaggregated"] is True
+    assert actual.compatibility["aggregation"]["input_samples"] is None
+    if kind == "types":
+        del pooled.obs["type"]
+        with pytest.raises(cs.DataError, match="type"):
+            clock.apply(pooled, aggregated=True)
+
+
+@pytest.mark.parametrize("count", [None, 9, 10.5, np.inf, np.nan, "unknown"])
+def test_preaggregated_profiles_must_meet_the_saved_minimum(clocks, query, count):
+    pooled = cs.pseudobulk(query, sample="animal", keep=["age"])
+    if count is None:
+        del pooled.obs["n_cells"]
+    else:
+        pooled.obs["n_cells"] = [count] + [24] * 17
+    with pytest.raises(cs.DataError, match="n_cells"):
+        clocks["bulk"].check_compatibility(pooled, aggregated=True)
+
+
+def test_retention_counts_whole_samples_and_lost_cell_types(clocks, query, tmp_path):
+    # Remove 21 cells from one animal and four type-A cells from the next.
+    keep = np.ones(len(query), dtype=bool)
+    keep[:21] = False
+    keep[24:32:2] = False
+    q = query[keep].copy()
+    clock = clocks["types"]
+    result = clock.validate(q)
+    check = result.compatibility
+    assert check == {**clock.check_compatibility(q), "missing_policy": "error"}
+    counts = check["aggregation"]
+    assert counts["input_samples"] == 18
+    assert check["samples"] == 17
+    assert counts["input_profiles"] == 36
+    assert check["rows"] == 33
+    assert counts["input_cells"] == 407
+    assert counts["excluded_cells"] == 11
+    assert counts["min_cells"] == 10
+    assert any("excluded" in w.lower() for w in check["warnings"])
+    report = result.publication_report(tmp_path)
+    for path in [report, tmp_path / "methods.md"]:
+        text = path.read_text("utf8")
+        assert "17 of 18 samples" in text
+        assert "33 of 36" in text
+    assert json.loads((tmp_path / "compatibility.json").read_text()) == check
+
+
+def test_minimum_cannot_hide_an_overlapping_donor(clocks, query):
+    query.obs.loc[query.obs.index[:24], "animal"] = "animal-00"
+    with pytest.raises(cs.DataError, match="overlap"):
+        clocks["bulk"].validate(query[21:].copy())
+
+
+def test_explicit_sample_typo_and_wrong_aggregation_are_errors(clocks, query):
+    with pytest.raises(cs.DataError, match="typo"):
+        clocks["cells"].apply(query, sample="typo")
+    with pytest.raises(cs.DataError, match="aggregated"):
+        clocks["cells"].apply(query, aggregated=True)
+
+
+def test_count_field_cannot_replace_a_group_identifier(query):
+    query.obs["n_cells"] = query.obs.animal
+    with pytest.raises(cs.DataError, match="n_cells"):
+        cs.pseudobulk(query, sample="n_cells")
+
+
+def test_single_clock_score_rejects_donors_in_multiple_folds():
+    data = pd.DataFrame(
+        {"id": ["01", "01", "1"], "age": [9, 9, 12], "predicted": [9, 9, 12], "fold": [1, 2, 2]}
+    )
+    r = cs.import_predictions(data, target="age", sample="id", units="days", provenance="CV")
+    with pytest.raises(cs.DataError, match="fold"):
+        r.scores()
+
+
+@pytest.mark.parametrize("fault", ["missing", "infinite", "duplicate", "no_readings", "empty"])
+def test_scores_never_silently_drop_the_worst_sample(fault):
+    table = pd.DataFrame({"id": list("abc"), "age": 3, "predicted": [3, 3, 33]})
+    r = cs.import_predictions(table, target="age", sample="id", units="months", provenance="test")
+    assert r.scores()["unit_mae"] == 10
+    if fault == "duplicate":
+        r.predictions = pd.concat([r.predictions, r.predictions.iloc[:1]])
+    elif fault == "no_readings":
+        del r.predictions["predicted"]
+    elif fault == "empty":
+        r.predictions = r.predictions.iloc[:0]
+    else:
+        r.predictions.loc[2, "predicted"] = np.nan if fault == "missing" else np.inf
+    with pytest.raises(cs.DataError):
+        r.scores()
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [("predicted", "3"), ("expected_age", 3), ("probability_3", 1)],
+)
+def test_calls_estimates_and_probabilities_must_agree(column, value):
+    data = pd.DataFrame(
+        {"id": list("abc"), "age": 3, "probability_3": [1, 1, 0], "probability_30": [0, 0, 1]}
+    )
+    r = cs.import_predictions(
+        data, target="age", sample="id", units="months", provenance="test", classes=[3, 30]
+    )
+    assert r.scores()["mae"] == 9
+    r.predictions.loc[2, column] = value
+    with pytest.raises(cs.DataError, match="probabilit"):
+        r.scores()
+
+
+@pytest.mark.parametrize("edit", ["measurements", "performance", "samples"])
+def test_a_report_cannot_pair_new_readings_with_old_results(clocks, query, tmp_path, edit):
+    result = clocks["bulk"].validate(query)
+    if edit == "measurements":
+        result.predictions["predicted"] += 200
+    else:
+        result.tables[edit]["mae"] = 0
+    with pytest.raises(cs.DataError, match="validate"):
+        result.publication_report(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_raw_layer_must_be_unambiguous(clocks, query):
+    query.raw = query.copy()
+    query.layers["raw"] = query.X[:, ::-1].copy()
+    with pytest.raises(cs.DataError, match=r"Both \.raw"):
+        clocks["cells"].apply(query, layer="raw")
+
+
+def test_cli_checks_and_scores_the_same_pooled_samples(clocks, query, tmp_path, capsys):
+    root = clocks["bulk"].runs[0].parents[2]
+    cells = tmp_path / "query.h5ad"
+    out = tmp_path / "external"
+    args = ["transfer", str(root), str(cells), "--output", str(out), "--layer", "X"]
+    query[21:].copy().write_h5ad(cells)
+    capsys.readouterr()
+    assert main([*args, "--check"]) == 0
+    check = json.loads(capsys.readouterr().out)
+    assert check["samples"] == 17
+    assert check["aggregation"]["input_samples"] == 18
+    assert not out.exists()
+    assert main([*args, "--aggregated", "--validate"]) == 1
+    assert "one row" in capsys.readouterr().err
+    assert not out.exists()
+    assert main([*args, "--validate"]) == 0
+    log = capsys.readouterr()
+    assert "17 of 18 samples" in log.out
+    assert "unit_mae" in log.out
+    assert "excluded" in log.err
+    assert (out / "index.html").is_file()
+
+
+def test_transfer_report_cannot_overwrite_a_trained_study(clocks, query, tmp_path):
+    output = tmp_path / "study"
+    output.mkdir()
+    (output / "study.sha256").write_text("earlier study")
+    (output / "predictions.csv").write_text("keep these")
+    with pytest.raises(cs.DataError, match="folder"):
+        clocks["bulk"].validate(query).publication_report(output)
+    assert (output / "predictions.csv").read_text() == "keep these"
+    assert not (output / "index.html").exists()
+
+
+def test_report_refresh_keeps_other_files_private_and_previous_results_intact(
+    clocks, query, tmp_path
+):
+    (tmp_path / "other.csv").write_text("unrelated")
+    clock = clocks["bulk"]
+    validated = clock.validate(query)
+    path = validated.publication_report(tmp_path)
+    assert "other.csv" not in path.read_text("utf8")
+    assert validated.publication_report(tmp_path) == path
+    original = {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()}
+    for different in [clock.apply(query), clock.validate(query[24:].copy())]:
+        with pytest.raises(cs.DataError, match="folder"):
+            different.publication_report(tmp_path)
+        assert original == {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()}
+    with pytest.raises(cs.DataError, match="folder"):
+        cs.plan(cs.prepare(query), models=["ridge"], output=tmp_path).initialize()
+    assert not (tmp_path / "study.sha256").exists()

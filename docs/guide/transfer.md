@@ -122,10 +122,40 @@ stop prediction by default. Use `missing_genes="zero"` only if treating the
 absent features as undetected is justified. Each fit still needs a matching
 gene and some measured expression when filling gaps.
 
-Compare the sample roster with the original study yourself. Local studies can check known sample IDs. A distributed package deliberately omits that roster. Check for renamed animals, repeated libraries and previously used controls. Review age support, units, assay, sex, tissue, scale and missing genes. For a pseudobulk clock, supply cells with the sample column or pass `aggregated=True` with correctly pre-aggregated input.
+Compare the sample roster with the original study yourself. Local studies check known sample IDs before applying the minimum cell count. A distributed package omits that roster. Check for renamed animals, repeated libraries and previously used controls. Review age support, units, assay, sex, tissue, scale and missing genes.
+
+If the query has more than one expression source, specify which one to use in
+both the check and the validation. Set `layer="X"` for the main matrix,
+`layer="raw"` for AnnData's raw matrix or use a named layer such as
+`layer="counts"`. Confirm that it contains the values the clock expects.
+
+### Check how many samples contribute
+
+For a pseudobulk clock, start with the individual cells and their sample IDs.
+Clocksmith pools them using the training rule. A sample can lose just one cell
+type or disappear entirely when a group falls below the minimum cell count.
 
 ```python
-test = clock.validate("controls.h5ad", sample="mouse", layer="X")
+if "aggregation" in check:
+    pooling = check["aggregation"]
+    if not pooling["preaggregated"]:
+        print("Samples retained", check["samples"], "of", pooling["input_samples"])
+        print("Profiles retained", check["rows"], "of", pooling["input_profiles"])
+        print("Cells excluded", pooling["excluded_cells"])
+```
+
+If you already summed raw counts, use `aggregated=True` in both calls
+(`--aggregated` on the command line). Supply one row per sample, or one
+per sample and cell type for a clock trained that way. Include the number of
+cells behind each row in `n_cells` when the saved minimum is greater than one.
+The report cannot infer how many samples you discarded before supplying these
+rows. Record those exclusions separately.
+
+### Score the same inputs
+
+```python
+test = clock.validate("controls.h5ad", sample="mouse", layer="X",
+                      details={"species": "mouse", "tissue": "brain"})
 print(test.scores())
 print(test.publication_report("results/external"))
 ```
@@ -136,6 +166,11 @@ Or check a local version and write the report from a terminal.
 clocksmith transfer models/brain-v1 controls.h5ad --sample mouse --layer X --check
 clocksmith transfer models/brain-v1 controls.h5ad --sample mouse --layer X --validate --output results/external
 ```
+
+Use a separate report folder per cohort. You can refresh a report with the
+same predictions and add analyses. If the input, existing results or exported
+tables change, choose a new folder. Re-run `validate` after changing a
+prediction table so the sample summaries agree with the exported readings.
 
 Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.
 

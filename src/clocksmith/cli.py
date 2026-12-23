@@ -288,12 +288,18 @@ def _add_studies(commands: Any) -> None:
     transfer.add_argument("clock")
     transfer.add_argument("--sha256", help="trusted archive or pretrained manifest checksum")
     transfer.add_argument("data", type=Path)
-    transfer.add_argument("--sample")
-    transfer.add_argument("--layer")
-    transfer.add_argument("--output", type=Path, default=Path("results/transfer"))
+    transfer.add_argument("--sample", help="donor or animal ID column in the new study")
+    transfer.add_argument("--layer", help="X, raw or a named expression layer")
+    transfer.add_argument(
+        "--aggregated", action="store_true", help="input already has one row per pooled group"
+    )
+    transfer.add_argument(
+        "--output", type=Path, default=Path("results/transfer"), help="dedicated report folder"
+    )
     transfer.add_argument("--missing-genes", choices=("error", "zero"), default="error")
-    transfer.add_argument("--check", action="store_true")
-    transfer.add_argument("--validate", action="store_true")
+    actions = transfer.add_mutually_exclusive_group()
+    actions.add_argument("--check", action="store_true", help="check inputs without predicting")
+    actions.add_argument("--validate", action="store_true", help="score against known ages")
     transfer.set_defaults(run=_transfer)
 
 
@@ -333,15 +339,23 @@ def _transfer(args: argparse.Namespace) -> None:
     from .studies.transfer import load_clock
 
     clock = load_clock(args.clock, sha256=args.sha256)
+    query = {"sample": args.sample, "layer": args.layer, "aggregated": args.aggregated}
     if args.check:
-        check = clock.check_compatibility(args.data, sample=args.sample, layer=args.layer)
+        check = clock.check_compatibility(args.data, **query)
         print(json.dumps(check, indent=2))
         return
     apply = clock.validate if args.validate else clock.apply
-    result = apply(
-        args.data, sample=args.sample, layer=args.layer, missing_genes=args.missing_genes
-    )
-    print(result.publication_report(args.output))
+    result = apply(args.data, missing_genes=args.missing_genes, **query)
+    report = result.publication_report(args.output)
+    if args.validate:
+        check = result.compatibility
+        total = check.get("aggregation", {}).get("input_samples")
+        count = f"{check['samples']} of {total}" if total else str(check["samples"])
+        print(f"Validated on {count} samples ({check['rows']} profiles)")
+        print(result.tables["performance"].to_string(index=False))
+    for warning in result.compatibility["warnings"]:
+        print(f"warning: {warning}", file=sys.stderr)
+    print(report)
 
 
 def _config(args: argparse.Namespace) -> Config:
