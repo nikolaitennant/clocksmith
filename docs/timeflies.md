@@ -42,6 +42,17 @@ Prepare a head atlas with unique nucleus identifiers, raw counts, `age`, `sex`, 
 
 ## Choose the test unit
 
+**Try both without downloading an atlas.** In the [TimeFlies notebook](notebooks.md#work-with-experimental-data),
+run the imports and uncomment the line containing `strict.split_demo()`. It trains
+small models on CPU in a temporary folder. First a gene identifies each
+library. Then a gene identifies each age across libraries. Both can give a
+high score on new nuclei. Only the second has a shared age signal by design.
+
+The reference preset uses `evaluation.library_pattern` to read the full
+library suffix from original atlas barcodes when library metadata is absent.
+This reports overlap without changing which nuclei are held out. Check
+`shared_groups` and `group_column` in [the results table](guide/results.md#read-the-split-before-the-score).
+
 **Held-out nuclei.** The reference script uses an 80/10/10 split and repeats model fitting with five seeds on a common test set. Nuclei from a single library can be present in different partitions. This measures performance on other nuclei from the sampled material.
 
 ```bash

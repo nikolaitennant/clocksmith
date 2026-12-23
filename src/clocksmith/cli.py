@@ -365,6 +365,15 @@ def _print_scores(title: str, scores: dict[str, Any], task: str) -> None:
         if scores.get(name) is not None
     )
     print(f"{title:<12}{values}")
+    if split := scores.get("split"):
+        print(f"Test unit   {split['test_unit']}   {scores['n_cells']:,} cells, equal cell weights")
+        if not split["groups"]:
+            print("Group overlap unknown. Check donor or sample IDs before inferring independence.")
+        for column, counts in split["groups"].items():
+            print(
+                f"  {column}   {counts['shared']}/{counts['tested']} test groups "
+                "shared with training or validation"
+            )
 
 
 def _init(args: argparse.Namespace) -> None:
@@ -437,7 +446,7 @@ def _evaluate(args: argparse.Namespace) -> None:
     }
     scores = pipeline.evaluate(run_dir, device=config.device, data=args.data, **cells)
     stored = pipeline.load_run_config(run_dir)
-    _print_scores("held-out", scores, stored.model.task)
+    _print_scores("external" if args.data else "held-out", scores, stored.model.task)
     print(f"Results written to {pipeline.evaluation_dir(run_dir, data=args.data, **cells)}")
 
 
@@ -555,9 +564,12 @@ def _runs(args: argparse.Namespace) -> None:
     if table.empty:
         print(f"No runs in {dataset_dir} yet")
         return
-    shown = [c for c in table.columns if c.startswith("held_out_")][:1]
-    view = table[["run", *shown]].assign(best=table["best"].map({True: "best", False: ""}))
-    print(view.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
+    shown = [c for c in ("held_out_accuracy", "held_out_mae") if c in table]
+    context = ["test_unit", "weighting", "group_column", "test_groups", "shared_groups"]
+    view = table[["run", *shown, *context]].assign(
+        best=table["best"].map({True: "best", False: ""})
+    )
+    print(view.to_string(index=False, na_rep="?", float_format=lambda value: f"{value:.4f}"))
     print(f"All columns in {dataset_dir / SUMMARY_FILE}")
 
 

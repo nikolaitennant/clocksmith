@@ -119,6 +119,18 @@ class DataConfig:
         object.__setattr__(self, "where", where)
 
 
+def _check_pattern(name: str, pattern: str) -> None:
+    try:
+        n_groups = re.compile(pattern).groups
+    except re.error as error:
+        raise ConfigError(f"{name} is not a regular expression: {error}") from error
+    if not n_groups:
+        raise ConfigError(
+            f"{name} needs parentheses around the part of the "
+            f"cell name that names the group, got {pattern!r}"
+        )
+
+
 @dataclass(frozen=True)
 class HoldoutConfig:
     """Which cells are held out for evaluation, chosen once per dataset."""
@@ -154,17 +166,7 @@ class HoldoutConfig:
                 "holdout.group_pattern is set, but holdout.group_by does not name "
                 "the column it should fill"
             )
-        try:
-            n_groups = re.compile(self.group_pattern).groups
-        except re.error as error:
-            raise ConfigError(
-                f"holdout.group_pattern is not a regular expression: {error}"
-            ) from error
-        if n_groups < 1:
-            raise ConfigError(
-                "holdout.group_pattern needs parentheses around the part of the "
-                f"cell name that names the group, got {self.group_pattern!r}"
-            )
+        _check_pattern("holdout.group_pattern", self.group_pattern)
 
 
 @dataclass(frozen=True)
@@ -386,9 +388,12 @@ class EvaluationConfig:
     shap_background: int = 100
     shap_cells: int = 500
     group_by: tuple[str, ...] = ()
+    library_pattern: str | None = None
 
     def __post_init__(self) -> None:
         _at_least_one("evaluation", self, "shap_background", "shap_cells")
+        if self.library_pattern is not None:
+            _check_pattern("evaluation.library_pattern", self.library_pattern)
 
 
 @dataclass(frozen=True)

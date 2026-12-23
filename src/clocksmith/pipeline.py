@@ -43,7 +43,7 @@ from .config import Config, load_config
 from .data import io
 from .data.checks import inspect_cells
 from .data.genes import select_genes
-from .data.holdout import held_out_mask, with_groups
+from .data.holdout import held_out_mask, split_evidence, with_groups
 from .data.prepare import (
     MissingGenes,
     Preprocessor,
@@ -310,6 +310,7 @@ class _Prepared:
     y_val: np.ndarray
     warnings: tuple[str, ...]
     input_signature: str
+    split_sha256: str | None
 
 
 def _prepare(config: Config, adata: ad.AnnData | None) -> _Prepared:
@@ -336,6 +337,7 @@ def _prepare(config: Config, adata: ad.AnnData | None) -> _Prepared:
         train_rows=train_rows,
         warnings=report.warnings,
         input_signature=results.input_signature(config, adata),
+        split_sha256=results.split_digest(io.dataset_dir(config)),
         x_train=preprocessor.features(training),
         y_train=preprocessor.labels(training),
         x_val=preprocessor.features(cells[validation_rows]),
@@ -384,6 +386,7 @@ def _run_record(
         "include_mixed_sex": config.data.include_mixed_sex,
         "model": config.model.name,
         "input_signature": prepared.input_signature,
+        "split_sha256": prepared.split_sha256,
         "training_warnings": list(prepared.warnings),
         "batch_corrected": config.data.batch_corrected,
         "fingerprint": results.fingerprint(config),
@@ -492,8 +495,8 @@ def evaluate(
     device
         Where to run the model.
     data
-        Another dataset (a file or cells in memory) to score in full. Its
-        cells were never part of training, so no split applies.
+        A file or cells in memory to score without the original split.
+        Check sample independence separately before claiming external validation.
     **cells
         Cell filters to score with instead of the run's own: ``sex``,
         ``cell_type``, ``where`` and ``include_mixed_sex``.
@@ -514,9 +517,19 @@ def evaluate(
     config, preprocessor, model = load_run(run_dir, device)
     scored = config.with_overrides({CELL_FILTERS[k]: v for k, v in cells.items()})
 
+    split: dict[str, Any] = {"test_unit": "external", "weighting": "cell", "groups": {}}
     if data is None:
+        if adata is None and config.data.file is None and not config.data.batch_corrected:
+            raise DataError("For an in-memory run, pass the cells used for training to evaluate().")
+        # Check first. Loading cells without a saved split would create a new one.
+        verified = results.verify_input(run_dir, results.input_signature(config, adata))
         dataset, held_out = load_cells(config, adata)
         chosen = filter_cells(dataset, scored, "eval", held_out)
+        if verified:
+            pool = filter_cells(dataset, config, "train", held_out)
+            split = split_evidence(config, pool.obs, chosen.obs)
+        else:
+            split["test_unit"] = "unknown"
     else:
         other = _other_dataset(scored, data)
         in_memory = data if isinstance(data, ad.AnnData) else None
@@ -527,7 +540,7 @@ def evaluate(
     out_dir = evaluation_dir(run_dir, data=data, **cells)
     label = None if out_dir == run_dir else out_dir.name
     out_dir.mkdir(parents=True, exist_ok=True)
-    scores = _score(run_dir, out_dir, scored, preprocessor, model, chosen)
+    scores = _score(run_dir, out_dir, scored, preprocessor, model, chosen, split)
     if label is None:
         if config.evaluation.shap:
             from . import interpret
@@ -664,12 +677,14 @@ def _score(
     preprocessor: Preprocessor,
     model: Model,
     cells: ad.AnnData,
+    split: dict[str, Any],
 ) -> dict[str, Any]:
     """Score ``cells`` and write metrics, predictions and plots to ``out_dir``."""
     y_true = preprocessor.labels(cells)
     predictions = model.predict(preprocessor.features(cells))
 
     scores = _measure(run_dir, config, preprocessor, cells, y_true, predictions)
+    scores["split"] = split
     if config.evaluation.group_by:
         _score_groups(out_dir, config, preprocessor, cells, y_true, predictions)
     _write_json(out_dir / METRICS_FILE, scores)

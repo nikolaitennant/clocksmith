@@ -151,6 +151,7 @@ evaluation:
   shap_background: 100    # training cells used as the SHAP background
   shap_cells: 500         # evaluation cells to explain
   group_by: []            # also score each value of these columns, e.g. [sex]
+  library_pattern: null   # read a library ID from the cell name for reporting only
 
 output:
   root: results

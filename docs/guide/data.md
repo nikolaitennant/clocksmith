@@ -43,7 +43,9 @@ the target unless you name other columns. Every later run on the dataset is
 scored on the same cells and never trains on them, whatever its filters.
 To try a different split, give the dataset a new `data.name` so that the
 previous runs retain their test set. `clocksmith setup --force` replaces the
-existing split.
+existing split. Models fitted to the previous split cannot be rescored on
+its replacement. Clocksmith stops if the grouping settings differ or a
+group crosses the saved boundary. Keep each split in its own results folder.
 
 **Holding out whole libraries.** With `holdout.group_by`, every cell of a
 library (or animal, or donor) lands on one side of the split, so a model is

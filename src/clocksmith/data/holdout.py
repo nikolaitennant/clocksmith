@@ -21,9 +21,46 @@ from ..config import Config
 from ..errors import DataError
 from ..files import SPLIT_FILE
 from . import io
-from .quality import require_ids
+from .quality import checked_ids, require_ids
 
 logger = logging.getLogger(__name__)
+
+
+def split_evidence(config: Config, pool: pd.DataFrame, test: pd.DataFrame) -> dict[str, Any]:
+    """Count tested IDs also used in fitting or validation, after all cell filters."""
+    holdout = config.holdout
+    columns = [holdout.group_by] if holdout.group_by else []
+    for name in ("donor", "animal", "sample", "library"):
+        columns.extend([name, f"{name}_id"])
+    groups = {}
+    for column in dict.fromkeys(columns):
+        try:
+            if column in pool and column in test:
+                labels = checked_ids(pd.concat([pool[column], test[column]]), column)
+            elif (
+                column == "library"
+                and config.evaluation.library_pattern
+                and "library_id" not in pool
+            ):
+                names = pd.DataFrame(index=pool.index.append(test.index))
+                labels = cell_groups(names, column, config.evaluation.library_pattern)
+            else:
+                continue
+        except DataError as error:
+            if column == holdout.group_by:
+                raise
+            logger.warning("Cannot measure overlap for %s. %s", column, error)
+            continue
+        used = set(labels.iloc[: len(pool)])
+        tested = set(labels.iloc[len(pool) :])
+        groups[column] = {"tested": len(tested), "shared": len(used & tested)}
+    return {
+        "test_unit": holdout.group_by or "cell",
+        "validation_unit": holdout.group_by if holdout.validation_groups else "cell",
+        "weighting": "cell",
+        "group_column": next(iter(groups), None),
+        "groups": groups,
+    }
 
 
 def stratification_labels(obs: pd.DataFrame, columns: tuple[str, ...]) -> pd.Series:
@@ -69,21 +106,21 @@ def cell_groups(obs: pd.DataFrame, column: str, pattern: str | None) -> pd.Serie
                 f"{n_missing} cells have no value in '{column}', so holdout.group_by "
                 "cannot place them on either side of the split"
             )
-        return obs[column].astype(str)
+        return checked_ids(obs[column], f"IDs in '{column}'")
     if pattern is None:
         raise DataError(
             f"holdout.group_by is '{column}', which is not in .obs. Available: "
             f"{list(obs.columns)}. If the group is part of each cell's name, set "
             "holdout.group_pattern to extract it."
         )
-    groups = obs.index.to_series().str.extract(pattern, expand=True)[0]
+    groups = obs.index.to_series().str.extract(pattern, expand=True).iloc[:, 0]
     unmatched = (groups.isna() | (groups == "")).to_numpy()
     if unmatched.any():
         raise DataError(
             f"holdout.group_pattern finds no group in {int(unmatched.sum())} cell names, "
             f"for example '{obs.index[unmatched][0]}'"
         )
-    return groups.rename(column)
+    return checked_ids(groups.rename(column), f"IDs in '{column}'")
 
 
 def _grouped_split(
@@ -329,15 +366,24 @@ def held_out_mask(config: Config, cells: ad.AnnData) -> np.ndarray:
             raise DataError(
                 "Group membership changed since split.json was written. Use a fresh data.name."
             )
+    elif any(stored.get(k) != wanted[k] for k in ("group_by", "group_pattern")):
+        raise DataError(
+            "The saved split uses different holdout.group_by or group_pattern settings. "
+            "Use a fresh data.name to keep both splits."
+        )
+    elif holdout.group_by:
+        groups = cell_groups(cells.obs, holdout.group_by, holdout.group_pattern)
+        if groups[mask].isin(groups[~mask]).any():
+            raise DataError(
+                "Group membership crosses the saved split. Check the IDs and use a fresh data.name."
+            )
     if stored != wanted:
         # A preset requesting a fraction may have found a different, older split.
-        grouping = ("group_by", "group_pattern")
-        regrouped = any(stored.get(key) != wanted[key] for key in grouping)
         size = config.holdout.n_cells
         wrong_fraction = isinstance(size, float) and len(names) != round(size * cells.n_obs)
         changed = ", ".join(key for key in wanted if stored.get(key) != wanted[key])
         logger.log(
-            logging.WARNING if regrouped or wrong_fraction else logging.INFO,
+            logging.WARNING if wrong_fraction else logging.INFO,
             "Kept the existing split in %s (%d held-out cells), made with other %s. "
             "Use a new data.name to choose a fresh split without affecting old runs.",
             path,

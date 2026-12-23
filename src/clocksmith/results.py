@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import logging
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -45,6 +46,8 @@ from .files import (
 )
 from .files import headline_scores as _headline
 from .models.files import SHAPE_FILE, SKLEARN_FILE, WEIGHTS_FILE, XGBOOST_FILE
+
+logger = logging.getLogger(__name__)
 
 # The names callers have always used for these, kept so their imports still work.
 CLASSIFICATION = CLASSIFICATION_SCORES
@@ -131,6 +134,8 @@ def fingerprint(config: Config) -> str:
     values = config.to_dict()
     values.pop("device", None)
     values.pop("output", None)
+    if config.evaluation.library_pattern is None:
+        values["evaluation"].pop("library_pattern", None)
     # Preserve the identity of fits saved before versioned gene panels were available.
     if config.genes.version is None:
         for key in ("annotation", "types", "include", "version"):
@@ -168,6 +173,30 @@ def input_signature(config: Config, adata: ad.AnnData | None = None) -> str:
         with path.open("rb") as stream:
             digest.update(hashlib.file_digest(stream, "sha256").digest())
     return digest.hexdigest()
+
+
+def split_digest(folder: Path) -> str | None:
+    """Identify the shared split without reading the expression file for every summary."""
+    path = folder / SPLIT_FILE
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def verify_input(run_dir: Path, signature: str) -> bool:
+    """Check the source and original split before rescoring or explaining a run."""
+    record = run_dir / RUN_FILE
+    expected = (
+        json.loads(record.read_text("utf8")).get("input_signature") if record.is_file() else None
+    )
+    if not expected:
+        logger.warning(
+            "No original input signature for %s. Verify the source and split.", run_dir.name
+        )
+        return False
+    if expected != signature:
+        raise DataError(
+            "The data or split changed. Restore the original inputs and split.json for this run."
+        )
+    return True
 
 
 def find_finished(
@@ -213,6 +242,23 @@ def _recorded_cells(record: dict[str, Any], run_file: Path) -> str:
     return cells_label(Config.from_dict(saved))
 
 
+def test_columns(scores: dict[str, Any]) -> dict[str, Any]:
+    """Keep one primary grouping in CSVs. The full breakdown stays in metrics.json."""
+    split = scores.get("split", {})
+    groups = split.get("groups", {})
+    column = split.get("group_column")
+    counts = groups.get(column, {})
+    return {
+        "test_unit": split.get("test_unit", "unknown"),
+        "validation_unit": split.get("validation_unit", "unknown"),
+        "weighting": split.get("weighting", "unknown"),
+        "test_cells": scores.get("n_cells"),
+        "group_column": column,
+        "test_groups": counts.get("tested"),
+        "shared_groups": counts.get("shared"),
+    }
+
+
 def runs(source: Config | str | Path) -> pd.DataFrame:
     """Every run of a dataset, oldest first, with its scores.
 
@@ -237,8 +283,11 @@ def runs(source: Config | str | Path) -> pd.DataFrame:
     else:
         dataset_dir = Path(source)
     rows = []
+    current = split_digest(dataset_dir)
     for run_file in sorted(Path(dataset_dir).glob(f"*/{RUN_FILE}")):
         record = json.loads(run_file.read_text("utf-8"))
+        original = record.get("split_sha256")
+        status = "unknown" if not original else "current" if original == current else "changed"
         metrics_file = run_file.with_name(METRICS_FILE)
         held_out = json.loads(metrics_file.read_text("utf-8")) if metrics_file.exists() else {}
         names = _headline(record["task"])
@@ -251,8 +300,10 @@ def runs(source: Config | str | Path) -> pd.DataFrame:
                 "task": record["task"],
                 "cells": _recorded_cells(record, run_file),
                 "model": record["model"],
+                "split_status": status,
                 **{f"validation_{n}": record["validation"].get(n) for n in names},
                 **{f"held_out_{n}": held_out.get(n) for n in names},
+                **test_columns(held_out),
             }
         )
     columns = ["run", "created", "target", "task", "cells", "model"]
@@ -266,7 +317,11 @@ def runs(source: Config | str | Path) -> pd.DataFrame:
     )
     table["best"] = False
     for _, group in table.groupby(["target", "task", "cells"], sort=False):
-        table.loc[_best_index(group), "best"] = True
+        # Preserve historical comparisons in folders containing only older records.
+        current_runs = group.loc[group["split_status"] == "current"]
+        eligible = group if group["split_status"].eq("unknown").all() else current_runs
+        if not eligible.empty:
+            table.loc[_best_index(eligible), "best"] = True
     return table
 
 
@@ -337,5 +392,7 @@ def find_run(config: Config, run: str | Path | None = None) -> Path:
                 f"No runs predict {config.data.target} on {cells_label(config)} in "
                 f"{dataset_dir}. Runs there predict: {', '.join(kinds)}"
             )
+        if not mine["best"].any():
+            raise DataError("The saved split changed. Restore split.json or choose a run by name.")
         return dataset_dir / str(mine.loc[mine["best"], "run"].iloc[0])
     return dataset_dir / str(table["run"].iloc[-1])

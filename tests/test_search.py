@@ -44,6 +44,8 @@ def test_compare_trains_each_variant_with_its_own_settings(base, tmp_path, proje
     assert list(table.index) == ["cnn", "mlp", "forest"]
     assert list(table["model"]) == ["cnn", "mlp", "random_forest"]
     assert (table["held_out_accuracy"] > 0.9).all()
+    assert table["test_unit"].eq("cell").all()
+    assert table["weighting"].eq("cell").all()
     out = clocksmith.data.io.dataset_dir(project)
     assert pd.read_csv(out / "models.csv", index_col="run").shape == table.shape
     (run_dir,) = out.glob("models-*-mlp")

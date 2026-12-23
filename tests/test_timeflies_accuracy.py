@@ -23,6 +23,9 @@ def test_benchmark_tracks_split_counts_and_refuses_changed_inputs(tmp_path, monk
     assert [row["accuracy"] for row in saved["runs"]] == scores
     assert saved["mean"] == pytest.approx(sum(scores) / len(scores))
     for row in saved["runs"]:
+        assert row["test_unit"] == "cell"
+        assert row["weighting"] == "cell"
+        assert row["shared_groups"] is None
         if recipe == "paper":
             assert (row["train"], row["validation"], row["test"]) == (320, 40, 40)
         else:

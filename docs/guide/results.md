@@ -17,9 +17,8 @@ results/drosophila_head_aging/
 ## Run folders
 
 A run's folder name says what it predicted, on which cells, with which model
-and when: `age-males-logistic-20261218-193005`. Runs with the same target and
-the same cells (the first two parts) can be compared directly; `best` picks
-among them.
+and when, as in `age-males-logistic-20261218-193005`. Check that runs used
+the same input and split before comparing scores.
 
 | File | Contents |
 |---|---|
@@ -45,10 +44,31 @@ when it was made, target, task, cells and model, its validation and held-out
 scores, and `best`. `clocksmith runs` prints it; `clocksmith.runs()` returns
 it as a table to sort and filter.
 
-`best` is the run with the highest validation accuracy (lowest validation
-error for regression) among runs on the same target and cells. It is chosen
-on validation cells, never on the held-out cells, so its held-out score stays
-an honest estimate.
+### Read the split before the score
+
+Suppose a row reports `test_unit=cell`, `group_column=library`,
+`test_groups=8` and `shared_groups=8`. All eight test libraries also supplied
+training or validation cells. The score tells you how well the model
+predicts other cells in those libraries. To test performance on a new
+library, [hold out whole libraries](data.md#which-cells-are-held-out).
+
+| Column | How to read it |
+|---|---|
+| `test_unit`, `validation_unit` | What was kept together for testing and for validation. A grouped test can still use a cell split for validation. |
+| `weighting`, `test_cells` | Each scored cell contributes once. Larger libraries have more influence. |
+| `group_column` | The configured holdout group takes priority. Otherwise Clocksmith looks for donor, animal, sample and library labels, including names ending in `_id`. |
+| `test_groups`, `shared_groups` | Distinct test labels and how many also occur in the filtered training or validation pool. A blank means unknown. Zero means the labels were checked and none overlapped. |
+| `split_status` | Whether the saved split still matches the one recorded at fitting. Older runs can show `unknown`. |
+
+Read `metrics.json` under `split.groups` to see every recognised grouping.
+Separate libraries can still come from the same donor. Check that IDs refer
+to the intended biological units. For `evaluate(..., data=...)`, the reported
+test unit is `external` and independence remains unverified.
+
+`best` uses validation accuracy or the lowest validation MAE for the same
+target and cell selection. Runs marked `changed` are excluded. Older records
+without split fingerprints compete only in comparisons made entirely of
+older records. Verify those comparisons against your original records.
 
 ## The split
 
@@ -56,4 +76,6 @@ an honest estimate.
 dataset size they were chosen for. If the data file changes size or loses
 held-out cells, clocksmith refuses to use the split rather than score models
 on different cells. `clocksmith setup --force` chooses again, which makes
-earlier runs' scores incomparable with later ones.
+earlier runs' scores incomparable with later ones. Rescoring checks the saved
+input signature before writing predictions. If the inputs or split changed,
+restore the original files or train a separate run under a new `data.name`.

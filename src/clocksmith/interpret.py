@@ -21,7 +21,7 @@ from .config import Config
 from .data import io
 from .data.prepare import Preprocessor, filter_cells, training_rows
 from .errors import ClocksmithError, DataError
-from .files import IMPORTANCE_FILE, PREPROCESSOR_FILE, RUN_FILE, SHAP_FILE
+from .files import IMPORTANCE_FILE, PREPROCESSOR_FILE, SHAP_FILE
 from .models.files import SHAPE_FILE, SKLEARN_FILE, WEIGHTS_FILE, XGBOOST_FILE
 
 logger = logging.getLogger(__name__)
@@ -36,21 +36,6 @@ def _input_signature(config: Config, adata: ad.AnnData | None) -> str:
     return results.input_signature(config, adata)
 
 
-def _verify_input(run_dir: Path, signature: str) -> None:
-    record = run_dir / RUN_FILE
-    expected = (
-        json.loads(record.read_text("utf8")).get("input_signature") if record.is_file() else None
-    )
-    if not expected:
-        logger.warning(
-            "No original input signature for %s. Verify the source and split.", run_dir.name
-        )
-    elif expected != signature:
-        raise DataError(
-            "The data or split changed. Restore the original inputs to explain this run."
-        )
-
-
 def _cache_key(run_dir: Path, config: Config, adata: ad.AnnData | None) -> str:
     """Identify what SHAP values depend on: model, preprocessing, cells and settings."""
     digest = hashlib.sha256()
@@ -59,7 +44,7 @@ def _cache_key(run_dir: Path, config: Config, adata: ad.AnnData | None) -> str:
             digest.update((run_dir / name).read_bytes())
     digest.update((run_dir / PREPROCESSOR_FILE).read_bytes())
     signature = _input_signature(config, adata)
-    _verify_input(run_dir, signature)
+    results.verify_input(run_dir, signature)
     settings = {
         "format": 4,
         "input_signature": signature,
@@ -307,7 +292,7 @@ def explain_replicates(
         key = cfg.genes.sex_genes, cfg.genes.autosomal_genes
         if key not in signatures:
             signatures[key] = _input_signature(cfg, adata)
-        _verify_input(Path(runs[k]), signatures[key])
+        results.verify_input(Path(runs[k]), signatures[key])
     dataset, mask = pipeline.load_cells(first, adata)
     common = set(dataset.obs_names)
     for cfg in configs.values():

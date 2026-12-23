@@ -16,6 +16,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 import clocksmith
+from clocksmith import results
 from clocksmith.data.io import dataset_dir
 from clocksmith.files import RUN_FILE, SPLIT_FILE
 
@@ -87,6 +88,7 @@ def benchmark(atlas: Path, output: Path, recipe: str, device: str) -> list[float
                 "validation": run["n_validation_cells"],
                 "test": result.evaluation["n_cells"],
                 "accuracy": accuracy,
+                **results.test_columns(result.evaluation),
             }
         )
         logger.info("Seed %d accuracy %.6f", seed, accuracy)

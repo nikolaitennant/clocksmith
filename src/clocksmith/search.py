@@ -89,6 +89,7 @@ def _row(name: str, config: Config, run_dir: Path) -> dict[str, Any]:
         "folder": run_dir.name,
         **{f"validation_{k}": v for k, v in _headline(record["validation"]).items()},
         **{f"held_out_{k}": v for k, v in _headline(held_out).items()},
+        **results.test_columns(held_out),
         "summary": _summary(held_out),
     }
 

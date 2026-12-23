@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Run the TimeFlies notebook's CPU simulation to see how recognising a library can look like predicting age.
+- Read the test and validation units, weighting and group overlap alongside scores. The TimeFlies preset can read library IDs from atlas barcodes.
+- Use a new dataset name when changing how cells are grouped. Incompatible saved splits now stop training. Rescoring checks the original input signature, and runs with a changed split fingerprint no longer compete for `best`.
 - Check a new gene panel with `fit.panel_sensitivity(genes)`. Replay the original held-out samples and see how much each prediction moves, alongside the change in error.
 - Reject a misspelled missing-gene policy, duplicate observation or gene IDs and attempts to fill a model's entire input with zeros when genes are absent. The transfer check now counts rows with no expression in matching genes.
 - Reject ambiguous gene ranking files before comparing lists. Duplicate score columns, shifted rows and padded gene IDs can change which genes rank highest.

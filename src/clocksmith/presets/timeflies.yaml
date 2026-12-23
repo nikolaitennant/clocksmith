@@ -12,6 +12,10 @@
 holdout:
   n_cells: 0.1
 
+evaluation:
+  # Measure library overlap in the original atlas without changing the cell split.
+  library_pattern: '^[ACGTN]+-[0-9a-f]+_+(.+)$'
+
 model:
   name: cnn
   task: classification

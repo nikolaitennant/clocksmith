@@ -79,17 +79,18 @@ def test_a_changed_holdout_size_keeps_the_split_and_notes_it(cells_file, results
     assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
 
 
-def test_asking_for_held_out_libraries_after_a_random_split_warns(cells_file, results, caplog):
+def test_requesting_groups_cannot_reuse_a_cell_split(cells_file, results):
     train(cells_file, results)
-    clocksmith.train(
-        cells_file,
-        output=results,
-        settings={**FAST, "holdout.group_by": "genotype"},
-        evaluate_after=False,
-    )
-
-    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
-    assert any("group_by" in message for message in warnings)
+    original = (results / "fly_head" / "split.json").read_bytes()
+    with pytest.raises(clocksmith.DataError, match=r"group_by.*data\.name"):
+        clocksmith.train(
+            cells_file,
+            output=results,
+            settings={**FAST, "holdout.group_by": "genotype"},
+            evaluate_after=False,
+        )
+    assert (results / "fly_head" / "split.json").read_bytes() == original
+    assert len(list(results.rglob("run.json"))) == 1
 
 
 def test_a_split_from_another_dataset_of_the_same_name_is_refused(cells_file, results, tmp_path):
