@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import Task
+from ..data.quality import SUBJECT_IDS, checked_ids
 from ..errors import ConfigError, DataError
 from .study import Study
 from .tuning import InnerFolds, inner_folds
@@ -72,6 +73,22 @@ def _labels(study: Study, task: Task) -> pd.Series:
     return labels
 
 
+def _check_subjects(study: Study) -> None:
+    """Technical replicates must stay together in outer splits, tuning and scoring."""
+    source = study.parent if study.parent is not None else study
+    obs = source.cells.obs
+    if study.aggregation_audit is not None:
+        obs = obs.loc[study.aggregation_audit.loc[obs.index, "keep"]]
+    for column in obs:
+        if str(column).casefold() in SUBJECT_IDS and column != study.sample:
+            ids = checked_ids(obs[column], str(column))
+            if obs[study.sample].groupby(ids, observed=True).nunique().gt(1).any():
+                raise DataError(
+                    f"Multiple {study.sample!r} values belong to one {column!r}. "
+                    f"Set sample={column!r} so each subject counts once."
+                )
+
+
 def rotations(study: Study, task: Task, folds: int | Groups | None, seed: int) -> list[Fold]:
     """Validate a fixed partition or create a reproducible age-balanced one."""
     labels = _labels(study, task)
@@ -97,6 +114,7 @@ def rotations(study: Study, task: Task, folds: int | Groups | None, seed: int) -
         or set(ids) != set(labels.index)
     ):
         raise DataError("Provide at least three nonempty folds covering each sample exactly once")
+    _check_subjects(study)
     result = []
     for i, test in enumerate(groups):
         val = groups[(i + 1) % len(groups)]

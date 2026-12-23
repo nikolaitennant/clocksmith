@@ -63,7 +63,11 @@ label cannot tell you which cells belong together. Calibration needs one
 known age per reference sample and a strictly increasing mean reading across
 those ages. Two ages with the same reading have no unique conversion to days.
 
-The table has one row per stratum and group and then a pooled row per group.
+The table has one row per stratum and group. If the strata have independent
+samples, it also gives a pooled row per group. When a donor contributes
+several cell types, those measurements share a donor. Clocksmith then
+reports the individual strata and omits the pooled estimate. Reusing a
+sample ID across treatment arms requires a paired design and raises an error.
 `difference` is the group's mean predicted age minus the reference's, so
 positive means older. `ci_low` and `ci_high` are a 95% interval from Welch's
 t-test; with one sample a side there is no interval, and with two or three it

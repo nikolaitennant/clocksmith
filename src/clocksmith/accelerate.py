@@ -27,6 +27,7 @@ import pandas as pd
 from scipy import stats
 
 from ._sorting import natural_key
+from .data.quality import checked_ids
 from .errors import DataError
 
 logger = logging.getLogger(__name__)
@@ -290,7 +291,7 @@ def _reference_means(
             "pulls it towards its own age."
         )
         return known
-    units = known.groupby(selected[sample].astype(str).to_numpy(), sort=True)
+    units = known.groupby(checked_ids(selected[sample]).to_numpy(), sort=True)
     if (units["age"].min() != units["age"].max()).any():
         raise DataError(
             f"Some '{sample}' values span multiple ages. Give each reference sample a unique ID."
@@ -342,8 +343,8 @@ def acceleration(
     -------
     pandas.DataFrame
         One row per stratum and group, then one row per group pooling the
-        strata (``"all"`` in the ``within`` columns). ``difference`` is the
-        group's mean minus the reference's; positive means the group looks
+        strata (``"all"`` in the ``within`` columns) only for disjoint samples.
+        ``difference`` is the group's mean minus the reference's. Positive means the group looks
         older. ``ci_low`` and ``ci_high`` are a 95% interval from Welch's
         t-test on the units, and are missing when either side has a single
         unit. With two or three samples a side they are wide, as they should be.
@@ -368,7 +369,11 @@ def acceleration(
             "and, if calibrating, the range covered by the reference samples."
         )
     if within:
-        rows.extend(_pool_strata(rows, within))
+        # Welch pooling assumes independent strata, including the reference arm.
+        if cells.groupby("unit")["stratum"].nunique().gt(1).any():
+            logger.warning("Samples occur in multiple strata. Reporting stratum estimates only.")
+        else:
+            rows.extend(_pool_strata(rows, within))
     table = pd.DataFrame(rows).rename(columns={"group": by})
     if sample is None:
         table["n_samples"] = np.nan
@@ -403,11 +408,13 @@ def _comparison_cells(
         {
             "group": groups.to_numpy(),
             "value": _numbers(predictions, column),
-            "unit": predictions[sample].astype(str).to_numpy()
+            "unit": checked_ids(predictions[sample]).to_numpy()
             if sample
             else np.arange(len(groups)),
         }
     )
+    if sample and cells.groupby("unit")["group"].nunique().gt(1).any():
+        raise DataError("Sample IDs span treatments. This comparison requires independent arms.")
     # The stratum is kept as the tuple of its values, never as those values
     # joined into one string: a value holding the separator would otherwise be
     # split back into the wrong number of parts.

@@ -10,6 +10,10 @@ To compare donor-level pooling, save a versioned clock or validate a second coho
 
 Use one persistent ID for every animal or donor. Give related technical replicates the same ID. If the strongest available ID denotes a library, describe the result as generalization to other libraries. Repeated measurements of the same animal at different ages need a longitudinal design. This workflow requires one age per ID.
 
+When the table contains both `animal_id` and `library`, set `sample="animal_id"` explicitly. Treating several libraries from the same animal as independent would overstate the sample count even if the libraries stay together in the outer test split. Clocksmith checks common subject ID columns before assigning folds. Verify custom identifiers yourself.
+
+A batch warning can also appear when every age shares a batch with another age. For example, ages 1 and 2 in one batch and ages 3 and 4 in another leave no shared age connecting the two batches. An apparent difference between ages 1 and 4 could come from the batch.
+
 ```python
 import clocksmith as cs
 
@@ -194,7 +198,9 @@ result.publication_report("results/intervention")
 
 Calibration leaves out one control sample at a time or all controls from the same collection group. The ledger retains failed and out-of-range cases. Comparisons remain on the native clock scale. Use the [calibration guide](acceleration.md) before interpreting scores as days.
 
-Matched contrasts compare sample means within each stratum. Unmatched strata stay visible. One sample per arm is descriptive. With replication, Welch intervals describe uncertainty conditional on the observed composition. Standardized contrasts use the mean control fractions on types present in every subject in the stratum. The reported coverage is the fraction of the reference mixture retained. A change in a clock reading alone cannot establish a causal effect or a change in the rate of aging.
+Matched contrasts compare sample means within each stratum. Unmatched strata stay visible. One sample per arm is descriptive. With replication, Welch intervals describe uncertainty conditional on the observed composition.
+
+Standardized contrasts use the mean control fractions on types present in every subject in the stratum. The reported coverage is the fraction of the reference mixture retained. For a clock that pools cells by type, `compare` and `composition` weight each retained type by its recorded cell count within a donor. Donors then receive equal weight. For imported profiles, supply one row per donor and cell type and set `cell_count="n_cells"`. For individual cells, omit that argument. These contrasts describe clock readings. A shift alone cannot establish causality or a change in the rate of aging.
 
 ### Bring predictions or pathway annotations
 

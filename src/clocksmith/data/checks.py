@@ -11,6 +11,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 from scipy import sparse
+from scipy.sparse.csgraph import connected_components
 
 from .._sorting import natural_key
 from ..config import Config
@@ -89,6 +90,21 @@ def _batch_warning(labels: pd.Series, batches: pd.Series, warnings: list[str]) -
         warnings.append(
             f"Batch '{batches.name}' isolates {labels.name} {shown}. "
             "For these values the effects of batch and target cannot be separated."
+        )
+
+    # Every age can share a batch with another age while whole ranges remain separated.
+    if len(targets) - len(isolated) < 2:
+        return
+    age, values = pd.factorize(pairs["label"])
+    batch, _ = pd.factorize(pairs["batch"])
+    batch += len(values)
+    size = int(batch.max()) + 1
+    graph = sparse.csr_matrix((np.ones(len(age)), (age, batch)), shape=(size, size))
+    components, _ = connected_components(graph, directed=False)
+    if components > len(isolated) + 1:
+        warnings.append(
+            f"Batch '{batches.name}' separates {labels.name} into {components} disconnected "
+            "groups. Comparisons across groups cannot separate age from batch effects."
         )
 
 

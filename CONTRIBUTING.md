@@ -13,7 +13,8 @@ public function, or [`cli.py`](src/clocksmith/cli.py) for a command.
 | A single fit and its saved results | `pipeline.py`, `config.py`, `results.py` |
 | An estimator or network | `models/base.py` for the interface, `models/classical.py`, `models/networks.py` or `models/extensions.py` for implementations |
 | How samples stay together during model selection | `studies/folds.py`, `studies/tuning.py`, `studies/engine.py` |
-| How a trained clock handles a new study | `studies/transfer.py` for compatibility and predictions, `studies/combine.py` for scoring, `studies/report.py` for output |
+| Whether a cohort matches a saved clock | `studies/query.py` for sample identity, pooling and gene coverage |
+| Predictions and scores for that cohort | `studies/transfer.py` for predictions, `studies/combine.py` for scoring, `studies/report.py` for output |
 | How gene rankings are explained and compared | `interpret.py`, `genes.py`, `studies/replication.py` |
 
 To trace the ridge clock in the [transfer notebook](examples/transfer.ipynb),

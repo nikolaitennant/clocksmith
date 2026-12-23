@@ -8,6 +8,7 @@ from sklearn.linear_model import LogisticRegression, Ridge
 
 from ..errors import DataError
 from .folds import Fold
+from .inputs import cell_fractions
 from .metadata import metadata_controls
 from .plan import Plan
 
@@ -20,7 +21,9 @@ def _features(p: Plan) -> tuple[pd.Series, dict[str, pd.DataFrame]]:
     views = {"depth": np.log1p(depth).to_frame()}
     for name, column in (("batch", s.batch), ("composition", s.cell_type)):
         if column:
-            views[name] = pd.crosstab(key, s.cells.obs[column].astype(str), normalize="index")
+            views[name] = cell_fractions(
+                s.cells.obs, key.name, column, "n_cells" if s.aggregation else None
+            )
     return labels, views
 
 

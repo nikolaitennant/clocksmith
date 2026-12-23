@@ -13,8 +13,8 @@ import pandas as pd
 from scipy import sparse
 from scipy.io import mmread
 
-from ..data.io import named_layers, read_table
-from ..data.quality import _blocks, checked_ids, require_ids
+from ..data.io import named_layers, read_table, select_expression
+from ..data.quality import SUBJECT_IDS, _blocks, checked_ids, require_ids
 from ..errors import DataError
 
 Source: TypeAlias = str | Path | ad.AnnData
@@ -29,17 +29,7 @@ ALIASES = {
         "chronological_age",
         "timepoint",
     ),
-    "sample": (
-        "donor",
-        "donor_id",
-        "subject",
-        "animal",
-        "mouse",
-        "patient_id",
-        "sample",
-        "sample_id",
-        "library",
-    ),
+    "sample": (*SUBJECT_IDS, "sample", "sample_id", "library", "library_id"),
     "batch": ("batch", "batch_id", "sequencing_batch", "dataset", "study"),
     "cell_type": (
         "cell_type",
@@ -158,20 +148,9 @@ def read_data(
     """
     cells = _load(data, gene_ids, genes_in_rows)
     require_ids(cells)
-    if layer == "raw" and cells.raw is not None:
-        if "raw" in cells.layers:
-            raise DataError(
-                "Both .raw and a layer named 'raw' exist. Rename that layer or supply "
-                "cells.raw.to_adata() with layer='X'."
-            )
-        cells = cells.raw.to_adata()
-        require_ids(cells)
-        layer = None
-    if layer == "X":
-        layer = None
-    if layer is not None and layer not in cells.layers:
-        raise DataError(f"Unknown layer {layer!r}. Available layers: {named_layers(cells)}")
-    x = cells.layers[layer] if layer is not None else cells.X
+    cells = select_expression(cells, layer)
+    require_ids(cells)
+    x = cells.X
     if x is None or min(x.shape) == 0:
         raise DataError("Empty matrix. Specify a populated count layer.")
     obs = cells.obs.copy()
@@ -268,6 +247,28 @@ def cell_quality(
         audit["doublet_score"] = scratch.obs["doublet_score"]
         audit["predicted_doublet"] = scratch.obs["predicted_doublet"]
     return audit
+
+
+def profile_counts(table: pd.DataFrame, column: str, minimum: int = 1) -> pd.Series:
+    """Validate the number of original cells represented by each aggregate."""
+    if column not in table or pd.api.types.is_bool_dtype(table[column]):
+        raise DataError(f"Supply {column} with a positive cell count for each pooled row.")
+    counts = pd.to_numeric(table[column], errors="coerce").astype(float)
+    if not np.isfinite(counts).all() or (counts % 1 != 0).any() or (counts < minimum).any():
+        raise DataError(f"Each pooled row needs an integer {column} of at least {minimum}.")
+    return counts
+
+
+def cell_fractions(
+    table: pd.DataFrame, sample: str, cell_type: str, cell_count: str | None
+) -> pd.DataFrame:
+    """Return fractions of retained cells, normalised separately for each subject."""
+    subjects = table[sample].astype(str)
+    types = table[cell_type].astype(str)
+    if cell_count is None:
+        return pd.crosstab(subjects, types, normalize="index")
+    counts = profile_counts(table, cell_count)
+    return pd.crosstab(subjects, types, values=counts, aggfunc="sum", normalize="index")
 
 
 def pseudobulk(

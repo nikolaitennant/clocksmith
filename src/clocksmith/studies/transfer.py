@@ -8,37 +8,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import anndata as ad
 import numpy as np
 import pandas as pd
 
 from ..clocks import fetch_clock
 from ..data.prepare import MissingGenes, Preprocessor
-from ..data.quality import _blocks, checked_ids
+from ..data.quality import checked_ids
 from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
-from ..frozen import TRANSFORM, required_genes
 from ..pipeline import load_run_config, predict
 from .combine import bootstrap_deltas, combine, probability_columns, sample_scores, score
-from .inputs import Source, cell_quality, explicit_source, pseudobulk, read_data
-from .study import prediction_field, reject_predictions
-
-
-def _empty_profiles(cells: ad.AnnData, genes: set[str], total_counts: pd.Series) -> tuple[int, int]:
-    """Count empty rows before and after restricting the query to clock inputs."""
-    empty = int(total_counts.eq(0).sum())
-    matched = cells.var_names.isin(genes)
-    if matched.all():
-        return empty, empty
-    aligned = sum(
-        int(np.count_nonzero(np.diff(block.indptr) == 0)) for _, block in _blocks(cells[:, matched])
-    )
-    return empty, aligned
-
-
-def _check_roles(target: str, sample: str) -> None:
-    if target == sample or prediction_field(target) or prediction_field(sample):
-        raise DataError("Use separate metadata columns for observed ages and sample IDs")
+from .inputs import Source
+from .query import check_folds, check_roles, prepare_query, sample_overlap
 
 
 @dataclass
@@ -67,14 +48,14 @@ class TransferResult:
         key = sample or self.sample
         if key is None or key not in self.predictions:
             raise DataError("Choose a complete sample column")
-        _check_roles(self.target, key)
+        check_roles(self.target, key)
         checked_ids(self.predictions[key])
         return key
 
     def scores(self, *, sample: str | None = None) -> dict[str, float]:
         """Measure descriptive performance against observed ages."""
         key = self._sample(sample)
-        _check_folds(self.predictions, key)
+        check_folds(self.predictions, key)
         return score(self.predictions, self.target, key)
 
     def _validation_tables(self) -> dict[str, pd.DataFrame]:
@@ -84,6 +65,13 @@ class TransferResult:
             "performance": pd.DataFrame([self.scores()]),
         }
 
+    def _cell_count(self, requested: str | None) -> str | None:
+        if self.compatibility.get("aggregation", {}).get("by_cell_type"):
+            if requested not in (None, "n_cells"):
+                raise DataError("Use the recorded n_cells for a pseudobulk clock.")
+            return "n_cells"
+        return requested
+
     def compare(
         self,
         treatment: str,
@@ -91,12 +79,19 @@ class TransferResult:
         *,
         within: Sequence[str] = (),
         sample: str | None = None,
+        cell_count: str | None = None,
     ) -> pd.DataFrame:
         """Compare independent sample means in matched strata."""
         from .analysis import matched
 
         result = matched(
-            self.predictions, treatment, reference, self._sample(sample), self.value, within
+            self.predictions,
+            treatment,
+            reference,
+            self._sample(sample),
+            self.value,
+            within,
+            self._cell_count(cell_count),
         )
         self.tables["matched"] = result
         return result
@@ -107,10 +102,11 @@ class TransferResult:
         reference: str,
         *,
         cell_type: str,
+        cell_count: str | None = None,
         within: Sequence[str] = (),
         sample: str | None = None,
     ) -> pd.DataFrame:
-        """Report whole tissue, within-type and fixed-composition contrasts."""
+        """Weight retained cells within each subject, then give subjects equal weight."""
         from .analysis import composition
 
         result = composition(
@@ -121,6 +117,7 @@ class TransferResult:
             self.value,
             within,
             cell_type,
+            self._cell_count(cell_count),
         )
         self.tables["composition"] = result
         return result
@@ -194,74 +191,6 @@ class TransferResult:
         return write_transfer(self, Path(output))
 
 
-def _overlap(samples: pd.Series, training: pd.Series) -> list[str]:
-    """Catch integral IDs promoted to floats by a tabular reader, preserving text IDs."""
-    observed = set(checked_ids(samples))
-    known = set(checked_ids(training, "training sample IDs"))
-    shared = observed & known
-    # A CSV reader can turn donor 7 into 7.0. Only check alternative spellings
-    # for numeric input. Explicit strings such as "007" stay distinct.
-    for values, other in ((samples, known), (training, observed)):
-        if not other:
-            continue
-        for value in values.unique():
-            if isinstance(value, (int, np.integer)) or (
-                isinstance(value, (float, np.floating)) and value.is_integer()
-            ):
-                integer = str(int(value))
-                shared.update(other.intersection((integer, integer + ".0")))
-    return sorted(shared)
-
-
-def _pooled_query(
-    cells: ad.AnnData,
-    card: dict[str, Any],
-    sample: str,
-    prepared: bool,
-    keep: Sequence[str],
-) -> tuple[ad.AnnData, dict[str, Any]]:
-    """Apply the fitted grouping rule and count exclusions before discarding cells."""
-    rule = card["aggregation"]
-    minimum = rule["min_cells"]
-    by = [card["cell_type"]] if rule["by_cell_type"] else []
-    fields = [sample, *by]
-    for name in fields:
-        if name not in cells.obs:
-            raise DataError(f"Pseudobulk requires the query column {name!r}")
-        checked_ids(cells.obs[name], f"IDs in '{name}'")
-    audit = {
-        **rule,
-        "preaggregated": prepared,
-        "input_samples": None,
-        "input_profiles": None,
-        "input_cells": None,
-        "excluded_cells": None,
-    }
-    if prepared:
-        if cells.obs.duplicated(fields).any():
-            raise DataError(
-                f"aggregated=True requires one row per {fields}. Supply cells without it."
-            )
-        if minimum > 1 and "n_cells" not in cells.obs:
-            raise DataError(f"Supply n_cells to verify the {minimum}-cell minimum.")
-        if "n_cells" in cells.obs:
-            counts = pd.to_numeric(cells.obs["n_cells"], errors="coerce").to_numpy(
-                dtype=float, na_value=np.nan
-            )
-            if not np.isfinite(counts).all() or (counts % 1 != 0).any() or (counts < minimum).any():
-                raise DataError(f"Each pooled row needs an integer n_cells of at least {minimum}.")
-        return cells, audit
-    target = [card["target"]] if card["target"] in cells.obs else []
-    pooled = pseudobulk(cells, sample=sample, by=by, keep=[*target, *keep], min_cells=minimum)
-    audit.update(
-        input_samples=int(cells.obs[sample].nunique()),
-        input_profiles=len(cells.obs[fields].drop_duplicates()),
-        input_cells=cells.n_obs,
-        excluded_cells=cells.n_obs - int(pooled.obs.n_cells.sum()),
-    )
-    return pooled, audit
-
-
 def import_predictions(
     table: pd.DataFrame,
     *,
@@ -285,13 +214,13 @@ def import_predictions(
         raise DataError(
             "Supply unique columns, units, target, sample IDs and source or fold provenance"
         )
-    _check_roles(target, sample)
+    check_roles(target, sample)
     checked_ids(table.index.to_series(), "observation IDs")
     if expected_ids is not None and (
         len(expected_ids) != len(table) or set(expected_ids) != set(table.index)
     ):
         raise DataError("Prediction IDs differ from the requested observations")
-    if _overlap(table[sample], pd.Series(training_samples, dtype=object)):
+    if sample_overlap(table[sample], pd.Series(training_samples, dtype=object)):
         raise DataError("Training samples overlap the external cohort")
     cols = probability_columns(table)
     requested = ["probability_" + str(c) for c in classes] if classes is not None else []
@@ -344,22 +273,8 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
                 )
             ):
                 raise DataError(f"Incompatible {field_name} annotations or fold membership")
-    _check_folds(first.predictions, first.sample)
+    check_folds(first.predictions, first.sample)
     return first
-
-
-def _check_folds(table: pd.DataFrame, sample: str | None) -> None:
-    """Identical fold columns can still split a donor across training and test."""
-    for fold in ("clocksmith_fold", "fold"):
-        if fold not in table:
-            continue
-        if table[fold].isna().any() or table[fold].astype(str).str.strip().eq("").any():
-            raise DataError(f"Every sample must have a single complete {fold} label")
-        if (
-            sample is not None
-            and table.groupby(table[sample], observed=True)[fold].nunique().gt(1).any()
-        ):
-            raise DataError(f"Every sample must have a single complete {fold} label")
 
 
 def compare_clocks(
@@ -444,15 +359,22 @@ def ensemble(
                 or not base[name].equals(other[name].reindex(base.index))
             ):
                 raise DataError(f"Incompatible ensemble annotation {name!r}. Align metadata by ID.")
+    audit = first.compatibility.get("aggregation")
+    if any(r.compatibility.get("aggregation") != audit for r in results):
+        raise DataError("Ensemble inputs must agree on cell aggregation and retained profiles.")
     merged = combine([r.predictions for r in results], first.target, weights)
-    overlap = sorted({s for r in results for s in r.compatibility.get("overlap", [])})
+    check: dict[str, Any] = {
+        "overlap": sorted({s for r in results for s in r.compatibility.get("overlap", [])})
+    }
+    if audit:
+        check.update(aggregation=dict(audit), rows=len(base), samples=base[first.sample].nunique())
     return TransferResult(
         merged,
         first.target,
         first.units,
         first.sample,
         "Ensemble · " + " + ".join(r.provenance for r in results),
-        compatibility={"overlap": overlap},
+        compatibility=check,
     )
 
 
@@ -488,137 +410,6 @@ types, feature identifiers, sample overlap and age support before reuse. No redi
 license is implied.
 """
 
-    def _features(self, prep: list[Preprocessor]) -> tuple[set[str], bool]:
-        genes = set().union(*(set(fit.genes) for fit in prep))
-        portable = True
-        for path, fit in zip(self.runs, prep, strict=True):
-            if fit.layer:
-                if (path / TRANSFORM).is_file():
-                    genes.update(required_genes(path))
-                else:
-                    portable = False
-        return genes, portable
-
-    def _query(
-        self,
-        source: Source,
-        sample: str | None,
-        details: Mapping[str, str],
-        important: Sequence[str],
-        reader: dict[str, Any],
-    ) -> tuple[ad.AnnData, dict[str, Any]]:
-        prepared = reader.pop("aggregated", False)
-        keep = reader.pop("keep", ())
-        layer = reader.get("layer")
-        cells = read_data(explicit_source(source, layer), **reader)
-        reject_predictions(cells.obs)
-        data = self.card
-        key = sample or data.get("sample")
-        if sample is not None and sample not in cells.obs:
-            raise DataError(f"Query sample column {sample!r} was not found.")
-        overlap = []
-        # Check the full incoming roster, including samples below the pooling minimum.
-        if key is not None and key in cells.obs:
-            _check_roles(data["target"], key)
-            _check_folds(cells.obs, key)
-            overlap = _overlap(cells.obs[key], pd.Series(data["training_samples"], dtype=object))
-        aggregation = None
-        if not isinstance(prepared, bool) or (prepared and not data.get("aggregation")):
-            raise DataError("Use aggregated=True only with a pseudobulk clock and pooled rows.")
-        if data.get("aggregation"):
-            if not key or key not in cells.obs:
-                raise DataError("Pseudobulk clock needs query sample identifiers")
-            cells, aggregation = _pooled_query(cells, data, key, prepared, keep)
-        check = self._compatibility(cells, key, details, important, overlap)
-        check["layer"] = layer or "X"
-        if aggregation is not None:
-            check["aggregation"] = aggregation
-            if aggregation["excluded_cells"]:
-                check["warnings"].append(
-                    f"The {aggregation['min_cells']}-cell minimum excluded "
-                    f"{aggregation['excluded_cells']} cells before scoring."
-                )
-        return cells, check
-
-    def _compatibility(
-        self,
-        cells: ad.AnnData,
-        key: str | None,
-        details: Mapping[str, str],
-        important: Sequence[str],
-        overlap: list[str],
-    ) -> dict[str, Any]:
-        prep = [Preprocessor.load(d / PREPROCESSOR_FILE) for d in self.runs]
-        genes, portable = self._features(prep)
-        missing = sorted(genes - set(cells.var_names))
-        important = [important] if isinstance(important, str) else important
-        data = self.card
-        age = data["target"]
-        ages = pd.to_numeric(data["ages"], errors="coerce")
-        outside = None
-        if len(ages) and np.isfinite(ages).all() and age in cells.obs:
-            query = pd.to_numeric(cells.obs[age], errors="coerce")
-            outside = int((~query.between(min(ages), max(ages))).sum())
-        mismatches = {
-            k: [v, details[k]]
-            for k, v in data["details"].items()
-            if k in details and details[k] != v
-        }
-        warnings = []
-        qc = cell_quality(cells, None, mito_prefix=None)
-        empty, empty_aligned = _empty_profiles(cells, genes, qc.total_counts)
-        if empty_aligned:
-            warnings.append(f"{empty_aligned} rows have no expression in any matched clock gene.")
-        fractional = bool(qc.fractional.any())
-        incompatible = fractional and data["preprocessing"] in {"raw", "log", "auto"}
-        if incompatible:
-            warnings.append("Fractional values detected where the clock expects raw counts.")
-        if not data.get("training_samples"):
-            warnings.append("Training IDs unavailable. Check sample independence manually.")
-        elif key is None or key not in cells.obs:
-            warnings.append("Query sample IDs unavailable. Check sample independence manually.")
-        if missing:
-            warnings.append(
-                f"{len(missing)} required genes are absent. Coverage alone cannot tell you "
-                "how much predictions will change. If you have the original benchmark, "
-                "run panel_sensitivity on the available genes before zero filling."
-            )
-        if overlap:
-            warnings.append("Sample identifiers occur in the development cohort.")
-        if mismatches:
-            warnings.append("Study annotations differ. Check domain and feature identity.")
-        if outside:
-            warnings.append(f"{outside} rows lack age support or numeric labels.")
-        if not portable:
-            warnings.append("Missing frozen scVI transform. Refit this clock for raw queries.")
-        elif any(fit.layer for fit in prep):
-            incompatible = fractional
-            warnings.append(
-                "Frozen scVI uses raw counts and requires the complete encoder gene set."
-            )
-        return {
-            "rows": cells.n_obs,
-            "samples": int(cells.obs[key].nunique()) if key in cells.obs else None,
-            "required_genes": len(genes),
-            "fractional_expression": fractional,
-            "scale_mismatch": incompatible,
-            "zero_profiles": empty,
-            "zero_model_profiles": empty_aligned,
-            "training_ages": data["ages"],
-            "units": data["units"],
-            "coverage": 1 - len(missing) / len(genes),
-            "missing_genes": missing,
-            "missing_important": sorted(set(missing) & set(important)),
-            "overlap": overlap,
-            "outside_age_support": outside,
-            "mismatches": mismatches,
-            "training": data["details"],
-            "unverified_fields": sorted(set(data["details"]) - set(details)),
-            "corrected": any(fit.layer for fit in prep),
-            "portable": portable,
-            "warnings": warnings,
-        }
-
     def check_compatibility(
         self,
         data: Source,
@@ -629,7 +420,9 @@ license is implied.
         **reader: Any,
     ) -> dict[str, Any]:
         """Audit identifiers, gene coverage, domain annotations and age support."""
-        _, check = self._query(data, sample, details or {}, important, reader)
+        _, check = prepare_query(
+            self.runs, self.card, data, sample, details or {}, important, reader
+        )
         return check
 
     def apply(
@@ -644,7 +437,9 @@ license is implied.
         **reader: Any,
     ) -> TransferResult:
         """Apply the saved feature transforms and models, retaining query annotations."""
-        cells, check = self._query(data, sample, details or {}, important, reader)
+        cells, check = prepare_query(
+            self.runs, self.card, data, sample, details or {}, important, reader
+        )
         if not check["portable"]:
             raise DataError("Missing frozen scVI transform. Refit the correction and clock.")
         if check["corrected"] and check["missing_genes"]:
@@ -659,7 +454,10 @@ license is implied.
         check["missing_policy"] = missing_genes
         if check["scale_mismatch"]:
             raise DataError("This clock expects raw counts. Specify the correct layer.")
-        frames = [predict(path, cells, device, missing_genes=missing_genes) for path in self.runs]
+        frames = [
+            predict(path, cells, device, missing_genes=missing_genes, layer="X")
+            for path in self.runs
+        ]
         table = combine(frames, self.card["target"], self.weights)
         return TransferResult(
             table,
@@ -719,6 +517,7 @@ def load_clock(path: str | Path, *, sha256: str | None = None) -> Clock:
         "task": fit.task,
         "units": "unspecified",
         "sample": cfg.holdout.group_by,
+        "layer": cfg.data.layer,
         "training_samples": [],
         "preprocessing": "run",
         "details": {},

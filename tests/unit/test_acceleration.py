@@ -47,6 +47,22 @@ def test_the_last_row_pools_the_strata():
     assert overall["ci_low"] < SHIFT < overall["ci_high"]
 
 
+def test_repeated_animals_do_not_create_an_independent_pooled_estimate(caplog):
+    original = predictions()
+    table = pd.concat([original.assign(kind="A"), original.assign(kind="B")])
+    result = compare(table, within=["kind", "age"])
+    assert len(result) == 4
+    assert set(result["kind"]) == {"A", "B"}
+    assert "multiple strata" in caplog.text
+
+
+def test_welch_cannot_compare_an_animal_with_itself():
+    table = predictions()
+    table.loc[0, "genotype"] = "tau"
+    with pytest.raises(DataError, match="independent"):
+        compare(table)
+
+
 def test_identical_groups_show_no_shift():
     table = predictions()
     table["expected_age"] -= np.where(table["genotype"] == "tau", SHIFT, 0.0)
