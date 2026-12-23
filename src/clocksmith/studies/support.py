@@ -78,6 +78,29 @@ def feature_support(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def training_ranges(plan: Plan, units: pd.DataFrame) -> pd.DataFrame:
+    """Flag observations and estimates beyond the training ages for their own fold."""
+    s = plan.study
+    assert s.sample is not None
+    obs = s.cells.obs
+    ages = pd.to_numeric(obs[s.age]).groupby(obs[s.sample].astype(str)).first()
+    bounds = {}
+    for fold in plan.folds:
+        train = ages.loc[list(fold.train)]
+        limits = (train.min(), train.max())
+        bounds.update(dict.fromkeys(fold.test, limits))
+    ranges = pd.DataFrame.from_dict(
+        bounds, orient="index", columns=["training_min", "training_max"]
+    )
+    out = units.join(ranges)
+    for key in ("estimate", "observed", "panel_estimate"):
+        if key in out:
+            out[f"{key}_outside"] = ~pd.to_numeric(out[key]).between(
+                out.training_min, out.training_max
+            )
+    return out
+
+
 def study_support(p: Plan) -> pd.DataFrame:
     """Audit sample means of the supplied matrix, before model-specific transforms."""
     s = p.study

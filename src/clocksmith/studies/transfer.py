@@ -475,7 +475,9 @@ license is implied.
             warnings.append("Query sample IDs unavailable. Check sample independence manually.")
         if missing:
             warnings.append(
-                f"{len(missing)} required genes are absent. Review before zero filling."
+                f"{len(missing)} required genes are absent. Coverage alone cannot tell you "
+                "how much predictions will change. If you have the original benchmark, "
+                "run panel_sensitivity on the available genes before zero filling."
             )
         if overlap:
             warnings.append("Sample identifiers occur in the development cohort.")

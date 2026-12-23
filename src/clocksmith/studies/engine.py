@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import warnings
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
@@ -53,6 +54,23 @@ class Benchmark:
         s = self.plan.study
         assert s.sample is not None
         return score(self.predictions, s.age, s.sample)
+
+    def panel_sensitivity(self, genes: Iterable[str]) -> pd.DataFrame:
+        """Replay the held-out samples using only genes on a proposed panel.
+
+        Pass the gene IDs measured by the other assay. Each fold uses its
+        original selected fits and zero-fills missing inputs before applying
+        the stored preprocessing. No models are trained or reselected.
+
+        Return one row per sample. Numeric shifts are panel minus intact
+        sample means, in the original units. Classification also reports
+        changed calls and total variation in probabilities, averaged over
+        cells. This checks sensitivity to missing genes on the source data.
+        Evaluate transfer separately on independent samples.
+        """
+        from .panels import panel_sensitivity
+
+        return panel_sensitivity(self, genes)
 
     def report(self) -> Path:
         """Write or refresh all study tables, figures, model card and methods."""

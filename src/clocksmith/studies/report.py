@@ -17,7 +17,7 @@ from matplotlib.figure import Figure
 from .._version import __version__
 from .combine import bootstrap, probability_columns, sample_scores, score
 from .controls import controls, permutation_check
-from .support import study_support
+from .support import study_support, training_ranges
 
 if TYPE_CHECKING:
     from .engine import Benchmark
@@ -257,26 +257,6 @@ def _diagnostics(result: Benchmark) -> str:
     )
 
 
-def _training_ranges(result: Benchmark, units: pd.DataFrame) -> pd.DataFrame:
-    """Compare each held-out sample mean with the ages used to fit its clock."""
-    s = result.plan.study
-    assert s.sample is not None
-    obs = s.cells.obs
-    ages = pd.to_numeric(obs[s.age]).groupby(obs[s.sample].astype(str)).first()
-    bounds = {}
-    for fold in result.plan.folds:
-        train = ages.loc[list(fold.train)]
-        limits = (train.min(), train.max())
-        bounds.update(dict.fromkeys(fold.test, limits))
-    ranges = pd.DataFrame.from_dict(
-        bounds, orient="index", columns=["training_min", "training_max"]
-    )
-    out = units.join(ranges)
-    for key in ("estimate", "observed"):
-        out[f"{key}_outside"] = ~pd.to_numeric(out[key]).between(out.training_min, out.training_max)
-    return out
-
-
 def _held_out_results(result: Benchmark, units: pd.DataFrame, unit_intervals: pd.DataFrame) -> str:
     p = result.plan
     body = (
@@ -339,7 +319,7 @@ def write_benchmark(result: Benchmark) -> Path:
     units = sample_scores(result.predictions, s.age, s.sample)
     unit_intervals = bootstrap(units)
     if p.task == "regression":
-        units = _training_ranges(result, units)
+        units = training_ranges(p, units)
     per_group = _by_group(result)
     board = result.leaderboard()
     ctrl = controls(p)

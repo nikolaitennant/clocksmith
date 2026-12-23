@@ -59,6 +59,47 @@ With `portable=True` (default), Clocksmith fits scVI separately on training cell
 
 Give the frozen clock raw counts in the original gene namespace. A new batch label and scvi-tools are unnecessary for inference. Every encoder gene is required even when the final predictor uses only a subset. Missing genes, fractional counts and unsupported encoder architectures raise errors. A previously corrected layer alone cannot transform future raw counts. To reproduce a historical Monte Carlo analysis, set `batch_correction.portable=false` and keep the original layer with the run. A fresh portable fit is required to export it. See [batch confounding](checks.md) before interpreting differences.
 
+## Would the new panel change the clock?
+
+Even one missing gene can matter. When a clock normalizes counts to a fixed
+total, losing a gene changes the scale of the remaining inputs too. Use the
+original grouped benchmark and just the gene names from the new assay.
+
+```python
+import anndata as ad
+
+target = ad.read_h5ad("controls.h5ad", backed="r")
+try:
+    paired = fit.panel_sensitivity(target.var_names)
+finally:
+    target.file.close()
+
+print(paired[["estimate", "panel_estimate", "abs_shift", "mae", "panel_mae"]].mean())
+print(paired.nlargest(5, "abs_shift"))
+```
+
+Each row represents one held-out sample. Clocksmith reuses the model chosen
+on validation data in that fold, including its seeds and ensemble weights.
+It removes unavailable columns before applying the saved preprocessing.
+The original study folder and fits must still be available. A distributed
+model alone lacks the source samples needed for this check.
+
+Compare `abs_shift` with the change in absolute error. The average error can
+stay steady even when individual predictions move in opposite directions.
+Review `panel_estimate_outside` for estimates beyond that fold's training
+ages. For a classifier, check `flip_rate` and `probability_shift`, the mean
+total variation distance between the two sets of class probabilities.
+
+`empty_cells` counts rows with no expression in the retained genes of at
+least one selected fit. They stay in the comparison. If a whole sample
+loses support for any fit, the check stops. Frozen scVI requires its full
+encoder panel and cannot use this simulation.
+
+A small shift only describes these source samples. For a large shift,
+consider training on the shared genes and repeating validation. Keep an
+independent cohort for the final test, especially if the result influences
+your choice of genes or model.
+
 ## Validate before evaluating a treatment
 
 ```python

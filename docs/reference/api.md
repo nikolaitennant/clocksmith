@@ -156,7 +156,7 @@ See [the study guide](../guide/studies.md) for a complete experiment.
 .. autofunction:: clocksmith.run_study
 .. autofunction:: clocksmith.train_by
 .. autoclass:: clocksmith.Benchmark
-   :members: leaderboard, scores, report, best
+   :members: leaderboard, scores, report, best, panel_sensitivity
 ```
 
 ## Models and experiments
