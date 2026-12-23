@@ -151,6 +151,10 @@ Matched contrasts compare sample means within each stratum. Unmatched strata sta
 
 ### Bring predictions or pathway annotations
 
+Give every observation a stable ID before combining files. Keep the donor ID in a separate column. Read IDs as text to preserve leading zeroes. Clocksmith rejects surrounding whitespace and identifiers that would merge when converted to text. A row number alone cannot establish that two clocks scored the same cell.
+
+Use the measured age as the target. Prediction columns cannot serve as the target or sample ID. Regression uses `predicted` for both scores and contrasts. For numeric classes, Clocksmith recomputes expected age from the probabilities. It discards a leftover `expected_age` when importing either kind of model with `target="age"`.
+
 ```python
 import pandas as pd
 

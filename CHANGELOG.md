@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use the regression prediction for age contrasts even if an imported table still includes an old expected age. Prevent prediction fields from being used as observed ages or sample IDs.
+- Check sample IDs before grouping, require explicit observation IDs for ensembles and keep training overlap flags when pooling clocks. Reject nonfinite ages when scoring regression.
+
 - Require XGBoost 3.2 or later in the optional XGBoost extra to avoid failures when saving models with recent scikit-learn versions.
 - Require SHAP 0.47 or later for the explanation and notebook extras. Explain how to resolve an incompatible XGBoost model reader.
 - Preserve gene importance scores across CSV reloads, including when SHAP returns single-precision values.

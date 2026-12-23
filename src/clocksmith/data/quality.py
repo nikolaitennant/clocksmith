@@ -14,6 +14,18 @@ from scipy import sparse
 from ..errors import DataError
 
 
+def checked_ids(values: pd.Series, label: str = "sample IDs") -> pd.Series:
+    """Keep grouping identical before and after conversion to text."""
+    names = values.astype(str)
+    if values.isna().any() or names.str.strip().ne(names).any() or names.eq("").any():
+        raise DataError(f"Require complete {label} without surrounding whitespace")
+    # An integer 1 and the string "1" can silently merge separate donors.
+    unique = values.unique()
+    if len(unique) != names.nunique() or not pd.Index(unique).astype(str).is_unique:
+        raise DataError(f"Ambiguous {label} after conversion to text")
+    return names
+
+
 def identity_warnings(cells: ad.AnnData) -> list[str]:
     """Identify ambiguous labels without inventing new identifiers."""
     findings = []

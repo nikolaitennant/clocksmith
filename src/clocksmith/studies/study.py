@@ -14,6 +14,7 @@ from ..config import Config
 from ..data.checks import DataCheck, inspect_cells
 from ..data.io import named_layers
 from ..data.prepare import target_values
+from ..data.quality import checked_ids
 from ..errors import ConfigError, DataError
 from .inputs import Metadata, Source, cell_quality, pseudobulk, read_data, suggestions
 
@@ -114,14 +115,17 @@ class Study:
         return benchmark(self, **options)
 
 
+def prediction_field(name: str) -> bool:
+    """Fields generated during prediction cannot supply independent metadata."""
+    return name.startswith(("probability_", "expected_", "clocksmith_")) or name in (
+        "predicted",
+        "disagreement",
+    )
+
+
 def reject_predictions(obs: pd.DataFrame) -> None:
     """Protect existing metadata against accidental overwrites during prediction."""
-    reserved = [
-        c
-        for c in obs
-        if str(c).startswith(("probability_", "expected_", "clocksmith_"))
-        or c in ("predicted", "disagreement")
-    ]
+    reserved = [c for c in obs if prediction_field(str(c))]
     if reserved:
         raise DataError(f"Rename these prediction columns before scoring {reserved}")
 
@@ -249,6 +253,8 @@ def prepare(
     fields = [k for k in (age, sample, batch, cell_type, sex) if k]
     for name in fields:
         target_values(cells, name)
+    if sample:
+        checked_ids(cells.obs[sample])
     audit = _screen(cells, sample, preprocessing, qc or {}, mito_prefix, doublets)
     for name in dict.fromkeys(fields):
         audit["obs." + name] = cells.obs[name].to_numpy()

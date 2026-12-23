@@ -15,7 +15,7 @@ from scipy import sparse
 from scipy.io import mmread
 
 from ..data.io import named_layers
-from ..data.quality import _blocks, require_ids
+from ..data.quality import _blocks, checked_ids, require_ids
 from ..errors import DataError
 
 Source: TypeAlias = str | Path | ad.AnnData
@@ -276,6 +276,7 @@ def pseudobulk(
     frame = data.obs[fields + extra].rename_axis(index=None)
     if frame.isna().any().any():
         raise DataError("Missing pseudobulk labels")
+    checked_ids(frame[sample])
     groups = frame.groupby(fields, observed=True, sort=False)
     if extra and groups[extra].nunique().gt(1).any().any():
         raise DataError("Some requested metadata vary within a pseudobulk sample")

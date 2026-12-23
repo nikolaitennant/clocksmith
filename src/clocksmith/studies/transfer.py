@@ -14,14 +14,19 @@ import pandas as pd
 
 from ..clocks import fetch_clock
 from ..data.prepare import MissingGenes, Preprocessor
-from ..data.quality import require_ids
+from ..data.quality import checked_ids, require_ids
 from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
 from ..frozen import TRANSFORM, required_genes
 from ..pipeline import load_run_config, predict
 from .combine import bootstrap_deltas, combine, probability_columns, sample_scores, score
 from .inputs import Source, cell_quality, pseudobulk, read_data
-from .study import reject_predictions
+from .study import prediction_field, reject_predictions
+
+
+def _check_roles(target: str, sample: str) -> None:
+    if target == sample or prediction_field(target) or prediction_field(sample):
+        raise DataError("Use separate metadata columns for observed ages and sample IDs")
 
 
 @dataclass
@@ -39,15 +44,19 @@ class TransferResult:
     @property
     def value(self) -> str:
         """Name of the native numeric reading, when one exists."""
+        if not probability_columns(self.predictions):
+            return "predicted"
         expected = f"expected_{self.target}"
-        if probability_columns(self.predictions) and expected not in self.predictions:
+        if expected not in self.predictions:
             raise DataError("Age contrasts require regression or numeric ordered ages")
-        return expected if expected in self.predictions else "predicted"
+        return expected
 
     def _sample(self, sample: str | None) -> str:
         key = sample or self.sample
-        if key is None or key not in self.predictions or self.predictions[key].isna().any():
+        if key is None or key not in self.predictions:
             raise DataError("Choose a complete sample column")
+        _check_roles(self.target, key)
+        checked_ids(self.predictions[key])
         return key
 
     def scores(self, *, sample: str | None = None) -> dict[str, float]:
@@ -175,17 +184,20 @@ def import_predictions(
         or not provenance.strip()
         or not target.strip()
         or sample not in table
-        or table[sample].isna().any()
-        or table[sample].astype(str).str.strip().eq("").any()
+        or not sample.strip()
     ):
         raise DataError(
             "Supply unique columns, units, target, sample IDs and source or fold provenance"
         )
+    _check_roles(target, sample)
+    checked_ids(table.index.to_series(), "observation IDs")
+    samples = checked_ids(table[sample])
     if expected_ids is not None and (
         len(expected_ids) != len(table) or set(expected_ids) != set(table.index)
     ):
         raise DataError("Prediction IDs differ from the requested observations")
-    if set(map(str, training_samples)) & set(table[sample].astype(str)):
+    training = checked_ids(pd.Series(training_samples, dtype=object), "training sample IDs")
+    if set(training) & set(samples):
         raise DataError("Training samples overlap the external cohort")
     cols = probability_columns(table)
     requested = ["probability_" + str(c) for c in classes] if classes is not None else []
@@ -210,6 +222,8 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
         ) or r.units == "unspecified":
             raise DataError("Declare a common target, sample column and age units")
         table = r.predictions
+        if isinstance(table.index, pd.RangeIndex):
+            raise DataError("Set explicit observation IDs before pairing clocks")
         if (
             not table.index.is_unique
             or table.index.hasnans
@@ -218,6 +232,9 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
             or not first.predictions.index.isin(table.index).all()
         ):
             raise DataError("Predictions need unique, identical observation IDs and unique columns")
+        checked_ids(table.index.to_series(), "observation IDs")
+        if r.sample is not None:
+            r._sample(None)
         if set(probability_columns(table)) != set(probability_columns(first.predictions)):
             raise DataError("Cannot mix targets, class labels, regression and probabilities")
         for field_name in [first.target, first.sample, "clocksmith_fold", "fold"]:
@@ -254,13 +271,6 @@ def compare_clocks(
     )
     sample = base._sample(None)
     table = base.predictions
-    if (
-        isinstance(table.index, pd.RangeIndex)
-        or table.index.astype(str).str.strip().isin([""]).any()
-    ):
-        raise DataError("Set explicit observation IDs before pairing clocks")
-    if table[sample].astype(str).str.strip().eq("").any():
-        raise DataError("Sample IDs must be nonempty")
     for fold in ("clocksmith_fold", "fold"):
         if fold in table and (
             table[fold].isna().any()
@@ -318,12 +328,14 @@ def ensemble(
     """Pool same-unit external predictions with strict identity and metadata checks."""
     first = _check_alignment(results)
     merged = combine([r.predictions for r in results], first.target, weights)
+    overlap = sorted({s for r in results for s in r.compatibility.get("overlap", [])})
     return TransferResult(
         merged,
         first.target,
         first.units,
         first.sample,
         "Ensemble · " + " + ".join(r.provenance for r in results),
+        compatibility={"overlap": overlap},
     )
 
 
@@ -384,8 +396,11 @@ license is implied.
         data = self.card
         key = sample or data.get("sample")
         overlap = []
-        if key in cells.obs:
-            overlap = sorted(set(cells.obs[key].astype(str)) & set(data["training_samples"]))
+        if key is not None and key in cells.obs:
+            _check_roles(data["target"], key)
+            samples = checked_ids(cells.obs[key])
+            training = checked_ids(pd.Series(data["training_samples"]), "training sample IDs")
+            overlap = sorted(set(samples) & set(training))
         age = data["target"]
         ages = pd.to_numeric(data["ages"], errors="coerce")
         outside = None
@@ -405,6 +420,8 @@ license is implied.
             warnings.append("Fractional values detected where the clock expects raw counts.")
         if not data.get("training_samples"):
             warnings.append("Training IDs unavailable. Check sample independence manually.")
+        elif key is None or key not in cells.obs:
+            warnings.append("Query sample IDs unavailable. Check sample independence manually.")
         if missing:
             warnings.append(
                 f"{len(missing)} required genes are absent. Review before zero filling."

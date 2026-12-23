@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score
 
+from ..data.quality import checked_ids
 from ..errors import DataError
 from ..evaluation import expected_value
 
@@ -15,6 +16,23 @@ from ..evaluation import expected_value
 def probability_columns(table: pd.DataFrame) -> list[str]:
     """Return the declared class order."""
     return [str(c) for c in table if str(c).startswith("probability_")]
+
+
+def _values(table: pd.DataFrame, index: pd.Index, columns: list[str]) -> np.ndarray:
+    """Read numeric predictions in reference order, checking each component before pooling."""
+    try:
+        values = table.loc[index, columns or ["predicted"]].to_numpy(dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise DataError("Predictions must be numeric") from exc
+    if not np.isfinite(values).all():
+        raise DataError("Missing or nonfinite predictions")
+    if columns and (
+        (values < 0).any()
+        or (values > 1).any()
+        or not np.allclose(values.sum(axis=1), 1, atol=1e-5)
+    ):
+        raise DataError("Class probabilities must be in [0, 1] and sum to one")
+    return values
 
 
 def combine(
@@ -33,6 +51,8 @@ def combine(
     w = np.ones(len(tables)) if weights is None else np.asarray(weights, dtype=float)
     if w.shape != (len(tables),) or not np.isfinite(w).all() or (w <= 0).any():
         raise DataError("Supply one positive finite weight per component")
+    # Normalise in two steps so the sum of finite weights cannot overflow.
+    w = w / w.max()
     w = w / w.sum()
     mean = np.zeros((len(first), len(columns) or 1))
     square = np.zeros_like(mean)
@@ -41,28 +61,26 @@ def combine(
             not t.index.is_unique
             or t.index.hasnans
             or not t.columns.is_unique
-            or not t.index.sort_values().equals(first.index.sort_values())
+            or len(t) != len(first)
+            or not first.index.isin(t.index).all()
         ):
             raise DataError("Predictions need unique, identical observation IDs and unique columns")
         if set(columns) != set(probability_columns(t)) or (not columns and "predicted" not in t):
             raise DataError("Cannot mix targets, class labels, regression and probabilities")
-        values = t.loc[first.index, columns or ["predicted"]].to_numpy(dtype=float)
-        if not np.isfinite(values).all():
-            raise DataError("Missing or nonfinite predictions")
-        if columns and (
-            (values < 0).any()
-            or (values > 1).any()
-            or not np.allclose(values.sum(axis=1), 1, atol=1e-5)
-        ):
-            raise DataError("Class probabilities must be in [0, 1] and sum to one")
+        values = _values(t, first.index, columns)
         mean += scale * values
         square += scale * values**2
+    # A table may still contain an estimate from an earlier classifier.
     out = first.copy()
+    if f"expected_{target}" in out:
+        del out[f"expected_{target}"]
     if columns:
         out[columns] = mean
         out["predicted"] = np.asarray(labels)[mean.argmax(axis=1)]
         expected = expected_value(mean, labels)
         if expected is not None:
+            if not np.isfinite(expected).all():
+                raise DataError("Expected ages must be finite")
             out[f"expected_{target}"] = expected
     else:
         out["predicted"] = mean[:, 0]
@@ -75,7 +93,7 @@ def sample_scores(table: pd.DataFrame, target: str, sample: str) -> pd.DataFrame
     """Compute per-sample accuracy and errors of mean age estimates."""
     if any(c not in table or table[c].isna().any() for c in (sample, target)):
         raise DataError("Scoring requires complete target and sample columns")
-    key = table[sample].astype(str)
+    key = checked_ids(table[sample])
     y = table[target].astype(str)
     if y.groupby(key).nunique().ne(1).any():
         raise DataError("Scoring requires a single true age per independent sample")
@@ -85,8 +103,11 @@ def sample_scores(table: pd.DataFrame, target: str, sample: str) -> pd.DataFrame
         scores["accuracy"] = table.predicted.astype(str).eq(y).groupby(key).mean()
     value = f"expected_{target}" if columns else "predicted"
     if value in table:
+        observed = pd.to_numeric(scores.observed, errors="coerce")
+        if not np.isfinite(observed).all():
+            raise DataError("Age errors require finite numeric targets")
         scores["estimate"] = table[value].groupby(key).mean()
-        scores["error"] = scores.estimate - pd.to_numeric(scores.observed)
+        scores["error"] = scores.estimate - observed
         scores["mae"] = scores.error.abs()
     return scores
 
