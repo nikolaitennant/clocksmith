@@ -87,11 +87,14 @@ To reproduce the installation test in a clean checkout, use `uv build --wheel` a
 python -m pip install "clocksmith[xgboost,shap,tune]" "shap>=0.50"
 ```
 
-For XGBoost 3.1 or later, use SHAP 0.50 or later to explain a model.
+The XGBoost extra installs version 3.2 or later. In our checks, XGBoost
+3.0.5 and 3.1.0 could train a model but failed to save it with scikit-learn
+1.8.0 and 1.9.1. If you are reproducing an older study, keep the original
+environment and model files intact.
+
+To explain XGBoost models, use SHAP 0.50 or later in a NumPy 2 environment.
 Earlier SHAP releases can fail to read the starting scores for multiple
-classes. SHAP 0.50 requires NumPy 2 or later. If an existing study needs
-NumPy 1, keep its environment intact and use a separate one for the new
-analysis. Training and prediction alone do not require SHAP.
+classes. Training and prediction alone do not require SHAP.
 
 The `batch-correction` extra keeps PyTorch below 2.16, because scvi-tools
 does not yet import with newer releases. If that conflicts with the rest of

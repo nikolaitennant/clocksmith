@@ -784,8 +784,8 @@ requires-dist = [
     { name = "torch", specifier = ">=2.6" },
     { name = "torch", marker = "extra == 'all'", specifier = "<2.16" },
     { name = "torch", marker = "extra == 'batch-correction'", specifier = "<2.16" },
-    { name = "xgboost", marker = "extra == 'all'", specifier = ">=2.0" },
-    { name = "xgboost", marker = "extra == 'xgboost'", specifier = ">=2.0" },
+    { name = "xgboost", marker = "extra == 'all'", specifier = ">=3.2" },
+    { name = "xgboost", marker = "extra == 'xgboost'", specifier = ">=3.2" },
 ]
 provides-extras = ["all", "batch-correction", "lab", "shap", "tune", "xgboost"]
 

@@ -39,7 +39,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-xgboost = ["xgboost>=2.0"]
+# Older wrappers can fit a model but fail to save it with scikit-learn 1.8+.
+xgboost = ["xgboost>=3.2"]
 shap = ["shap>=0.47"]
 # pyro, which scvi-tools imports, calls torch.jit.script, and PyTorch 2.16 no
 # longer exposes it. Lift the bound once a pyro release works without it.

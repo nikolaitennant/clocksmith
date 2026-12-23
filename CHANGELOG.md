@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Require XGBoost 3.2 or later in the optional XGBoost extra to avoid failures when saving models with recent scikit-learn versions.
 - Require SHAP 0.47 or later for the explanation and notebook extras. Explain how to resolve an incompatible XGBoost model reader.
 - Preserve gene importance scores across CSV reloads, including when SHAP returns single-precision values.
 - Recompute gene importance if the CSV has been edited or replaced since the corresponding SHAP values were saved.
