@@ -80,16 +80,18 @@ def _overview(result: GeneReplication) -> str:
 
     rows = []
     for _, row in result.summary.iterrows():
-        value = f"{row.agreement:.1%}" if row.measured else "—"
+        value = f"{row.agreement_points:g} of {row.selected} points"
+        rate = f"{row.agreement:.1%} among measured" if row.measured else "No agreement estimate"
         note = f"{row.measured}/{row.selected} measured"
         if not row.coverage_ok:
             note += " · low coverage"
         signed = f"{row.signed_rho:+.3f}" if row.series_measured else "—"
-        score = row.agreement if row.measured else 0.0
+        score = row.agreement_points / row.selected
         rows.append(
             f'<section class="panel"><strong>{escape(row.panel)}</strong>'
             f'<span>{value}</span><i style="--share:{score:.4%}"></i>'
-            f"<small>{note} · {row.agree} agree · {row.oppose} oppose · {row.ties} tied</small>"
+            f"<small>{note} · {rate}</small>"
+            f"<small>{row.agree} agree · {row.oppose} oppose · {row.ties} tied</small>"
             f"<small>Signed rho {signed} ({row.series_measured} genes)</small></section>"
         )
     return """
@@ -145,8 +147,11 @@ def write_replication(result: GeneReplication, path: Path) -> Path:
         + _warnings(list(result.warnings))
         + "<h2>Fixed gene panels</h2>"
         + _overview(result)
-        + f"<p>Minimum endpoint coverage {result.min_coverage:.0%}. Missing or silent genes "
-        "are not replaced. Ties receive half credit. Signed rho averages correlation with "
+        + "<p>Each match earns one point and a tie earns half. The bar shows points out of "
+        "all selected genes. The percentage uses only genes measured in both studies. "
+        "Unmeasured genes earn no points and do not count as opposing changes. "
+        f"Minimum endpoint coverage {result.min_coverage:.0%}.</p>"
+        "<p>Signed rho averages correlation with "
         "age across all target age means, oriented by the source endpoint change. "
         "The series can include genes seen only at intermediate target ages.</p>"
         + (

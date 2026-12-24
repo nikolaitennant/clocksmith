@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show points earned across each original gene list alongside agreement among measured genes. The existing `agreement` column keeps its definition.
 - Keep the evaluation cohort separate from the run selected by `evaluate best`. Check for copies of the training matrix and use the saved expression layer for prediction, including in versioned packages. Override it with `--layer` when the query uses another name.
 - Verify the dataset and cell filters before ranking runs. Resumed searches check their settings, split and inputs. Extending a random or TPE search continues its sequence of trial seeds.
 - Flag disconnected age and batch groups. Grouped studies and gene trajectories check whether multiple retained samples represent a single subject. Matched comparisons with repeated subjects across strata now omit the pooled interval and estimate.

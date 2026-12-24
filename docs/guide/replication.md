@@ -74,6 +74,9 @@ target.leave_one_out(["gene-1", "gene-5"])
 
 Open `index.html` in a browser. Select a gene and look for early increases followed by late decreases. Use the same units in both studies. Different age ranges generate a warning. Request exact ages to analyze a shorter window. An absent age stops the comparison.
 
+Suppose you select ten genes with each method. Six changes agree on each list. The first assay measures only those six genes. The second measures all ten and the other four changes disagree. The measured agreement is 100% versus 60%, yet both lists earn six points out of ten. The four missing measurements leave the first comparison uncertain.
+
+- **Points** (`agreement_points`) sum the scores across the original selection. Compare the points with `selected`. Unmeasured genes earn no points and count as neither matches nor contradictions.
 - **Coverage** is the number of uniquely mapped genes detected at one or both endpoints in each study divided by the number selected. Missing genes stay on the list. Low coverage is flagged even if the measured genes agree.
 - **Agreement** is the mean score over measured genes. Matching directions score one, opposite directions zero and ties half. Differences up to 1e-12 on the log₂(1 + CPM) scale count as numerical ties when ranking ages, comparing endpoints and omitting samples. Larger differences can still be biologically small. Inspect the actual effects.
 - **Signed rho** uses the Spearman correlation between age and the mean target expression at each age, oriented by the source endpoint change. A constant series or a zero source change scores zero. Genes seen only at intermediate target ages may contribute here. Check `series_measured`. With only two ages this score provides no additional trajectory evidence.

@@ -189,6 +189,7 @@ def _summary(table: pd.DataFrame, threshold: float) -> dict[str, Any]:
         "oppose": int(score.eq(0).sum()),
         "ties": int(score.eq(0.5).sum()),
         "agreement": score.mean(),
+        "agreement_points": float(score.sum()),
         "series_measured": int(table.signed_rho.count()),
         "signed_rho": table.signed_rho.mean(),
     }
@@ -219,9 +220,12 @@ def replicate_genes(
 ) -> GeneReplication:
     """Test fixed gene lists for directional agreement in an independent cohort.
 
-    Each panel keeps its original denominator. A gene must have a unique ID
-    and some expression at either endpoint in each study to score agreement.
-    Ties count half. For the signed Spearman trend the target can be detected
+    A gene needs a unique ID and expression at either endpoint in each study
+    to score agreement. A match earns one point and a tie earns half.
+    The summary reports agreement_points out of the full number selected
+    and agreement as the mean over measured genes only. Unmeasured genes
+    earn no points and do not count as opposing changes.
+    For the signed Spearman trend the target can be detected
     at any age. Positive scores indicate agreement with the source direction.
     Below min_coverage the endpoint result is descriptive and flagged. Omit
     one sample at a time while keeping panels, windows and eligible genes fixed.

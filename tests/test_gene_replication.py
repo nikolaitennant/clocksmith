@@ -117,12 +117,32 @@ def test_mapping_keeps_original_depth_and_exact_ids():
     result = cs.replicate_genes(trajectory(), target, {"test": ["nan", "flat", "other", "absent"]})
     r = result.summary.iloc[0]
     assert r.agreement == 0.75
+    assert r.agreement_points == 1.5
     assert r.measured == 2
     assert r.ties == 1
     assert not r.coverage_ok
     assert result.genes.target_status.tolist() == ["detected", "detected", "ambiguous", "absent"]
     assert result.genes.agreement.isna().sum() == 2
     assert any("inconclusive" in w for w in result.warnings)
+
+
+def test_equal_points_can_have_different_measured_agreement(tmp_path):
+    target = cohort("b")
+    target.var_names = ["down", "nan", "flat", "off", "mid", "reserve"]
+    result = cs.replicate_genes(
+        trajectory(),
+        cs.age_trajectory(prepare(target)),
+        {"partial": ["reserve", "absent"], "complete": ["reserve", "down"]},
+        output=tmp_path,
+    )
+    summary = result.summary.set_index("panel")
+    assert summary.agreement_points.to_dict() == {"partial": 1, "complete": 1}
+    assert summary.agreement.to_dict() == {"partial": 1, "complete": 0.5}
+    assert summary.oppose.to_dict() == {"partial": 0, "complete": 1}
+    page = (tmp_path / "index.html").read_text(encoding="utf8")
+    assert page.count("1 of 2 points") == 2
+    assert "100.0% among measured" in page
+    assert "50.0% among measured" in page
 
 
 def test_intermediate_expression_and_no_eligible_genes(tmp_path):
@@ -135,7 +155,9 @@ def test_intermediate_expression_and_no_eligible_genes(tmp_path):
         output=tmp_path,
     )
     assert result.summary.measured.tolist() == [0, 0]
+    assert result.summary.agreement_points.tolist() == [0, 0]
     assert result.summary.agreement.isna().all()
+    assert "No agreement estimate" in (tmp_path / "index.html").read_text(encoding="utf8")
     assert result.summary.series_measured.tolist() == [1, 0]
     assert result.omissions.empty
     assert result.genes.target_status.tolist() == ["zero", "intermediate_only", "absent"]
