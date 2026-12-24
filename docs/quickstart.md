@@ -1,6 +1,12 @@
 # Quick start
 
-The first example predicts age from one expression profile per animal. It runs on CPU with the [base installation](installation.md) and requires no download. For a version with a plot, [open the notebook](installation.md#optional-notebooks).
+The first example predicts age from one expression profile per animal. It runs on a CPU with the [base installation](installation.md). The package generates the data locally.
+
+```bash
+clocksmith demo
+```
+
+Open `results/demo/index.html` to see how the clock compares with two simple controls. The Python steps below take you through the same study and save a separate report in `results/quickstart`. For a version with a plot, [open the notebook](installation.md#optional-notebooks).
 
 ## Inspect a cohort
 

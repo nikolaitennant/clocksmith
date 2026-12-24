@@ -4,8 +4,8 @@ message: >-
   If you use Clocksmith, please cite the software. For the original
   TimeFlies work, please also cite the paper below.
 type: software
-version: 0.3.0
-date-released: 2026-12-23
+version: 0.4.0
+date-released: 2026-12-24
 url: https://nikolaitennant.com/clocksmith/
 authors:
   - family-names: Tennant

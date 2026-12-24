@@ -26,16 +26,21 @@ If Windows restricts script activation, use `.\.venv\Scripts\python.exe` for `py
 
 ## Install Clocksmith
 
-For a first run, install the notebook tools and open the quickstart.
+Start with the base package in your activated environment.
+
+```bash
+python -m pip install clocksmith
+clocksmith demo
+```
+
+Open `results/demo/index.html` to compare predictions for 18 simulated animals. Run `clocksmith catalog` to list the models and recipes or follow the [Python quickstart](quickstart.md).
+
+## Optional notebooks
 
 ```bash
 python -m pip install "clocksmith[lab]"
 clocksmith launch
 ```
-
-For Python scripts or the command line alone, use `python -m pip install clocksmith`. Run `clocksmith catalog` to list the models and recipes, then try the [Python quickstart](quickstart.md).
-
-## Optional notebooks
 
 The `lab` extra includes JupyterLab, ipywidgets for the data check and SHAP for gene comparisons. If you already use Jupyter, install the extra in your notebook kernel's environment.
 
@@ -142,7 +147,7 @@ clocksmith init          # writes clocksmith.yaml, the full set of options
 
 ## Install a specific release
 
-For a reproducible study, pin a version with `python -m pip install "clocksmith[lab]==0.3.0"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install "./clocksmith-0.3.0-py3-none-any.whl[lab]"` with the filename you downloaded.
+For a reproducible study, pin a version with `python -m pip install "clocksmith==0.4.0"`. Include the notebooks with `python -m pip install "clocksmith[lab]==0.4.0"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install ./clocksmith-0.4.0-py3-none-any.whl`.
 
 ## For development
 

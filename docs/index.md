@@ -6,27 +6,16 @@ Build an aging clock from single-cell or single-nucleus RNA sequencing data, tes
 
 ## Can a clock predict the age of a new animal?
 
-This example uses 432 cells from 18 simulated animals. It sums the counts for each animal and fits a ridge regression model. Each animal gets one prediction from a model trained without any of its cells.
+Try a study with 432 simulated cells from 18 animals.
 
-```python
-import clocksmith as cs
-
-cells = cs.datasets.synthetic()
-study = cs.prepare(
-    cells, age="age", sample="animal",
-    units="months", layer="X",
-)
-plan = cs.plan(
-    study.bulk(), models=["ridge"],
-    task="regression", folds=3,
-    device="cpu",
-    output="results/quickstart",
-)
-result = cs.run_plan(plan)
-print(result.scores()["unit_mae"])
+```bash
+python -m pip install clocksmith
+clocksmith demo
 ```
 
-The number you get is the mean absolute error in months. In `results/quickstart/index.html`, look under **Simple controls**. How well could you predict age from sequencing depth alone? [Read the results](quickstart.md#could-sequencing-depth-explain-the-result).
+Clocksmith adds up the counts for each animal and fits a ridge regression model. Each animal gets one prediction from a model trained without its cells.
+
+Open `results/demo/index.html` and compare the error in months with the error from using sequencing depth alone. [Walk through the Python code](quickstart.md) or [read the results](guide/results.md).
 
 ## What does an age prediction mean?
 

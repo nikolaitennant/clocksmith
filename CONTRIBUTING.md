@@ -4,13 +4,15 @@
 
 The Python package lives in [src/clocksmith](src/clocksmith/). Start with
 [`__init__.py`](src/clocksmith/__init__.py) to find the implementation of a
-public function, or [`cli.py`](src/clocksmith/cli.py) for a command.
+public function, or [`cli/parser.py`](src/clocksmith/cli/parser.py) for a command.
 
 | If you want to change… | Start here, relative to `src/clocksmith/` |
 | --- | --- |
 | How counts are checked and turned into model inputs | `data/checks.py`, `data/quality.py`, `data/prepare.py` |
 | Which genes the model sees during training | `data/genes.py` |
-| A single fit and its saved results | `pipeline.py`, `config.py`, `results.py` |
+| What happens when you run a command | `cli/studies.py` for grouped studies and the demo, `cli/runs.py` for individual runs |
+| Training, evaluation and prediction | `pipeline/training.py` for fitting, `pipeline/scoring.py` for applying a fitted model |
+| Finding and loading a saved run | `pipeline/runs.py`, `config.py`, `results.py` |
 | An estimator or network | `models/base.py` for the interface, `models/classical.py`, `models/networks.py` or `models/extensions.py` for implementations |
 | How samples stay together during model selection | `studies/folds.py`, `studies/tuning.py`, `studies/engine.py` |
 | Whether a cohort matches a saved clock | `studies/query.py` for sample identity, pooling and gene coverage |

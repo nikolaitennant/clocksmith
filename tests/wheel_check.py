@@ -103,6 +103,8 @@ def check_wheel() -> None:
         subprocess.run(["uv", "pip", "install", "--python", python, wheel], check=True, cwd=folder)
         subprocess.run(["uv", "pip", "check", "--python", python], check=True, cwd=folder)
         subprocess.run([cli, "--version"], check=True, cwd=folder)
+        subprocess.run([cli, "demo"], check=True, cwd=folder)
+        assert (folder / "results/demo/index.html").is_file()
         subprocess.run(
             [python, "-I", Path(__file__).resolve(), "--installed"], check=True, cwd=folder
         )

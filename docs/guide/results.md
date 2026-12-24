@@ -1,6 +1,26 @@
 # The results folder
 
-Everything clocksmith writes about a dataset goes in one folder,
+## Grouped studies
+
+Open `index.html` in the study's output folder. For `clocksmith demo`, that is
+`results/demo/index.html`. Start by comparing the clock with the simple controls
+on the same held-out samples. Then check which samples had the largest errors.
+
+| Question | File |
+|---|---|
+| Which samples were used for training, validation and testing in each fold? | `splits.csv` |
+| How did the clock do on each sample? | `samples.csv` for summaries and `predictions.csv` for individual predictions |
+| How well did simpler predictors do? | `controls.csv` |
+| How were models selected? | `validation.csv` and `leaderboard.csv` for selection, `outer.csv` for the test results by fold |
+| What would I need to repeat the study? | `study.yaml`, `reproduce.txt` and the original inputs |
+| What should I report? | `methods.md` and `model-card.md` |
+
+The held-out scores describe the selection procedure. To test the saved clock
+on new data, keep the study folder intact and follow the [transfer guide](transfer.md).
+
+## Single runs
+
+For commands such as `clocksmith train`, the dataset has its own folder,
 `<output.root>/<dataset>/`, named after the data file (or `data.name`).
 `output.root` is `results` unless you change it.
 

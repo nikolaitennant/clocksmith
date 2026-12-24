@@ -1,24 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-- Check subject IDs when scoring and comparing external predictions. Multiple libraries from one donor can no longer count as independent samples when Clocksmith recognises the donor column.
-- Show points earned across each original gene list alongside agreement among measured genes. The existing `agreement` column keeps its definition.
-- Keep the evaluation cohort separate from the run selected by `evaluate best`. Check for copies of the training matrix and use the saved expression layer for prediction, including in versioned packages. Override it with `--layer` when the query uses another name.
-- Verify the dataset and cell filters before ranking runs. Resumed searches check their settings, split and inputs. Extending a random or TPE search continues its sequence of trial seeds.
-- Flag disconnected age and batch groups. Grouped studies and gene trajectories check whether multiple retained samples represent a single subject. Matched comparisons with repeated subjects across strata now omit the pooled interval and estimate.
-- Use recorded cell counts in composition controls and contrasts after pooling by cell type. For imported cell-type profiles, pass the counts column with `cell_count`.
-- Restore links to local notebooks, examples and guides in the installed HTML catalog.
-- Check the expression layer and sample count before scoring a new cohort. Pseudobulk clocks check the grouping and minimum cell count, and report how many samples and profiles remain. Use `--aggregated` for pre-pooled rows.
-- Reject scores with incomplete predictions, conflicting class probabilities or samples split across folds. Transfer reports check the current predictions against their summaries and protect existing study results.
-- Run the TimeFlies notebook's CPU simulation to see how recognising a library can look like predicting age.
-- Read the test and validation units, weighting and group overlap alongside scores. The TimeFlies preset can read library IDs from atlas barcodes.
-- Use a new dataset name when changing how cells are grouped. Incompatible saved splits now stop training. Rescoring checks the original input signature, and runs with a changed split fingerprint no longer compete for `best`.
-- Check a new gene panel with `fit.panel_sensitivity(genes)`. Replay the original held-out samples and see how much each prediction moves, alongside the change in error.
-- Reject a misspelled missing-gene policy, duplicate observation or gene IDs and attempts to fill a model's entire input with zeros when genes are absent. The transfer check now counts rows with no expression in matching genes.
-- Reject ambiguous gene ranking files before comparing lists. Duplicate score columns, shifted rows and padded gene IDs can change which genes rank highest.
-- Preserve donor IDs such as `01` and `1` in CSV and TSV annotations. Reject duplicate headers and extra fields that could shift labels onto the wrong cells. If you used numeric-looking IDs, check the donor count against your original records before interpreting older runs.
-- Keep logistic regression strength, Matrix Market loading and cached gene scores consistent across newer scikit-learn, SciPy and pandas versions.
+### Try a clock and read the results
+
+- Run `clocksmith demo` with the base install. It fits a ridge clock on 18 simulated animals and writes a local report. Run `clocksmith` for help.
+- Compare held-out performance with simple controls at the top of each grouped report. The report explains the units, weighting and which direction is better.
+- Open the TimeFlies notebook to see how recognizing a library can look like predicting age. The preset can also read library IDs from atlas barcodes.
+- Follow the installed catalog links to local notebooks, examples and guides. The contributor guide maps the new `cli/` and `pipeline/` packages. Public imports stay the same.
+
+### Check the inputs and the split
+
+- Preserve IDs such as `01` and `1` in annotation tables. Reject malformed rows, duplicate headers and ambiguous age or sample fields, including names that differ only in case.
+- Flag disconnected age and batch groups. Check for repeated subjects in grouped studies, external scores and gene trajectories. Omit pooled estimates for matched comparisons that reuse subjects across strata.
+- Use original cell counts for composition controls and contrasts after pooling by cell type. Supply `cell_count` when importing pooled profiles.
+- Verify the data, filters and split before ranking or rescoring runs. Resumed searches check their settings and inputs, and extending a random or TPE search continues its sequence of trial seeds.
+- Keep model penalties, Matrix Market loading and cached gene scores consistent across supported scikit-learn, SciPy and pandas versions.
+
+### Test transfer to new samples and gene panels
+
+- Keep external queries separate from model selection. Check for copies of the training matrix, preserve the saved expression layer and check the grouping and minimum cell count for pooled clocks. Use `--layer` to change the layer name or `--aggregated` for pre-pooled rows.
+- Reject incomplete predictions, conflicting probabilities, samples split across folds and inconsistent transfer summaries. Protect existing study results when writing transfer reports.
+- Use `fit.panel_sensitivity(genes)` to replay held-out predictions with a smaller gene panel. Transfer checks report rows with no expression in matching genes and reject completely missing panels, duplicate IDs and unknown missing-gene policies.
+- Reject ambiguous ranking tables. Compare agreement across the original gene lists as well as among measured genes. The existing `agreement` column keeps its definition.
+
+### Upgrading an earlier study
+
+If donor IDs looked numeric, check the donor count against the source records before interpreting earlier scores. When the grouping or inputs change, use a new study folder or dataset name and regenerate the splits. Keep the original results for comparison.
 
 ## 0.3.0
 

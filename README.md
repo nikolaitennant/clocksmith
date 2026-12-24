@@ -17,27 +17,31 @@ Clocksmith grew out of [TimeFlies](docs/timeflies.md), our research on aging in 
 
 ## Quickstart
 
-Use Python 3.12 in a [virtual environment](docs/installation.md#create-an-environment). The example needs only a CPU. It includes 432 simulated cells from 18 animals.
+Use Python 3.12 in a [virtual environment](docs/installation.md#create-an-environment). This example runs on a CPU with 432 simulated cells from 18 animals.
 
 ```bash
 python -m pip install clocksmith
+clocksmith demo
 ```
+
+Open `results/demo/index.html`. Each animal gets one prediction from a model trained without its cells. Compare the clock's error in months with two simpler approaches. One guesses the median age of the training animals. The other uses only the total RNA count. The [walkthrough](docs/quickstart.md) explains why that can work.
+
+## Run the same study in Python
 
 ```python
 import clocksmith as cs
 
 cells = cs.datasets.synthetic()
 study = cs.prepare(cells, age="age", sample="animal", units="months", layer="X")
-plan = cs.plan(
-    study.bulk(), models=["ridge"], task="regression",
+result = study.bulk().benchmark(
+    models=["ridge"], task="regression",
     folds=3, device="cpu", output="results/quickstart",
 )
-result = cs.run_plan(plan)
 print(result.predictions["animal"].nunique())  # 18
 print(result.scores()["unit_mae"])  # Mean absolute error in months
 ```
 
-Each animal gets one prediction from a model trained without its cells. Open `results/quickstart/index.html` and compare the clock with `depth` under **Simple controls**. In this simulation, older animals tend to have higher RNA counts. The [walkthrough](docs/quickstart.md) explains how that can help a model guess age.
+Ready to use your own counts? Start with `clocksmith inspect cells.h5ad` and [identify the age, count layer and donor columns](docs/guide/your-data.md). The simulation illustrates how to test a clock. Performance on real samples needs a separate evaluation.
 
 Prefer a notebook? Run `python -m pip install "clocksmith[lab]"` followed by `clocksmith launch`. Select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
 

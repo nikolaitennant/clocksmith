@@ -12,6 +12,60 @@ from clocksmith.data import io
 from tests.conftest import make_adata
 
 
+def test_no_arguments_explains_how_to_start(capsys):
+    assert main([]) == 0
+    help_text = capsys.readouterr().out
+    assert "clocksmith demo" in help_text
+    assert "clocksmith inspect" in help_text
+
+
+def test_malformed_override_is_a_command_line_error(capsys):
+    with pytest.raises(SystemExit) as error:
+        main(["train", "-s", "cnn.filters=[32,64"])
+    assert error.value.code == 2
+    assert "invalid YAML value for 'cnn.filters'" in capsys.readouterr().err
+
+
+def test_demo_reports_errors_for_held_out_animals(tmp_path, capsys):
+    folder = tmp_path / "first study"
+    assert main(["demo", "--output", str(folder)]) == 0
+    captured = capsys.readouterr()
+    output = captured.out
+    assert "Training ridge" not in captured.err
+    assert "Simulated" in output
+    assert "18 animals" in output
+    assert str((folder / "index.html").resolve()) in output
+    report = (folder / "index.html").read_text(encoding="utf8")
+    assert "Simulated counts" in report
+    assert "Mean absolute error (months)" in report
+    assert report.index("Simple controls") < report.index("Validation ranking")
+    assert "clocksmith demo" in (folder / "reproduce.txt").read_text(encoding="utf8")
+    samples = pd.read_csv(folder / "predictions.csv")
+    assert len(samples) == samples.animal.nunique() == 18
+    splits = pd.read_csv(folder / "splits.csv")
+    for fold, group in splits.groupby("fold"):
+        test = group[group.partition == "test"]
+        assert set(test["sample"]) == set(samples[samples.clocksmith_fold == fold].animal)
+        assert group["sample"].is_unique
+    mae = (samples.predicted - samples.age).abs().mean()
+    assert f"{mae:.2f}" in output
+    controls = pd.read_csv(folder / "controls.csv")
+    for control in ("median", "depth"):
+        part = controls[controls.control == control]
+        assert set(part["sample"]) == set(samples.animal)
+        error = (part.predicted - part.observed).abs().mean()
+        assert f"{error:.2f}" in output
+
+
+def test_demo_leaves_other_files_alone(tmp_path, capsys):
+    report = tmp_path / "index.html"
+    report.write_text("keep this", encoding="utf8")
+    assert main(["demo", "--output", str(tmp_path)]) == 1
+    assert "--output" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == [report]
+    assert report.read_text(encoding="utf8") == "keep this"
+
+
 @pytest.fixture
 def config_file(project, tmp_path):
     path = tmp_path / "config.yaml"

@@ -280,10 +280,8 @@ def _held_out_results(result: Benchmark, units: pd.DataFrame, unit_intervals: pd
     return body
 
 
-def _input_checks(result: Benchmark, ctrl: pd.DataFrame) -> str:
+def _control_comparison(result: Benchmark, ctrl: pd.DataFrame) -> str:
     p = result.plan
-    support = study_support(p)
-    support.to_csv(p.output / "feature-support.csv")
     regression = p.task == "regression"
     metric = "unit_mae" if regression else "unit_accuracy"
     clock = result.scores()[metric]
@@ -292,23 +290,60 @@ def _input_checks(result: Benchmark, ctrl: pd.DataFrame) -> str:
     caution = []
     if as_good.any():
         caution.append(
-            "Controls matching or beating the clock on the same test samples: "
+            "Controls matching or beating the clock on the same test samples include "
             + ", ".join(baseline.index[as_good])
             + ". Check for confounding."
         )
+    if regression:
+        label = f"Mean absolute error ({p.study.units})"
+        meaning = "Lower is better. Predictions are averaged within each sample before scoring."
+    else:
+        label = "Mean accuracy"
+        meaning = "Higher is better. Accuracy is calculated within each sample first."
+    comparison = pd.concat([pd.Series({"Clock": clock}), baseline[metric]])
+    comparison = comparison.rename(
+        index={
+            "median": "Training median",
+            "majority": "Training majority",
+            "depth": "Sequencing depth",
+        }
+    )
     return (
-        "<h2>Simple controls</h2><p>One vote per sample. These controls were "
-        f"excluded from selection. Clock {metric} = {clock:.4g}. See "
-        '<a href="controls.csv">controls.csv</a> for training matches and fallbacks.</p>'
+        f"<h2>Simple controls</h2><p>{meaning} Each sample has equal weight.</p>"
+        + _table(comparison.rename_axis("Predictor").reset_index(name=label))
         + _warnings(caution)
-        + _table(baseline.reset_index())
-        + "<h2>Feature ranges</h2><p>Sample means of the supplied inputs, before model "
+        + "<p>Controls were excluded from model selection. See "
+        '<a href="controls.csv">controls.csv</a> for training matches and fallbacks.</p>'
+    )
+
+
+def _feature_ranges(result: Benchmark) -> str:
+    support = study_support(result.plan)
+    support.to_csv(result.plan.output / "feature-support.csv")
+    return (
+        "<h2>Feature ranges</h2><p>Sample means of the supplied inputs, before model "
         "transforms. Largest absolute deviations in training standard deviations are shown "
         "first. Training constants that change are counted separately. A range violation "
         "alone does not invalidate a prediction. "
         '<a href="feature-support.csv">All test samples</a></p>'
         + _table(support.sort_values("max_abs_z", ascending=False).reset_index(), 5)
     )
+
+
+def _study_header(result: Benchmark, samples: int) -> str:
+    p = result.plan
+    s = p.study
+    body = (
+        f"<p>{samples:,} held-out samples · {len(result.predictions):,} "
+        f"profiles · {len(p.folds)} folds · {p.preview()['fits']} fits</p>"
+    )
+    if source := p.details.get("source"):
+        body += f"<p>{escape(source)}</p>"
+    body += _warnings(list(s.check.warnings))
+    if s.parent:
+        body += '<p><a href="input-cells/review.html">Review input cells</a>.</p>'
+        body += _warnings(list(s.parent.check.warnings))
+    return body
 
 
 def write_benchmark(result: Benchmark) -> Path:
@@ -326,7 +361,7 @@ def write_benchmark(result: Benchmark) -> Path:
     per_group = _by_group(result)
     board = result.leaderboard()
     ctrl = controls(p)
-    checks = _input_checks(result, ctrl)
+    checks = _control_comparison(result, ctrl)
     result.predictions.to_csv(path / "predictions.csv", index_label="observation")
     units.to_csv(path / "samples.csv")
     board.to_csv(path / "leaderboard.csv")
@@ -348,18 +383,12 @@ def write_benchmark(result: Benchmark) -> Path:
         (path / f"{name}.json").write_text(json.dumps(obj, indent=2), encoding="utf8")
     (path / "methods.md").write_text(_methods(result, units), encoding="utf8")
     (path / "model-card.md").write_text(result.best().describe_markdown(), encoding="utf8")
-    body = (
-        f"<p>{len(units):,} held-out samples · {len(result.predictions):,} "
-        f"profiles · {len(p.folds)} folds · {p.preview()['fits']} fits</p>"
-    )
-    body += _warnings(list(s.check.warnings))
-    if s.parent:
-        body += '<p><a href="input-cells/review.html">Review input cells</a>.</p>'
-        body += _warnings(list(s.parent.check.warnings))
+    body = _study_header(result, len(units))
     fits = pd.read_csv(path / "fits.csv", keep_default_na=False)
     warnings = fits.loc[fits.warnings.ne(""), "warnings"].nunique()
     if warnings:
         body += f'<p>Review {warnings} warnings in <a href="fits.csv">fits.csv</a>.</p>'
+    body += checks
     body += _held_out_results(result, units, unit_intervals)
     body += (
         f"<h2>Validation ranking</h2><p>Ranked by {escape(p.objective)}. The saved "
@@ -371,7 +400,7 @@ def write_benchmark(result: Benchmark) -> Path:
     if "ensemble" in board.index:
         body += "<p>Ensembles reuse their component fits. The times exclude prediction.</p>"
     body += "<h2>Test results by fold</h2>" + _table(result.choices)
-    body += checks
+    body += _feature_ranges(result)
     body += "<h2>Where the clock struggles</h2>" + _table(
         units.sort_values(
             "mae" if "mae" in units else "accuracy", ascending="mae" not in units

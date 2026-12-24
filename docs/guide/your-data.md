@@ -5,6 +5,15 @@ of the biological sample that contributed each cell. In an
 [AnnData](https://anndata.readthedocs.io/) file those labels belong in `.obs`.
 Use the column names and units from your dataset.
 
+```bash
+clocksmith inspect my_cells.h5ad
+```
+
+Check the suggested fields against the study records. For a test on new
+donors, choose the donor ID even if each donor has several library IDs.
+If both `age` and `AGE` exist, specify the exact name for the age you mean.
+The example below assumes ages in years and a raw count layer called `counts`.
+
 ```python
 import clocksmith as cs
 
