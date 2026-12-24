@@ -75,6 +75,24 @@ def installed_test() -> None:
     assert not cs.inspect_data(cells)["layers"]
     assert study.bulk().cells.n_obs == 10
 
+    # The assay covers one of two genes but only a tenth of the absolute weight.
+    weights = pd.Series([9, -1], index=["A", "B"])
+    panel = cs.coefficient_coverage(weights, available=["B"])
+    assert panel["coverage"] == 0.5
+    assert panel["coefficient_coverage"] == 0.1
+
+    # Two cells from a single animal count once. An age on a cut starts the next band.
+    readings = pd.DataFrame(
+        {"animal": ["a", "a", "b", "c"], "age": [3, 3, 5, 10], "predicted": [1, 3, 8, 9]}
+    )
+    transfer = cs.import_predictions(
+        readings, sample="animal", target="age", units="months", provenance="simulation"
+    )
+    bands = transfer.age_errors(cuts=[10])
+    assert bands.samples.tolist() == [2, 1]
+    np.testing.assert_allclose(bands.mean_error, [1, -1])
+    np.testing.assert_allclose(bands.mae, [2, 1])
+
     # Exercise the installed package with freshly resolved pandas and the bundled chart.
     def cohort(seed: int) -> cs.AgeTrajectory:
         raw = cs.datasets.synthetic(seed=seed)
