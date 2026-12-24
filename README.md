@@ -9,24 +9,38 @@
 
 Clocksmith is a Python toolkit for building, interpreting and testing aging clocks from single-cell and single-nucleus RNA sequencing data.
 
-**Will a clock work on an animal it has never seen?** One mouse can contribute thousands of cells. Clocksmith lets you keep them together when you split the data, compare a model with simple controls and test whether the genes it uses show the same age trends in another study.
+**Can a clock predict the age of a mouse it has never seen?** One mouse can contribute thousands of cells. If some go into training and others into testing, the model has already seen that mouse. Clocksmith can keep each animal's cells together and show how well the clock does on new animals.
 
-Clocksmith grew out of [TimeFlies](docs/timeflies.md), our research on aging in fruit flies. It includes a PyTorch implementation of the fly clock and a common workflow for testing other models on your own data.
+Give it RNA counts, ages and sample IDs. You get a report with predictions, comparisons against simple controls and a record of which samples went into each fit. You can also check whether the genes the clock uses show similar age trends in another study.
 
-[What can a clock tell us?](https://nikolaitennant.com/clocksmith/purpose.html) · [Installation](docs/installation.md) · [Notebooks](docs/notebooks.md) · [Python API](docs/reference/api.md) · [Command line](docs/reference/cli.md)
+[Documentation](https://nikolaitennant.com/clocksmith/) · [Installation](https://nikolaitennant.com/clocksmith/installation.html) · [Your own data](#use-your-own-data) · [Notebooks](https://nikolaitennant.com/clocksmith/notebooks.html) · [Python API](https://nikolaitennant.com/clocksmith/reference/api.html) · [Command line](https://nikolaitennant.com/clocksmith/reference/cli.html)
 
 ## Quickstart
 
-Use Python 3.12 in a [virtual environment](docs/installation.md#create-an-environment). This example runs on a CPU with 432 simulated cells from 18 animals.
+Start in a [Python 3.12 virtual environment](https://nikolaitennant.com/clocksmith/installation.html#create-an-environment). The demo runs on a CPU and generates 432 simulated cells from 18 animals.
 
 ```bash
 python -m pip install clocksmith
 clocksmith demo
 ```
 
-Open `results/demo/index.html`. Each animal gets one prediction from a model trained without its cells. Compare the clock's error in months with three simple alternatives. Two guess the median or mean age of the training animals. The third uses only the total RNA count. The [walkthrough](docs/quickstart.md) explains why that can work.
+Each animal gets one prediction from a model trained without its cells. Here is an example run.
+
+```text
+Mean absolute error per animal in months (lower is better)
+  Ridge clock          3.29
+  Sequencing depth     2.39
+  Training median      7.00
+  Training mean        7.33
+```
+
+The ridge clock beat guessing the median age, but **total RNA counts alone did better**. Older animals have higher counts in this simulation. That's why Clocksmith flags sequencing depth. Try this check on your own data before interpreting individual genes.
+
+Open **`results/demo/index.html`** to explore the results. In the same folder, `predictions.csv` has one row per animal and `splits.csv` shows which animals were held out in each fold. The [walkthrough](https://nikolaitennant.com/clocksmith/quickstart.html) explains the controls.
 
 ## Run the same study in Python
+
+`study.bulk()` sums the counts for each animal. Each of the three folds holds out a different set of animals for testing.
 
 ```python
 import clocksmith as cs
@@ -34,30 +48,56 @@ import clocksmith as cs
 cells = cs.datasets.synthetic()
 study = cs.prepare(cells, age="age", sample="animal", units="months", layer="X")
 result = study.bulk().benchmark(
-    models=["ridge"], task="regression",
-    folds=3, device="cpu", output="results/quickstart",
+    models=["ridge"], task="regression", folds=3,
+    device="cpu", output="results/quickstart",
 )
-print(result.predictions["animal"].nunique())  # 18
-print(result.scores()["unit_mae"])  # Mean absolute error in months
+print(result.predictions.head())
+print(round(result.scores()["unit_mae"], 2))  # 3.29 months in the example
 ```
 
-Ready to use your own counts? Start with `clocksmith inspect cells.h5ad` and [identify the age, count layer and donor columns](docs/guide/your-data.md). The simulation illustrates how to test a clock. Performance on real samples needs a separate evaluation.
+To try two [models](https://nikolaitennant.com/clocksmith/guide/models.html), use `models=["ridge", "elastic_net"]` and a new output folder. In each fold, Clocksmith uses separate validation animals to choose a model. The reported test error then measures how well that selection process worked.
 
 Prefer a notebook? Run `python -m pip install "clocksmith[lab]"` followed by `clocksmith launch`. Select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
+
+## Use your own data
+
+Run `clocksmith inspect my_cells.h5ad` to see the available matrices and labels. This example uses an AnnData file with one row per cell, one column per gene and raw counts in `.layers["counts"]`. Here's a sample of `.obs`, with age in years.
+
+| Cell ID | donor_id | donor_age |
+|---|---|---:|
+| cell_01 | D01 | 42 |
+| cell_02 | D01 | 42 |
+| cell_03 | D02 | 67 |
+
+```python
+import clocksmith as cs
+
+study = cs.prepare(
+    "my_cells.h5ad", age="donor_age", sample="donor_id",
+    units="years", layer="counts",
+)
+study.report("results/review")
+```
+
+Use `layer="X"` if the raw counts are in `.X`. Open `results/review/review.html` and check the donor count against your records. If you have multiple libraries per donor, use the donor ID to keep them together.
+
+When you're ready, run the `study.bulk().benchmark(...)` call above with a new output folder. The error will now be in years. For other formats, see [paired CSV files](https://nikolaitennant.com/clocksmith/guide/your-data.html#start-from-two-spreadsheets) or [10x and Matrix Market](https://nikolaitennant.com/clocksmith/guide/studies.html#counts-and-labels).
 
 ## Build a clock
 
 | Research task | Start here |
 |---|---|
 | Use your own AnnData or `.h5ad` file | [Check sample labels, duplicate profiles and batch effects](examples/check-data.ipynb) |
-| Compare models on the same donors | [Fit a baseline](examples/build-a-clock.ipynb), then try [another model](docs/guide/models.md) or [your own estimator](docs/guide/studies.md#change-the-model) |
-| Choose genes for follow-up | [Compare rankings across fits](examples/compare-clocks.ipynb) and [check the trends in a second study](docs/guide/replication.md) |
+| Compare models on the same donors | [Fit a baseline](examples/build-a-clock.ipynb), then try [your own estimator](https://nikolaitennant.com/clocksmith/guide/studies.html#change-the-model) |
+| Choose genes for follow-up | [Compare rankings across fits](examples/compare-clocks.ipynb) and [check the trends in a second study](https://nikolaitennant.com/clocksmith/guide/replication.html) |
 | Test a trained clock elsewhere | [Freeze the model](examples/transfer.ipynb) and [evaluate predictions on a new cohort](examples/validate-a-clock.ipynb) |
-| Repeat the analysis | [Save the study design](examples/study.yaml), [inspect the splits](docs/guide/studies.md) and [resume a queue](docs/guide/experiments.md) |
+| Repeat the analysis | [Save the study design](examples/study.yaml), [inspect the splits](https://nikolaitennant.com/clocksmith/guide/studies.html) and [resume a queue](https://nikolaitennant.com/clocksmith/guide/experiments.html) |
 
 A gene can help predict age without causing age-related changes. See [what the TimeFlies lifespan experiment tested](https://nikolaitennant.com/clocksmith/purpose.html#an-example-from-timeflies).
 
 ## Six clock recipes across four species
+
+Clocksmith grew out of [TimeFlies](https://nikolaitennant.com/clocksmith/timeflies.html), our research on aging in fruit flies. It includes a PyTorch implementation of the fly clock and a common workflow for training other clocks.
 
 | Recipe | Tissue and task | Held-out unit |
 |---|---|---|
@@ -68,7 +108,7 @@ A gene can help predict age without causing age-related changes. See [what the T
 | [HickoryDickory](examples/clock_collection.py) | Mouse brain, age in months | Mouse |
 | [PeterPan](examples/clock_collection.py) | Naked mole-rat skin, young or aged | Animal |
 
-These are [training recipes](docs/guide/collection.md). Bring the source data to fit each model. The two fly-head recipes share data. No fitted weights are included.
+These are [training recipes](https://nikolaitennant.com/clocksmith/guide/collection.html). Bring the source data to fit each model. The two fly-head recipes share data. No fitted weights are included.
 
 The [TimeFlies notebook](examples/timeflies-paper.ipynb) distinguishes the cell-level split used for comparison with the paper from the library-level test above. The [original TensorFlow repository](https://github.com/rsinghlab/TimeFlies#research-revisions) documents the research revisions.
 
