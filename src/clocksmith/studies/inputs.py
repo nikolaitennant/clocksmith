@@ -173,8 +173,13 @@ def read_data(
 
 def suggestions(obs: pd.DataFrame) -> dict[str, list[str]]:
     """Suggest plausible fields, keeping ambiguities visible."""
-    labels = {str(k).casefold(): str(k) for k in obs}
-    return {key: [labels[n] for n in matches if n in labels] for key, matches in ALIASES.items()}
+    labels: dict[str, list[str]] = {}
+    for name in obs:
+        labels.setdefault(str(name).casefold(), []).append(str(name))
+    return {
+        key: [name for alias in matches for name in labels.get(alias, [])]
+        for key, matches in ALIASES.items()
+    }
 
 
 def inspect_data(data: Source, **kwargs: Any) -> dict[str, Any]:

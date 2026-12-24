@@ -68,6 +68,17 @@ def test_qc_keeps_decisions_and_source(cells, tmp_path):
         cs.prepare(cells, layer="counts", mito_prefix="mitochondria_")
 
 
+@pytest.mark.parametrize(("role", "column"), [("age", "age"), ("sample", "animal")])
+def test_case_variants_require_an_explicit_choice(cells, role, column):
+    cells.obs[column.upper()] = 0
+    assert cs.inspect_data(cells)["suggestions"][role] == [column, column.upper()]
+    with pytest.raises(cs.DataError, match=f"Several possible {role} columns"):
+        cs.prepare(cells)
+    cells.obs[column.upper()] = cells.obs[column]
+    study = cs.prepare(cells, age="age", sample="animal")
+    assert study.check.n_samples == 12
+
+
 def test_id_and_role_failures(cells, tmp_path):
     cells.obs["library"] = cells.obs.animal
     with pytest.raises(cs.DataError, match="Several"):
