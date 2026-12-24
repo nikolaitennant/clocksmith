@@ -11,6 +11,7 @@ from .data.holdout import create_holdout
 from .data.quality import qc_cells
 from .errors import ClocksmithError, ConfigError, DataError
 from .genes import (
+    coefficient_coverage,
     compare_rankings,
     differential_expression,
     gene_importance,
@@ -75,6 +76,7 @@ __all__ = [
     "catalog",
     "check",
     "cnn_settings",
+    "coefficient_coverage",
     "compare_clocks",
     "compare_rankings",
     "create_holdout",

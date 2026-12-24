@@ -59,6 +59,36 @@ With `portable=True` (default), Clocksmith fits scVI separately on training cell
 
 Give the frozen clock raw counts in the original gene namespace. A new batch label and scvi-tools are unnecessary for inference. Every encoder gene is required even when the final predictor uses only a subset. Missing genes, fractional counts and unsupported encoder architectures raise errors. A previously corrected layer alone cannot transform future raw counts. To reproduce a historical Monte Carlo analysis, set `batch_correction.portable=false` and keep the original layer with the run. A fresh portable fit is required to export it. See [batch confounding](checks.md) before interpreting differences.
 
+## Which coefficients are missing?
+
+If you have a published linear equation, you can check its inputs before
+downloading a full expression matrix. Give each row a unique gene ID and
+each column a fit on the same scale. Remove the intercept.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+weights = pd.DataFrame(
+    {"fold_1": [9, -1, 0], "fold_2": [-9, 0, 1]}, index=["A", "B", "C"]
+)
+panel = cs.coefficient_coverage(weights, available=["B", "C"])
+print(panel["matched_genes"], panel["active_genes"])  # 2 of 3
+print(panel["coefficient_coverage"])  # 0.1
+print(panel["missing_shares"])  # {"A": 0.9}
+```
+
+Here the panel contains two of the three active genes but only 10% of
+the absolute coefficient weight. The signs for A differ between fits.
+Taking magnitudes first keeps both contributions visible. The calculation
+sums across fits, so larger coefficients carry more weight.
+
+Use the same identifiers on both sides. Keep true zero measurements and
+exclude unmeasured features inserted as placeholders. A gene participates
+if any fit gives it a nonzero coefficient. Even a zero-weight gene can
+affect normalization. Coefficient coverage alone cannot determine whether
+an assay is suitable or how much predictions will change.
+
 ## Would the new panel change the clock?
 
 Even one missing gene can matter. When a clock normalizes counts to a fixed
@@ -173,6 +203,29 @@ tables change, choose a new folder. Re-run `validate` after changing a
 prediction table so the sample summaries agree with the exported readings.
 
 Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.
+
+## Do errors cancel across ages?
+
+One mouse estimated six months too old and another six months too young
+give a mean error of zero. Their mean absolute error is six months.
+Choose the age bands before scoring and check how many animals fall in each.
+
+```python
+print(test.age_errors())
+print(test.age_errors(cuts=[6, 12]))
+```
+
+The second call groups animals by observed age in months. An animal
+aged exactly six months enters the middle band. Only occupied bands
+appear. Each animal contributes one mean prediction regardless of how
+many cells it supplied. Positive `mean_error` means the clock read too old.
+`mae` measures how far it missed in either direction.
+
+To check sites separately, retain the site column during validation
+and use `test.age_errors(cuts=[6, 12], by="site")`. Each animal must have
+one site. The summary leaves predictions unchanged. An age trend in the
+errors can arise when predictions cluster toward the center of the age
+range. It does not establish faster or slower biological aging.
 
 ## Check whether calibration helps
 

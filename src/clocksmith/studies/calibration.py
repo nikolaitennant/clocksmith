@@ -2,14 +2,67 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
+
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from ..accelerate import calibrate
+from ..data.quality import checked_ids
 from ..errors import DataError
 
 _METHODS = {"native": "reading", "linear": "linear", "bounded": "calibrated"}
+
+
+def _age_bands(cuts: object) -> pd.IntervalIndex:
+    if not isinstance(cuts, Iterable) or isinstance(cuts, str | bytes):
+        raise DataError("Supply a sequence of age cut points")
+    points = list(cuts)
+    if any(
+        isinstance(x, bool) or not isinstance(x, int | float | np.integer | np.floating)
+        for x in points
+    ):
+        raise DataError("Use numeric age cut points")
+    edges = np.array(points, dtype=float)
+    if not np.isfinite(edges).all() or (edges[1:] <= edges[:-1]).any():
+        raise DataError("Use strictly increasing finite age cut points")
+    return pd.IntervalIndex.from_breaks([-np.inf, *edges, np.inf], closed="left")
+
+
+def grouped_errors(
+    units: pd.DataFrame,
+    predictions: pd.DataFrame,
+    sample: str,
+    cuts: Sequence[float],
+    by: str | None,
+) -> pd.DataFrame:
+    """Group the per-sample readings without reweighting samples by cell count."""
+    if units.empty or "error" not in units:
+        raise DataError("Age errors require numeric observations and estimates")
+    values = units.assign(observed=pd.to_numeric(units.observed))
+    values.index.name = None
+    if not np.isfinite(values[["observed", "estimate", "error"]].to_numpy()).all():
+        raise DataError("Age errors require finite ages and estimates")
+    keys = []
+    if by is not None:
+        if by not in predictions:
+            raise DataError(f"Grouping column {by!r} is missing")
+        group = checked_ids(predictions[by], "group labels")
+        labels = group.groupby(predictions[sample].astype(str))
+        if labels.nunique().ne(1).any():
+            raise DataError(f"Each sample needs one {by!r} value")
+        values["group"] = labels.first()
+        keys.append("group")
+    values["age_band"] = pd.cut(values.observed, _age_bands(cuts))
+    keys.append("age_band")
+    return values.groupby(keys, observed=True, as_index=False).agg(
+        samples=("estimate", "size"),
+        mean_age=("observed", "mean"),
+        mean_prediction=("estimate", "mean"),
+        mean_error=("error", "mean"),
+        mae=("mae", "mean"),
+    )
 
 
 def _fit_controls(train: pd.DataFrame, held: pd.DataFrame) -> pd.DataFrame:

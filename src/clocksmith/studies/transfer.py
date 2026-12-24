@@ -60,6 +60,30 @@ class TransferResult:
         check_folds(self.predictions, key)
         return score(self.predictions, self.target, key)
 
+    def age_errors(
+        self,
+        *,
+        cuts: Sequence[float] = (),
+        by: str | None = None,
+        sample: str | None = None,
+    ) -> pd.DataFrame:
+        """Summarize signed and absolute age errors with one vote per sample.
+
+        Average predictions within each sample first. Positive mean error
+        means estimates were too old. Split by observed age with increasing
+        cut points in the target units. A value equal to a cut starts the next
+        band. Optionally group by one sample annotation, such as a study site.
+
+        Only occupied groups are returned. No model or age correction is fit.
+        For numeric age classes, estimates are probability-weighted ages.
+        """
+        from .calibration import grouped_errors
+
+        key = self._sample(sample)
+        check_folds(self.predictions, key)
+        units = sample_scores(self.predictions, self.target, key)
+        return grouped_errors(units, self.predictions, key, cuts, by)
+
     def _validation_tables(self) -> dict[str, pd.DataFrame]:
         samples = sample_scores(self.predictions, self.target, self._sample(None))
         return {

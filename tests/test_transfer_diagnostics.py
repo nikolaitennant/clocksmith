@@ -1,0 +1,155 @@
+"""The simple summaries that can hide poor coverage or biased readings."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import clocksmith as cs
+
+
+def test_coverage_keeps_opposing_folds_and_ignores_inactive_genes():
+    # Averaging signed coefficients first would make the missing gene disappear.
+    weights = pd.DataFrame(
+        {"first": [9, -1, 0, 0], "second": [-9, 0, 1, 0]}, index=["A", "B", "C", "D"]
+    )
+    report = cs.coefficient_coverage(weights, ["B", "C", "other"])
+    assert report["active_genes"] == 3
+    assert report["matched_genes"] == 2
+    assert report["coverage"] == pytest.approx(2 / 3)
+    assert report["coefficient_coverage"] == pytest.approx(0.1)
+    assert report["missing_shares"] == pytest.approx({"A": 0.9})
+    assert cs.coefficient_coverage(weights.iloc[::-1, ::-1], ["C", "B"]) == report
+
+
+def test_coefficient_units_and_exact_identifiers():
+    coef = pd.Series([1e308, -1e308, 0], index=["01", "nan", "silent"])
+    assert cs.coefficient_coverage(coef, ["1", "nan"])["missing_shares"] == {"01": 0.5}
+    assert cs.coefficient_coverage(coef, ["other"])["coefficient_coverage"] == 0
+    assert cs.coefficient_coverage(coef, coef.index)["coefficient_coverage"] == 1
+    assert cs.coefficient_coverage(coef, coef.index)["missing_shares"] == {}
+
+
+@pytest.mark.parametrize("genes", [["A", "A"], [" A"], ["A", None], ["A", 2], "ABC"])
+def test_reject_bad_panel_identity(genes):
+    with pytest.raises(cs.DataError):
+        cs.coefficient_coverage(pd.Series([1], index=["A"]), genes)
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [
+        pd.Series([1, -2], index=["A", "A"]),
+        pd.Series([1, np.nan], index=["A", "B"]),
+        pd.Series([np.inf], index=["A"]),
+        pd.Series([0], index=["A"]),
+        pd.Series([True], index=["A"]),
+        pd.Series([1j], index=["A"]),
+        pd.Series([1, 2], index=["A", "(Intercept)"]),
+        pd.Series([1, 2], index=["intercept", "A"]),
+        pd.DataFrame([[1, 2]], columns=["fit", "fit"], index=["A"]),
+        pd.DataFrame(index=["A"]),
+    ],
+)
+def test_reject_bad_coefficients(weights):
+    with pytest.raises(cs.DataError):
+        cs.coefficient_coverage(weights, ["A"])
+
+
+def readings(table, classes=None):
+    return cs.import_predictions(
+        table, target="age", sample="donor", units="years", provenance="simulation", classes=classes
+    )
+
+
+def example():
+    return pd.DataFrame(
+        {
+            "donor": ["x", "x", "y", "z", "w"],
+            "site": ["a", "a", "b", "a", "b"],
+            "age": [20, 20, 30, 40, 60],
+            "predicted": [10, 50, 50, 30, 40],
+        },
+        index=list("abcde"),
+    )
+
+
+def test_error_cancellation_and_group_boundaries():
+    result = readings(example())
+    overall = result.age_errors()
+    assert overall.iloc[0].samples == 4
+    assert overall.iloc[0].mean_error == 0
+    assert overall.iloc[0].mae == 15
+    assert overall.iloc[0].mae == result.scores()["unit_mae"]
+    bands = result.age_errors(cuts=[40, 60])
+    assert bands.samples.tolist() == [2, 1, 1]
+    assert bands.mean_age.tolist() == [25, 40, 60]
+    assert bands.mean_prediction.tolist() == [40, 30, 40]
+    assert bands.mean_error.tolist() == [15, -10, -20]
+    assert bands.mae.tolist() == [15, 10, 20]
+    assert bands.age_band.iloc[1] == pd.Interval(40, 60, closed="left")
+    stratified = result.age_errors(cuts=[40, 60], by="site")
+    assert len(stratified) == 4
+    assert stratified.samples.sum() == 4
+    assert set(stratified.group) == {"a", "b"}
+    other = readings(example().iloc[::-1]).age_errors(cuts=[40, 60], by="site")
+    pd.testing.assert_frame_equal(stratified, other)
+
+
+@pytest.mark.parametrize("cuts", [[1, 1], [3, 2], [np.inf], [np.nan], [True], "123", [[1]]])
+def test_bad_boundaries(cuts):
+    with pytest.raises(cs.DataError, match="cut"):
+        readings(example()).age_errors(cuts=cuts)
+
+
+def test_groups_cannot_split_or_drop_donors():
+    data = example()
+    with pytest.raises(cs.DataError, match="missing"):
+        readings(data).age_errors(by="missing")
+    data.loc["a", "site"] = "b"
+    with pytest.raises(cs.DataError, match="one"):
+        readings(data).age_errors(by="site")
+    data.loc["a", "site"] = None
+    with pytest.raises(cs.DataError, match="complete"):
+        readings(data).age_errors(by="site")
+
+
+def test_probability_weighted_numeric_age_only():
+    data = pd.DataFrame(
+        {
+            "donor": ["x", "y"],
+            "age": ["10", "20"],
+            "predicted": ["10", "20"],
+            "probability_10": [0.8, 0.1],
+            "probability_20": [0.2, 0.9],
+        }
+    )
+    summary = readings(data, ["10", "20"]).age_errors(cuts=[20])
+    np.testing.assert_allclose(summary.mean_error, [2, -1])
+    nonnumeric = data.rename(
+        columns={"probability_10": "probability_young", "probability_20": "probability_old"}
+    ).replace({"10": "young", "20": "old"})
+    with pytest.raises(cs.DataError, match="numeric"):
+        readings(nonnumeric, ["young", "old"]).age_errors()
+
+
+def test_bad_folds_are_rejected_before_summarizing():
+    result = readings(example())
+    result.predictions["fold"] = [0, 1, 2, 3, 4]
+    with pytest.raises(cs.DataError, match="fold"):
+        result.age_errors()
+
+
+def test_unequal_fits_use_total_weight_and_missing_shares_sum_to_complement():
+    weights = pd.DataFrame({"large": [-8, 0, 1], "small": [0, 1, 0]}, index=["A", "B", "C"])
+    report = cs.coefficient_coverage(weights, ["B"])
+    assert report["coefficient_coverage"] == pytest.approx(0.1)
+    assert report["missing_shares"] == pytest.approx({"A": 0.8, "C": 0.1})
+    assert list(report["missing_shares"]) == ["A", "C"]
+
+
+def test_sample_column_with_a_summary_name():
+    data = example().rename(columns={"donor": "group"})
+    result = cs.import_predictions(
+        data, sample="group", target="age", units="years", provenance="simulation"
+    )
+    assert result.age_errors(by="site").samples.tolist() == [2, 2]

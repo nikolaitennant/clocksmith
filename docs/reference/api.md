@@ -94,6 +94,8 @@ is shown.
 
 .. autofunction:: clocksmith.gene_importance
 
+.. autofunction:: clocksmith.coefficient_coverage
+
 .. autofunction:: clocksmith.gene_overlap
 
 .. autofunction:: clocksmith.directional_overlap
@@ -177,6 +179,6 @@ See [the study guide](../guide/studies.md) for a complete experiment.
 .. autofunction:: clocksmith.ensemble
 .. autofunction:: clocksmith.compare_clocks
 .. autoclass:: clocksmith.TransferResult
-   :members: scores, calibration, prediction_intervals, compare, composition, publication_report
+   :members: scores, age_errors, calibration, prediction_intervals, compare, composition, publication_report
 .. autofunction:: clocksmith.enrich
 ```

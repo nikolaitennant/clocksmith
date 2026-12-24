@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Check which genes account for missing weight in a linear clock with
+  `coefficient_coverage`. Supply the coefficient table and measured gene IDs.
+- Compare signed and absolute errors by observed age and study group with
+  `TransferResult.age_errors`. Each independent sample counts once.
+
 ## 0.4.0
 
 ### Try a clock and read the results
