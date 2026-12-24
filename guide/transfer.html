@@ -322,6 +322,42 @@
 <p>With <code class="docutils literal notranslate"><span class="pre">portable=True</span></code> (default), Clocksmith fits scVI separately on training cells for each fold and seed. It stores a numerical encoder and decoder for the supported scVI architecture, checks the transformation against the native decoder on training controls, and uses this same transformation to fit the clock and score queries. It decodes the posterior mean latent vector under each training batch and averages the results. This deterministic calculation differs from averaging decodes of sampled latent vectors in <a class="reference external" href="https://docs.scvi-tools.org/en/stable/user_guide/models/scvi.html">scVI</a>.</p>
 <p>Give the frozen clock raw counts in the original gene namespace. A new batch label and scvi-tools are unnecessary for inference. Every encoder gene is required even when the final predictor uses only a subset. Missing genes, fractional counts and unsupported encoder architectures raise errors. A previously corrected layer alone cannot transform future raw counts. To reproduce a historical Monte Carlo analysis, set <code class="docutils literal notranslate"><span class="pre">batch_correction.portable=false</span></code> and keep the original layer with the run. A fresh portable fit is required to export it. See <a class="reference internal" href="checks.html"><span class="std std-doc">batch confounding</span></a> before interpreting differences.</p>
 </section>
+<section id="would-the-new-panel-change-the-clock">
+<h2>Would the new panel change the clock?<a class="headerlink" href="#would-the-new-panel-change-the-clock" title="Link to this heading">¶</a></h2>
+<p>Even one missing gene can matter. When a clock normalizes counts to a fixed
+total, losing a gene changes the scale of the remaining inputs too. Use the
+original grouped benchmark and just the gene names from the new assay.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">anndata</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ad</span>
+
+<span class="n">target</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="s2">&quot;controls.h5ad&quot;</span><span class="p">,</span> <span class="n">backed</span><span class="o">=</span><span class="s2">&quot;r&quot;</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">paired</span> <span class="o">=</span> <span class="n">fit</span><span class="o">.</span><span class="n">panel_sensitivity</span><span class="p">(</span><span class="n">target</span><span class="o">.</span><span class="n">var_names</span><span class="p">)</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">target</span><span class="o">.</span><span class="n">file</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;estimate&quot;</span><span class="p">,</span> <span class="s2">&quot;panel_estimate&quot;</span><span class="p">,</span> <span class="s2">&quot;abs_shift&quot;</span><span class="p">,</span> <span class="s2">&quot;mae&quot;</span><span class="p">,</span> <span class="s2">&quot;panel_mae&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="o">.</span><span class="n">nlargest</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">&quot;abs_shift&quot;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Each row represents one held-out sample. Clocksmith reuses the model chosen
+on validation data in that fold, including its seeds and ensemble weights.
+It removes unavailable columns before applying the saved preprocessing.
+The original study folder and fits must still be available. A distributed
+model alone lacks the source samples needed for this check.</p>
+<p>Compare <code class="docutils literal notranslate"><span class="pre">abs_shift</span></code> with the change in absolute error. The average error can
+stay steady even when individual predictions move in opposite directions.
+Review <code class="docutils literal notranslate"><span class="pre">panel_estimate_outside</span></code> for estimates beyond that fold’s training
+ages. For a classifier, check <code class="docutils literal notranslate"><span class="pre">flip_rate</span></code> and <code class="docutils literal notranslate"><span class="pre">probability_shift</span></code>, the mean
+total variation distance between the two sets of class probabilities.</p>
+<p><code class="docutils literal notranslate"><span class="pre">empty_cells</span></code> counts rows with no expression in the retained genes of at
+least one selected fit. They stay in the comparison. If a whole sample
+loses support for any fit, the check stops. Frozen scVI requires its full
+encoder panel and cannot use this simulation.</p>
+<p>A small shift only describes these source samples. For a large shift,
+consider training on the shared genes and repeating validation. Keep an
+independent cohort for the final test, especially if the result influences
+your choice of genes or model.</p>
+</section>
 <section id="validate-before-evaluating-a-treatment">
 <h2>Validate before evaluating a treatment<a class="headerlink" href="#validate-before-evaluating-a-treatment" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">clock</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">load_pretrained</span><span class="p">(</span><span class="s2">&quot;models/brain-v1&quot;</span><span class="p">,</span> <span class="n">sha256</span><span class="o">=</span><span class="n">digest</span><span class="p">)</span>
@@ -330,8 +366,46 @@
 <span class="nb">print</span><span class="p">(</span><span class="n">check</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Compare the sample roster with the original study yourself. Local studies can check known sample IDs. A distributed package deliberately omits that roster. Check for renamed animals, repeated libraries and previously used controls. Review age support, units, assay, sex, tissue, scale and missing genes. For a pseudobulk clock, supply cells with the sample column or pass <code class="docutils literal notranslate"><span class="pre">aggregated=True</span></code> with correctly pre-aggregated input.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">test</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="s2">&quot;controls.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">)</span>
+<p>Two numbers help you spot a gene mismatch. <code class="docutils literal notranslate"><span class="pre">coverage</span></code> is the fraction of
+required genes present by name. <code class="docutils literal notranslate"><span class="pre">zero_model_profiles</span></code> counts rows with no
+expression in any matching clock gene. A row can contain plenty of RNA in
+other genes and still contribute no signal to the clock. Check the organism,
+gene identifiers and count layer before interpreting those predictions.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">important=[&quot;gene_A&quot;,</span> <span class="pre">&quot;gene_B&quot;]</span></code> to check your genes of interest against
+the missing model genes. Clocksmith matches exact identifiers. Resolve aliases
+and duplicated symbols against your annotation before transfer. Missing genes
+stop prediction by default. Use <code class="docutils literal notranslate"><span class="pre">missing_genes=&quot;zero&quot;</span></code> only if treating the
+absent features as undetected is justified. Each fit still needs a matching
+gene and some measured expression when filling gaps.</p>
+<p>Compare the sample roster with the original study yourself. Local studies check known sample IDs before applying the minimum cell count. A distributed package omits that roster. Check for renamed animals, repeated libraries and previously used controls. Review age support, units, assay, sex, tissue, scale and missing genes.</p>
+<p>If the query has more than one expression source, specify which one to use in
+both the check and the validation. Set <code class="docutils literal notranslate"><span class="pre">layer=&quot;X&quot;</span></code> for the main matrix,
+<code class="docutils literal notranslate"><span class="pre">layer=&quot;raw&quot;</span></code> for AnnData’s raw matrix or use a named layer such as
+<code class="docutils literal notranslate"><span class="pre">layer=&quot;counts&quot;</span></code>. Confirm that it contains the values the clock expects.</p>
+<section id="check-how-many-samples-contribute">
+<h3>Check how many samples contribute<a class="headerlink" href="#check-how-many-samples-contribute" title="Link to this heading">¶</a></h3>
+<p>For a pseudobulk clock, start with the individual cells and their sample IDs.
+Clocksmith pools them using the training rule. A sample can lose just one cell
+type or disappear entirely when a group falls below the minimum cell count.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="s2">&quot;aggregation&quot;</span> <span class="ow">in</span> <span class="n">check</span><span class="p">:</span>
+    <span class="n">pooling</span> <span class="o">=</span> <span class="n">check</span><span class="p">[</span><span class="s2">&quot;aggregation&quot;</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">pooling</span><span class="p">[</span><span class="s2">&quot;preaggregated&quot;</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Samples retained&quot;</span><span class="p">,</span> <span class="n">check</span><span class="p">[</span><span class="s2">&quot;samples&quot;</span><span class="p">],</span> <span class="s2">&quot;of&quot;</span><span class="p">,</span> <span class="n">pooling</span><span class="p">[</span><span class="s2">&quot;input_samples&quot;</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Profiles retained&quot;</span><span class="p">,</span> <span class="n">check</span><span class="p">[</span><span class="s2">&quot;rows&quot;</span><span class="p">],</span> <span class="s2">&quot;of&quot;</span><span class="p">,</span> <span class="n">pooling</span><span class="p">[</span><span class="s2">&quot;input_profiles&quot;</span><span class="p">])</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Cells excluded&quot;</span><span class="p">,</span> <span class="n">pooling</span><span class="p">[</span><span class="s2">&quot;excluded_cells&quot;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>If you already summed raw counts, use <code class="docutils literal notranslate"><span class="pre">aggregated=True</span></code> in both calls
+(<code class="docutils literal notranslate"><span class="pre">--aggregated</span></code> on the command line). Supply one row per sample, or one
+per sample and cell type for a clock trained that way. Include the number of
+cells behind each row in <code class="docutils literal notranslate"><span class="pre">n_cells</span></code> when the saved minimum is greater than one.
+The report cannot infer how many samples you discarded before supplying these
+rows. Record those exclusions separately.</p>
+</section>
+<section id="score-the-same-inputs">
+<h3>Score the same inputs<a class="headerlink" href="#score-the-same-inputs" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">test</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="s2">&quot;controls.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
+                      <span class="n">details</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;species&quot;</span><span class="p">:</span> <span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="s2">&quot;tissue&quot;</span><span class="p">:</span> <span class="s2">&quot;brain&quot;</span><span class="p">})</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">scores</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">publication_report</span><span class="p">(</span><span class="s2">&quot;results/external&quot;</span><span class="p">))</span>
 </pre></div>
@@ -341,7 +415,12 @@
 clocksmith<span class="w"> </span>transfer<span class="w"> </span>models/brain-v1<span class="w"> </span>controls.h5ad<span class="w"> </span>--sample<span class="w"> </span>mouse<span class="w"> </span>--layer<span class="w"> </span>X<span class="w"> </span>--validate<span class="w"> </span>--output<span class="w"> </span>results/external
 </pre></div>
 </div>
+<p>Use a separate report folder per cohort. You can refresh a report with the
+same predictions and add analyses. If the input, existing results or exported
+tables change, choose a new folder. Re-run <code class="docutils literal notranslate"><span class="pre">validate</span></code> after changing a
+prediction table so the sample summaries agree with the exported readings.</p>
 <p>Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.</p>
+</section>
 </section>
 <section id="check-whether-calibration-helps">
 <h2>Check whether calibration helps<a class="headerlink" href="#check-whether-calibration-helps" title="Link to this heading">¶</a></h2>
@@ -448,7 +527,12 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>models/brain-v
 <li><a class="reference internal" href="#start-with-an-independent-unit">Start with an independent unit</a></li>
 <li><a class="reference internal" href="#save-a-complete-model">Save a complete model</a></li>
 <li><a class="reference internal" href="#use-a-frozen-scvi-transform">Use a frozen scVI transform</a></li>
-<li><a class="reference internal" href="#validate-before-evaluating-a-treatment">Validate before evaluating a treatment</a></li>
+<li><a class="reference internal" href="#would-the-new-panel-change-the-clock">Would the new panel change the clock?</a></li>
+<li><a class="reference internal" href="#validate-before-evaluating-a-treatment">Validate before evaluating a treatment</a><ul>
+<li><a class="reference internal" href="#check-how-many-samples-contribute">Check how many samples contribute</a></li>
+<li><a class="reference internal" href="#score-the-same-inputs">Score the same inputs</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#check-whether-calibration-helps">Check whether calibration helps</a></li>
 <li><a class="reference internal" href="#put-intervals-on-individual-predictions">Put intervals on individual predictions</a></li>
 </ul>
@@ -462,7 +546,7 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>models/brain-v
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=802ce435"></script>
+</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

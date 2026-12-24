@@ -278,25 +278,13 @@
 <p><a class="reference internal" href="installation.html"><span class="std std-doc">Install</span></a> · <a class="reference internal" href="notebooks.html"><span class="std std-doc">Notebooks</span></a> · <a class="reference internal" href="guide/your-data.html"><span class="std std-doc">Use your own data</span></a></p>
 <section id="can-a-clock-predict-the-age-of-a-new-animal">
 <h2>Can a clock predict the age of a new animal?<a class="headerlink" href="#can-a-clock-predict-the-age-of-a-new-animal" title="Link to this heading">¶</a></h2>
-<p>This example uses 432 cells from 18 simulated animals. It sums the counts for each animal and fits a ridge regression model. Each animal gets one prediction from a model trained without any of its cells.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
-
-<span class="n">cells</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">synthetic</span><span class="p">()</span>
-<span class="n">study</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
-    <span class="n">cells</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span>
-    <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">plan</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span>
-    <span class="n">study</span><span class="o">.</span><span class="n">bulk</span><span class="p">(),</span> <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span>
-    <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span>
-    <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/quickstart&quot;</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">run_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">scores</span><span class="p">()[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">])</span>
+<p>Try a study with 432 simulated cells from 18 animals.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>clocksmith
+clocksmith<span class="w"> </span>demo
 </pre></div>
 </div>
-<p>The number you get is the mean absolute error in months. In <code class="docutils literal notranslate"><span class="pre">results/quickstart/index.html</span></code>, look under <strong>Simple controls</strong>. How well could you predict age from sequencing depth alone? <a class="reference internal" href="quickstart.html#could-sequencing-depth-explain-the-result"><span class="std std-ref">Read the results</span></a>.</p>
+<p>Clocksmith adds up the counts for each animal and fits a ridge regression model. Each animal gets one prediction from a model trained without its cells.</p>
+<p>Open <code class="docutils literal notranslate"><span class="pre">results/demo/index.html</span></code> and compare the error in months with the error from using sequencing depth alone. <a class="reference internal" href="quickstart.html"><span class="std std-doc">Walk through the Python code</span></a> or <a class="reference internal" href="guide/results.html"><span class="std std-doc">read the results</span></a>.</p>
 </section>
 <section id="what-does-an-age-prediction-mean">
 <h2>What does an age prediction mean?<a class="headerlink" href="#what-does-an-age-prediction-mean" title="Link to this heading">¶</a></h2>
@@ -414,7 +402,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=802ce435"></script>
+</div><script src="_static/documentation_options.js?v=0e7715fb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

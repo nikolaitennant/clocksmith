@@ -292,6 +292,16 @@ in the dataset’s results folder, <code class="docutils literal notranslate"><s
 <a class="reference internal" href="results.html"><span class="std std-doc">The results folder</span></a>. <code class="docutils literal notranslate"><span class="pre">data.name</span></code> changes the folder’s name, and must be set when
 the cells are passed in memory rather than as a file.</p>
 </section>
+<section id="choosing-the-expression-matrix">
+<h2>Choosing the expression matrix<a class="headerlink" href="#choosing-the-expression-matrix" title="Link to this heading">¶</a></h2>
+<p>For single-run training, <code class="docutils literal notranslate"><span class="pre">data.layer</span></code> selects the matrix. A saved layer
+name carries over to <code class="docutils literal notranslate"><span class="pre">predict</span></code>, <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> and <code class="docutils literal notranslate"><span class="pre">acceleration</span></code>. If the query
+uses a different name, supply <code class="docutils literal notranslate"><span class="pre">--layer</span></code> on the command line or <code class="docutils literal notranslate"><span class="pre">layer=</span></code>
+in Python. Set <code class="docutils literal notranslate"><span class="pre">layer=&quot;X&quot;</span></code> to use the main matrix. When there are several
+possible sources and the run does not specify one, choose explicitly.
+Rename a literal layer called <code class="docutils literal notranslate"><span class="pre">X</span></code> or a <code class="docutils literal notranslate"><span class="pre">raw</span></code> layer that conflicts with
+<code class="docutils literal notranslate"><span class="pre">.raw</span></code> before selecting it.</p>
+</section>
 <section id="choosing-cells">
 <h2>Choosing cells<a class="headerlink" href="#choosing-cells" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -342,7 +352,9 @@ the target unless you name other columns. Every later run on the dataset is
 scored on the same cells and never trains on them, whatever its filters.
 To try a different split, give the dataset a new <code class="docutils literal notranslate"><span class="pre">data.name</span></code> so that the
 previous runs retain their test set. <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">setup</span> <span class="pre">--force</span></code> replaces the
-existing split.</p>
+existing split. Models fitted to the previous split cannot be rescored on
+its replacement. Clocksmith stops if the grouping settings differ or a
+group crosses the saved boundary. Keep each split in its own results folder.</p>
 <p><strong>Holding out whole libraries.</strong> With <code class="docutils literal notranslate"><span class="pre">holdout.group_by</span></code>, every cell of a
 library (or animal, or donor) lands on one side of the split, so a model is
 tested on libraries it has never seen:</p>
@@ -445,6 +457,7 @@ before ranking genes.</p>
             <ul>
 <li><a class="reference internal" href="#">Data</a><ul>
 <li><a class="reference internal" href="#what-a-dataset-needs">What a dataset needs</a></li>
+<li><a class="reference internal" href="#choosing-the-expression-matrix">Choosing the expression matrix</a></li>
 <li><a class="reference internal" href="#choosing-cells">Choosing cells</a></li>
 <li><a class="reference internal" href="#which-cells-are-held-out">Which cells are held out</a></li>
 <li><a class="reference internal" href="#gene-filters">Gene filters</a></li>
@@ -459,7 +472,7 @@ before ranking genes.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=802ce435"></script>
+</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

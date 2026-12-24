@@ -287,13 +287,20 @@ name, <code class="docutils literal notranslate"><span class="pre">latest</span>
 </pre></div>
 </div>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>evaluate<span class="w"> </span>best<span class="w"> </span>--sex<span class="w"> </span>male
-clocksmith<span class="w"> </span>evaluate<span class="w"> </span>best<span class="w"> </span>--data<span class="w"> </span>another_lab.h5ad
+clocksmith<span class="w"> </span>evaluate<span class="w"> </span>best<span class="w"> </span>-c<span class="w"> </span>training.yaml<span class="w"> </span>--data<span class="w"> </span>another_lab.h5ad<span class="w"> </span>--layer<span class="w"> </span>counts
 </pre></div>
 </div>
-<p>Cells of the same dataset are always drawn from its held-out cells, so a
-model is never scored on cells it trained on. Another dataset is scored in
-full, since the model never saw any of it; it must have the target column.
-Each evaluation writes the files below to <code class="docutils literal notranslate"><span class="pre">evaluations/&lt;cells&gt;/</span></code> inside the
+<p>The training configuration selects the run. Use <code class="docutils literal notranslate"><span class="pre">--data</span></code> only for the
+cohort you want to score. Without it the command uses the saved holdout.
+With it the command scores all eligible rows in the supplied cohort,
+which must have the target column. The saved expression layer is the default.
+In Python, pass <code class="docutils literal notranslate"><span class="pre">layer=&quot;counts&quot;</span></code> to select a differently named query layer.</p>
+<p>Clocksmith checks for the original file. New runs also record a signature
+to detect a complete copy of the expression matrix. Subsets, transformed
+copies or new measurements of the same subjects may pass these checks.
+Verify that donor IDs are independent before describing a result as external
+validation. Use the <a class="reference internal" href="studies.html"><span class="std std-doc">grouped workflow</span></a> to test new donors.</p>
+<p>Each evaluation writes the files below to <code class="docutils literal notranslate"><span class="pre">evaluations/&lt;cells&gt;/</span></code> inside the
 run (<code class="docutils literal notranslate"><span class="pre">evaluations/males/</span></code>, <code class="docutils literal notranslate"><span class="pre">evaluations/another_lab/</span></code>), using the run’s own
 preprocessing.</p>
 </section>
@@ -507,7 +514,7 @@ measures agreement between fits. Testing a mechanism requires separate evidence.
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=802ce435"></script>
+</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

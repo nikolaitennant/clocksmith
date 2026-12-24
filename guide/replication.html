@@ -278,6 +278,8 @@
 <section id="choose-the-samples">
 <h2>Choose the samples<a class="headerlink" href="#choose-the-samples" title="Link to this heading">¶</a></h2>
 <p>Start with raw counts from one study. Identify the independent animal, donor or pool. Keep cells from one sample together. Review library provenance before assuming different libraries represent different animals. A single RNA profile per pool also works. In that case leave <code class="docutils literal notranslate"><span class="pre">min_cells=1</span></code>.</p>
+<p>If three libraries came from the same mouse at the same age, use <code class="docutils literal notranslate"><span class="pre">sample=&quot;mouse_id&quot;</span></code> in <code class="docutils literal notranslate"><span class="pre">prepare</span></code> to pool its counts. Otherwise that mouse could get three votes in the age mean. After filtering, <code class="docutils literal notranslate"><span class="pre">age_trajectory</span></code> checks that each known subject belongs to only one retained sample. It recognises <code class="docutils literal notranslate"><span class="pre">animal</span></code>, <code class="docutils literal notranslate"><span class="pre">donor</span></code>, <code class="docutils literal notranslate"><span class="pre">mouse</span></code>, <code class="docutils literal notranslate"><span class="pre">patient</span></code> and <code class="docutils literal notranslate"><span class="pre">subject</span></code>, with or without <code class="docutils literal notranslate"><span class="pre">_id</span></code>, regardless of case. For other names, specify the subject column yourself. Without reliable subject IDs, the software cannot verify independence.</p>
+<p>For repeated observations of the same subject at different ages, use a longitudinal analysis. Pooling across ages would lose the change you want to measure.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">cohort</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">prefix</span><span class="p">):</span>
@@ -333,7 +335,9 @@
 </pre></div>
 </div>
 <p>Open <code class="docutils literal notranslate"><span class="pre">index.html</span></code> in a browser. Select a gene and look for early increases followed by late decreases. Use the same units in both studies. Different age ranges generate a warning. Request exact ages to analyze a shorter window. An absent age stops the comparison.</p>
+<p>Suppose you select ten genes with each method. Six changes agree on each list. The first assay measures only those six genes. The second measures all ten and the other four changes disagree. The measured agreement is 100% versus 60%, yet both lists earn six points out of ten. The four missing measurements leave the first comparison uncertain.</p>
 <ul class="simple">
+<li><p><strong>Points</strong> (<code class="docutils literal notranslate"><span class="pre">agreement_points</span></code>) sum the scores across the original selection. Compare the points with <code class="docutils literal notranslate"><span class="pre">selected</span></code>. Unmeasured genes earn no points and count as neither matches nor contradictions.</p></li>
 <li><p><strong>Coverage</strong> is the number of uniquely mapped genes detected at one or both endpoints in each study divided by the number selected. Missing genes stay on the list. Low coverage is flagged even if the measured genes agree.</p></li>
 <li><p><strong>Agreement</strong> is the mean score over measured genes. Matching directions score one, opposite directions zero and ties half. Differences up to 1e-12 on the log₂(1 + CPM) scale count as numerical ties when ranking ages, comparing endpoints and omitting samples. Larger differences can still be biologically small. Inspect the actual effects.</p></li>
 <li><p><strong>Signed rho</strong> uses the Spearman correlation between age and the mean target expression at each age, oriented by the source endpoint change. A constant series or a zero source change scores zero. Genes seen only at intermediate target ages may contribute here. Check <code class="docutils literal notranslate"><span class="pre">series_measured</span></code>. With only two ages this score provides no additional trajectory evidence.</p></li>
@@ -425,7 +429,7 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=802ce435"></script>
+</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

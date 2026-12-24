@@ -275,7 +275,43 @@
           <section id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">¶</a></h1>
 <section id="id1">
-<span id="030"></span><h2>0.3.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<span id="040"></span><h2>0.4.0<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<section id="try-a-clock-and-read-the-results">
+<h3>Try a clock and read the results<a class="headerlink" href="#try-a-clock-and-read-the-results" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">demo</span></code> with the base install. It fits a ridge clock on 18 simulated animals and writes a local report. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span></code> for help.</p></li>
+<li><p>Compare held-out performance with simple controls at the top of each grouped report. The report explains the units, weighting and which direction is better.</p></li>
+<li><p>See the original cell filters and the number of cells that contributed to pooled profiles in <code class="docutils literal notranslate"><span class="pre">methods.md</span></code>. Earlier drafts could omit the filters applied before pooling.</p></li>
+<li><p>Open the TimeFlies notebook to see how recognizing a library can look like predicting age. The preset can also read library IDs from atlas barcodes.</p></li>
+<li><p>Follow the installed catalog links to local notebooks, examples and guides. The contributor guide maps the new <code class="docutils literal notranslate"><span class="pre">cli/</span></code> and <code class="docutils literal notranslate"><span class="pre">pipeline/</span></code> packages. Public imports stay the same.</p></li>
+</ul>
+</section>
+<section id="check-the-inputs-and-the-split">
+<h3>Check the inputs and the split<a class="headerlink" href="#check-the-inputs-and-the-split" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Preserve IDs such as <code class="docutils literal notranslate"><span class="pre">01</span></code> and <code class="docutils literal notranslate"><span class="pre">1</span></code> in annotation tables. Reject malformed rows, duplicate headers and ambiguous age or sample fields, including names that differ only in case.</p></li>
+<li><p>Flag disconnected age and batch groups. Check for repeated subjects in grouped studies, external scores and gene trajectories. Omit pooled estimates for matched comparisons that reuse subjects across strata.</p></li>
+<li><p>Use original cell counts for composition controls and contrasts after pooling by cell type. Supply <code class="docutils literal notranslate"><span class="pre">cell_count</span></code> when importing pooled profiles.</p></li>
+<li><p>Verify the data, filters and split before ranking or rescoring runs. Resumed searches check their settings and inputs, and extending a random or TPE search continues its sequence of trial seeds.</p></li>
+<li><p>Keep model penalties, Matrix Market loading and cached gene scores consistent across supported scikit-learn, SciPy and pandas versions.</p></li>
+</ul>
+</section>
+<section id="test-transfer-to-new-samples-and-gene-panels">
+<h3>Test transfer to new samples and gene panels<a class="headerlink" href="#test-transfer-to-new-samples-and-gene-panels" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Keep external queries separate from model selection. Check for copies of the training matrix, preserve the saved expression layer and check the grouping and minimum cell count for pooled clocks. Use <code class="docutils literal notranslate"><span class="pre">--layer</span></code> to change the layer name or <code class="docutils literal notranslate"><span class="pre">--aggregated</span></code> for pre-pooled rows.</p></li>
+<li><p>Reject incomplete predictions, conflicting probabilities, samples split across folds and inconsistent transfer summaries. Protect existing study results when writing transfer reports.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">fit.panel_sensitivity(genes)</span></code> to replay held-out predictions with a smaller gene panel. Transfer checks report rows with no expression in matching genes and reject completely missing panels, duplicate IDs and unknown missing-gene policies.</p></li>
+<li><p>Reject ambiguous ranking tables. Compare agreement across the original gene lists as well as among measured genes. The existing <code class="docutils literal notranslate"><span class="pre">agreement</span></code> column keeps its definition.</p></li>
+</ul>
+</section>
+<section id="upgrading-an-earlier-study">
+<h3>Upgrading an earlier study<a class="headerlink" href="#upgrading-an-earlier-study" title="Link to this heading">¶</a></h3>
+<p>If donor IDs looked numeric, check the donor count against the source records before interpreting earlier scores. When the grouping or inputs change, use a new study folder or dataset name and regenerate the splits. Keep the original results for comparison.</p>
+</section>
+</section>
+<section id="id2">
+<span id="030"></span><h2>0.3.0<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <section id="check-what-a-clock-learned">
 <h3>Check what a clock learned<a class="headerlink" href="#check-what-a-clock-learned" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -297,8 +333,8 @@
 </ul>
 </section>
 </section>
-<section id="id2">
-<span id="020"></span><h2>0.2.0<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<section id="id3">
+<span id="020"></span><h2>0.2.0<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p>Choose fixed gene lists in one study, compare them with expression changes and test their age trends on another cohort. The validation notebook now includes an interactive gene report.</p></li>
 <li><p>Check gene mapping, coverage and the influence of individual samples. Marker checks now count affected samples as well as cells.</p></li>
@@ -306,8 +342,8 @@
 <li><p>Accept sample tables whose grouping column has the same name as the index.</p></li>
 </ul>
 </section>
-<section id="id3">
-<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id4">
+<span id="010"></span><h2>0.1.0<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <section id="validation-and-interpretation">
 <h3>Validation and interpretation<a class="headerlink" href="#validation-and-interpretation" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -386,13 +422,20 @@
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Changelog</a><ul>
-<li><a class="reference internal" href="#id1">0.3.0</a><ul>
+<li><a class="reference internal" href="#id1">0.4.0</a><ul>
+<li><a class="reference internal" href="#try-a-clock-and-read-the-results">Try a clock and read the results</a></li>
+<li><a class="reference internal" href="#check-the-inputs-and-the-split">Check the inputs and the split</a></li>
+<li><a class="reference internal" href="#test-transfer-to-new-samples-and-gene-panels">Test transfer to new samples and gene panels</a></li>
+<li><a class="reference internal" href="#upgrading-an-earlier-study">Upgrading an earlier study</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id2">0.3.0</a><ul>
 <li><a class="reference internal" href="#check-what-a-clock-learned">Check what a clock learned</a></li>
 <li><a class="reference internal" href="#upgrading-an-existing-study">Upgrading an existing study</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id2">0.2.0</a></li>
-<li><a class="reference internal" href="#id3">0.1.0</a><ul>
+<li><a class="reference internal" href="#id3">0.2.0</a></li>
+<li><a class="reference internal" href="#id4">0.1.0</a><ul>
 <li><a class="reference internal" href="#validation-and-interpretation">Validation and interpretation</a></li>
 <li><a class="reference internal" href="#getting-started">Getting started</a></li>
 <li><a class="reference internal" href="#working-with-timeflies">Working with TimeFlies</a></li>
@@ -409,7 +452,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=802ce435"></script>
+</div><script src="_static/documentation_options.js?v=0e7715fb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

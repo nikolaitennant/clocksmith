@@ -274,7 +274,11 @@
         <article role="main" id="furo-main-content">
           <section id="quick-start">
 <h1>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h1>
-<p>The first example predicts age from one expression profile per animal. It runs on CPU with the <a class="reference internal" href="installation.html"><span class="std std-doc">base installation</span></a> and requires no download. For a version with a plot, <a class="reference internal" href="installation.html#optional-notebooks"><span class="std std-ref">open the notebook</span></a>.</p>
+<p>The first example predicts age from one expression profile per animal. It runs on a CPU with the <a class="reference internal" href="installation.html"><span class="std std-doc">base installation</span></a>. The package generates the data locally.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>demo
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">results/demo/index.html</span></code> to see how the clock compares with three simple controls. The Python steps below take you through the same study and save a separate report in <code class="docutils literal notranslate"><span class="pre">results/quickstart</span></code>. For a version with a plot, <a class="reference internal" href="installation.html#optional-notebooks"><span class="std std-ref">open the notebook</span></a>.</p>
 <section id="inspect-a-cohort">
 <h2>Inspect a cohort<a class="headerlink" href="#inspect-a-cohort" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
@@ -317,7 +321,7 @@
 <span class="nb">print</span><span class="p">(</span><span class="n">controls</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;control&quot;</span><span class="p">)[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
 </pre></div>
 </div>
-<p>Compare <code class="docutils literal notranslate"><span class="pre">depth</span></code> with <code class="docutils literal notranslate"><span class="pre">result.scores()[&quot;unit_mae&quot;]</span></code>. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average, compared with 6.7 months for depth alone and 7.0 months for the training median. Your values can vary. These numbers describe the simulation.</p>
+<p>Compare <code class="docutils literal notranslate"><span class="pre">depth</span></code> with <code class="docutils literal notranslate"><span class="pre">result.scores()[&quot;unit_mae&quot;]</span></code>. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average. The errors were 6.7 months for depth alone, 7.0 for the training median and 7.3 for the training mean. Your values can vary. These numbers describe the simulation.</p>
 <p>For a real cohort, if depth does about as well as the clock, check how the samples were collected and sequenced before interpreting a gene list. Even a clear improvement needs <a class="reference internal" href="guide/transfer.html"><span class="std std-doc">validation in a separate study</span></a>.</p>
 </section>
 <section id="other-workflows">
@@ -398,7 +402,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=802ce435"></script>
+</div><script src="_static/documentation_options.js?v=0e7715fb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

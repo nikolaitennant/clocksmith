@@ -680,7 +680,7 @@ makes a loop of runs safe to rerun after an interruption.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#clocksmith.TrainResult" title="clocksmith.pipeline.TrainResult"><em>TrainResult</em></a></p>
+<dd class="field-even"><p><a class="reference internal" href="#clocksmith.TrainResult" title="clocksmith.pipeline.training.TrainResult"><em>TrainResult</em></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -736,7 +736,7 @@ was skipped.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.evaluate">
-<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">evaluate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">run_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">cells</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.evaluate" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">evaluate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">run_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">cells</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.evaluate" title="Link to this definition">¶</a></dt>
 <dd><p>Score a trained run on held-out cells, or on cells it was not trained for.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">clocksmith</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">run</span><span class="p">)</span>
@@ -751,8 +751,9 @@ was skipped.</p>
 <li><p><strong>adata</strong> (<em>AnnData</em><em> | </em><em>None</em>) – The run’s own cells, needed only for a run trained on cells passed
 from memory.</p></li>
 <li><p><strong>device</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Where to run the model.</p></li>
-<li><p><strong>data</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em> | </em><em>AnnData</em><em> | </em><em>None</em>) – Another dataset (a file or cells in memory) to score in full. Its
-cells were never part of training, so no split applies.</p></li>
+<li><p><strong>data</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em> | </em><em>AnnData</em><em> | </em><em>None</em>) – A file or cells in memory to score without the original split.
+Check sample independence separately before claiming external validation.</p></li>
+<li><p><strong>layer</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>) – Expression source for external data. Defaults to the training layer.</p></li>
 <li><p><strong>**cells</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>) – Cell filters to score with instead of the run’s own: <code class="docutils literal notranslate"><span class="pre">sex</span></code>,
 <code class="docutils literal notranslate"><span class="pre">cell_type</span></code>, <code class="docutils literal notranslate"><span class="pre">where</span></code> and <code class="docutils literal notranslate"><span class="pre">include_mixed_sex</span></code>.</p></li>
 </ul>
@@ -770,7 +771,7 @@ written to <code class="docutils literal notranslate"><span class="pre">evaluati
 
 <dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.predict">
-<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">run_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing_genes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'error'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.predict" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">run_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">missing_genes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'error'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.predict" title="Link to this definition">¶</a></dt>
 <dd><p>Apply a trained run to any cells, without needing their true labels.</p>
 <p>The cells are used as given: the run’s cell filters are not applied, and
 genes may be in any order.</p>
@@ -781,8 +782,9 @@ genes may be in any order.</p>
 <li><p><strong>adata</strong> (<em>AnnData</em>) – Cells to score.</p></li>
 <li><p><strong>device</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Where to run the model.</p></li>
 <li><p><strong>missing_genes</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><em>Literal</em></a><em>[</em><em>'error'</em><em>, </em><em>'zero'</em><em>]</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;error&quot;</span></code> refuses a dataset that lacks any gene the model was
-trained on. <code class="docutils literal notranslate"><span class="pre">&quot;zero&quot;</span></code> treats those genes as not detected, which is
-reasonable when few are missing and logs how many were.</p></li>
+trained on. <code class="docutils literal notranslate"><span class="pre">&quot;zero&quot;</span></code> treats absent genes as undetected. Check gene
+identifiers and the effect on predictions before using this option.</p></li>
+<li><p><strong>layer</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>) – Use X, raw or a named query layer. Defaults to the saved training layer.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -865,8 +867,8 @@ the differences are then in days.</p></li>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>One row per stratum and group, then one row per group pooling the
-strata (<code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> in the <code class="docutils literal notranslate"><span class="pre">within</span></code> columns). <code class="docutils literal notranslate"><span class="pre">difference</span></code> is the
-group’s mean minus the reference’s; positive means the group looks
+strata (<code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> in the <code class="docutils literal notranslate"><span class="pre">within</span></code> columns) only for disjoint samples.
+<code class="docutils literal notranslate"><span class="pre">difference</span></code> is the group’s mean minus the reference’s. Positive means the group looks
 older. <code class="docutils literal notranslate"><span class="pre">ci_low</span></code> and <code class="docutils literal notranslate"><span class="pre">ci_high</span></code> are a 95% interval from Welch’s
 t-test on the units, and are missing when either side has a single
 unit. With two or three samples a side they are wide, as they should be.</p>
@@ -1591,7 +1593,9 @@ the optional .var column gene_id. Only unique IDs enter the result. Constant
 measured genes contribute zero to the signed trend score. A reversal means
 that age means contain both an increase and a decrease, without a test of
 significance. Differences up to 1e-12 log2(1 + CPM) are treated as
-numerical ties. Sample IDs must represent the units of replication.</p>
+numerical ties. Sample IDs must represent the units of replication. A
+known subject cannot contribute multiple retained samples, even at
+different ages. This summary assumes independent subjects.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1690,9 +1694,12 @@ input ranking or undetected at both source endpoints. Use source data only.</p>
 <dt class="sig sig-object py" id="clocksmith.replicate_genes">
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">replicate_genes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">panels</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.replicate_genes" title="Link to this definition">¶</a></dt>
 <dd><p>Test fixed gene lists for directional agreement in an independent cohort.</p>
-<p>Each panel keeps its original denominator. A gene must have a unique ID
-and some expression at either endpoint in each study to score agreement.
-Ties count half. For the signed Spearman trend the target can be detected
+<p>A gene needs a unique ID and expression at either endpoint in each study
+to score agreement. A match earns one point and a tie earns half.
+The summary reports agreement_points out of the full number selected
+and agreement as the mean over measured genes only. Unmeasured genes
+earn no points and do not count as opposing changes.
+For the signed Spearman trend the target can be detected
 at any age. Positive scores indicate agreement with the source direction.
 Below min_coverage the endpoint result is descriptive and flagged. Omit
 one sample at a time while keeping panels, windows and eligible genes fixed.
@@ -1882,7 +1889,8 @@ pass to <code class="docutils literal notranslate"><span class="pre">clocksmith<
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">read_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">genes_in_rows</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gene_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.read_data" title="Link to this definition">¶</a></dt>
 <dd><p>Load h5ad, 10x H5 or Matrix Market, or a labelled CSV/TSV.</p>
 <p>Tables default to cells by genes. Supply a metadata table indexed by exact
-cell ID, including sample prefixes. Matrix Market expects 10x orientation.
+cell ID, including sample prefixes. Annotation files load as text to preserve
+sample IDs. Matrix Market expects 10x orientation.
 Set gene_ids to select gene IDs instead of symbols for 10x files.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2393,6 +2401,28 @@ tries batch alone first. The matched column records which rule was used.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.Benchmark.panel_sensitivity">
+<span class="sig-name descname"><span class="pre">panel_sensitivity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">genes</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.Benchmark.panel_sensitivity" title="Link to this definition">¶</a></dt>
+<dd><p>Replay the held-out samples using only genes on a proposed panel.</p>
+<p>Pass the gene IDs measured by the other assay. Each fold uses its
+original selected fits and zero-fills missing inputs before applying
+the stored preprocessing. No models are trained or reselected.</p>
+<p>Return one row per sample. Numeric shifts are panel minus intact
+sample means, in the original units. Classification also reports
+changed calls and total variation in probabilities, averaged over
+cells. This checks sensitivity to missing genes on the source data.
+Evaluate transfer separately on independent samples.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>genes</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><em>Iterable</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="clocksmith.Benchmark.report">
 <span class="sig-name descname"><span class="pre">report</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.Benchmark.report" title="Link to this definition">¶</a></dt>
 <dd><p>Write or refresh all study tables, figures, model card and methods.</p>
@@ -2796,7 +2826,7 @@ They assume independent samples and cannot validate training provenance.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="clocksmith.TransferResult.compare">
-<span class="sig-name descname"><span class="pre">compare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">treatment</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">within</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.TransferResult.compare" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">compare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">treatment</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">within</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.TransferResult.compare" title="Link to this definition">¶</a></dt>
 <dd><p>Compare independent sample means in matched strata.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2805,6 +2835,7 @@ They assume independent samples and cannot validate training provenance.</p>
 <li><p><strong>reference</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>within</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em>)</p></li>
 <li><p><strong>sample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>cell_count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -2815,14 +2846,15 @@ They assume independent samples and cannot validate training provenance.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="clocksmith.TransferResult.composition">
-<span class="sig-name descname"><span class="pre">composition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">treatment</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">within</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.TransferResult.composition" title="Link to this definition">¶</a></dt>
-<dd><p>Report whole tissue, within-type and fixed-composition contrasts.</p>
+<span class="sig-name descname"><span class="pre">composition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">treatment</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">within</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.TransferResult.composition" title="Link to this definition">¶</a></dt>
+<dd><p>Weight retained cells within each subject, then give subjects equal weight.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>treatment</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>reference</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>cell_type</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>cell_count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>within</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em>)</p></li>
 <li><p><strong>sample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
@@ -3112,6 +3144,7 @@ with no guarantee for a subgroup or a change of population.</p>
 <li><a class="reference internal" href="#clocksmith.Benchmark.leaderboard"><code class="docutils literal notranslate"><span class="pre">Benchmark.leaderboard()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.Benchmark.best"><code class="docutils literal notranslate"><span class="pre">Benchmark.best()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.Benchmark.scores"><code class="docutils literal notranslate"><span class="pre">Benchmark.scores()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.Benchmark.panel_sensitivity"><code class="docutils literal notranslate"><span class="pre">Benchmark.panel_sensitivity()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.Benchmark.report"><code class="docutils literal notranslate"><span class="pre">Benchmark.report()</span></code></a></li>
 </ul>
 </li>
@@ -3161,7 +3194,7 @@ with no guarantee for a subgroup or a change of population.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=802ce435"></script>
+</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -274,12 +274,17 @@
         <article role="main" id="furo-main-content">
           <section id="command-line">
 <h1>Command line<a class="headerlink" href="#command-line" title="Link to this heading">¶</a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span></code> to see the commands or <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">demo</span></code> to fit a clock on
+simulated animals. Open <code class="docutils literal notranslate"><span class="pre">results/demo/index.html</span></code> for the report. Choose a
+different directory with <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">demo</span> <span class="pre">--output</span> <span class="pre">results/first-study</span></code>.
+Add <code class="docutils literal notranslate"><span class="pre">--verbose</span></code> to see individual fits and warnings.</p>
+<p>For your own data, try <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">inspect</span> <span class="pre">cells.h5ad</span></code> before fitting.</p>
 <p>For grouped plans see <a class="reference internal" href="../guide/studies.html#reproduce-and-share"><span class="std std-ref">the study commands</span></a>. The <code class="docutils literal notranslate"><span class="pre">study</span></code> command reads its own YAML, and <code class="docutils literal notranslate"><span class="pre">catalog</span></code>, <code class="docutils literal notranslate"><span class="pre">inspect</span></code> and <code class="docutils literal notranslate"><span class="pre">transfer</span></code> work directly with their arguments.</p>
 <p>Single-run commands read <code class="docutils literal notranslate"><span class="pre">./clocksmith.yaml</span></code> when it exists. <code class="docutils literal notranslate"><span class="pre">-c</span> <span class="pre">FILE</span></code> points at
 another config, <code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">KEY=VALUE</span></code> changes one setting, and <code class="docutils literal notranslate"><span class="pre">-v</span></code> logs progress.
 Mistakes in a config or dataset are reported as one line starting with
 <code class="docutils literal notranslate"><span class="pre">error:</span></code>, with exit status 1.</p>
-<p><p>Train and evaluate aging clocks on single-nucleus RNA-seq data.</p>
+<p><p>Build and test aging clocks from single-cell or single-nucleus RNA data.</p>
 </p>
 <div class="highlight-default notranslate" id="clocksmith"><div class="highlight"><pre><span></span><span class="n">usage</span><span class="p">:</span> <span class="n">clocksmith</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">version</span><span class="p">]</span> <span class="n">COMMAND</span> <span class="o">...</span>
 </pre></div>
@@ -288,7 +293,7 @@ Mistakes in a config or dataset are reported as one line starting with
 <span id="clocksmith.cli-build_parser-positional-arguments"></span><h2>Positional Arguments<a class="headerlink" href="#clocksmith-positional-arguments" title="Link to this heading">¶</a></h2>
 <dl class="option-list">
 <dt><kbd>COMMAND</kbd></dt>
-<dd><p>Possible choices: init, setup, train, evaluate, predict, acceleration, export, explain, compare, queue, tune, launch, catalog, inspect, study, transfer, check, batch-correct, eda, runs</p>
+<dd><p>Possible choices: demo, catalog, inspect, study, transfer, launch, init, setup, train, evaluate, predict, acceleration, export, explain, compare, queue, tune, check, batch-correct, eda, runs</p>
 </dd>
 </dl>
 </section>
@@ -302,6 +307,164 @@ Mistakes in a config or dataset are reported as one line starting with
 </section>
 <section id="Sub-commands">
 <h2>Sub-commands<a class="headerlink" href="#Sub-commands" title="Link to this heading">¶</a></h2>
+<section id="clocksmith-demo">
+<span id="demo"></span><h3>demo<a class="headerlink" href="#clocksmith-demo" title="Link to this heading">¶</a></h3>
+<p>Fit a ridge clock on CPU and hold out whole simulated animals.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">demo</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">output</span> <span class="n">OUTPUT</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="clocksmith-demo-named-arguments">
+<span id="-named-arguments"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-demo-named-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>--output</kbd></dt>
+<dd><p>dedicated study folder (default: results/demo)</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">results/demo</span></code></p>
+</dd>
+<dt><kbd>-v, --verbose</kbd></dt>
+<dd><p>show every fit and warning</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="clocksmith-catalog">
+<span id="catalog"></span><h3>catalog<a class="headerlink" href="#clocksmith-catalog" title="Link to this heading">¶</a></h3>
+<p>list models and six research recipes</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">catalog</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">html</span> <span class="n">RESULTS</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="clocksmith-catalog-named-arguments">
+<span id="-named-arguments_repeat1"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-catalog-named-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>--html</kbd></dt>
+<dd><p>index local studies</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="clocksmith-inspect">
+<span id="inspect"></span><h3>inspect<a class="headerlink" href="#clocksmith-inspect" title="Link to this heading">¶</a></h3>
+<p>inspect matrices and metadata before fitting</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">inspect</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="n">data</span>
+</pre></div>
+</div>
+<section id="clocksmith-inspect-positional-arguments">
+<span id="-positional-arguments"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-inspect-positional-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>data</kbd></dt>
+<dd></dd>
+</dl>
+</section>
+</section>
+<section id="clocksmith-study">
+<span id="study"></span><h3>study<a class="headerlink" href="#clocksmith-study" title="Link to this heading">¶</a></h3>
+<p>preview, run or resume a grouped study</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">study</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">data</span> <span class="n">DATA</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">output</span> <span class="n">OUTPUT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">dry</span><span class="o">-</span><span class="n">run</span> <span class="o">|</span> <span class="o">--</span><span class="n">review</span><span class="p">]</span>
+                 <span class="n">plan</span>
+</pre></div>
+</div>
+<section id="clocksmith-study-positional-arguments">
+<span id="-positional-arguments_repeat1"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-study-positional-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>plan</kbd></dt>
+<dd></dd>
+</dl>
+</section>
+<section id="clocksmith-study-named-arguments">
+<span id="-named-arguments_repeat2"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-study-named-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>--data</kbd></dt>
+<dd></dd>
+<dt><kbd>--output</kbd></dt>
+<dd></dd>
+<dt><kbd>--dry-run</kbd></dt>
+<dd><p>show the queue without writing</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--review</kbd></dt>
+<dd><p>only write the cohort review</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="clocksmith-transfer">
+<span id="transfer"></span><h3>transfer<a class="headerlink" href="#clocksmith-transfer" title="Link to this heading">¶</a></h3>
+<p>audit or score a query with a local clock</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">transfer</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">sha256</span> <span class="n">SHA256</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">sample</span> <span class="n">SAMPLE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">layer</span> <span class="n">LAYER</span><span class="p">]</span>
+                    <span class="p">[</span><span class="o">--</span><span class="n">aggregated</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">output</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                    <span class="p">[</span><span class="o">--</span><span class="n">missing</span><span class="o">-</span><span class="n">genes</span> <span class="p">{</span><span class="n">error</span><span class="p">,</span><span class="n">zero</span><span class="p">}]</span> <span class="p">[</span><span class="o">--</span><span class="n">check</span> <span class="o">|</span> <span class="o">--</span><span class="n">validate</span><span class="p">]</span>
+                    <span class="n">clock</span> <span class="n">data</span>
+</pre></div>
+</div>
+<section id="clocksmith-transfer-positional-arguments">
+<span id="-positional-arguments_repeat2"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-transfer-positional-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>clock</kbd></dt>
+<dd></dd>
+<dt><kbd>data</kbd></dt>
+<dd></dd>
+</dl>
+</section>
+<section id="clocksmith-transfer-named-arguments">
+<span id="-named-arguments_repeat3"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-transfer-named-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>--sha256</kbd></dt>
+<dd><p>trusted archive or pretrained manifest checksum</p>
+</dd>
+<dt><kbd>--sample</kbd></dt>
+<dd><p>donor or animal ID column in the new study</p>
+</dd>
+<dt><kbd>--layer</kbd></dt>
+<dd><p>X, raw or a named expression layer</p>
+</dd>
+<dt><kbd>--aggregated</kbd></dt>
+<dd><p>input already has one row per pooled group</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--output</kbd></dt>
+<dd><p>dedicated report folder</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">results/transfer</span></code></p>
+</dd>
+<dt><kbd>--missing-genes</kbd></dt>
+<dd><p>Possible choices: error, zero</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">'error'</span></code></p>
+</dd>
+<dt><kbd>--check</kbd></dt>
+<dd><p>check inputs without predicting</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--validate</kbd></dt>
+<dd><p>score against known ages</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="clocksmith-launch">
+<span id="launch"></span><h3>launch<a class="headerlink" href="#clocksmith-launch" title="Link to this heading">¶</a></h3>
+<p>open the quickstart notebook in JupyterLab</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">launch</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">workspace</span> <span class="n">WORKSPACE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">browser</span> <span class="o">|</span>
+                  <span class="o">--</span><span class="n">install</span><span class="o">-</span><span class="n">shortcut</span><span class="p">]</span>
+</pre></div>
+</div>
+<section id="clocksmith-launch-named-arguments">
+<span id="-named-arguments_repeat4"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-launch-named-arguments" title="Link to this heading">¶</a></h4>
+<dl class="option-list">
+<dt><kbd>--workspace</kbd></dt>
+<dd><p>project directory (default: ~/Clocksmith)</p>
+</dd>
+<dt><kbd>--no-browser</kbd></dt>
+<dd><p>start without opening a tab</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+<dt><kbd>--install-shortcut</kbd></dt>
+<dd><p>create a local app shortcut and exit</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+</dd>
+</dl>
+</section>
+</section>
 <section id="clocksmith-init">
 <span id="init"></span><h3>init<a class="headerlink" href="#clocksmith-init" title="Link to this heading">¶</a></h3>
 <p>write a commented config file to edit</p>
@@ -309,7 +472,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-init-positional-arguments">
-<span id="-positional-arguments"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-init-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat3"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-init-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>path</kbd></dt>
 <dd><p>Default: <code class="docutils literal notranslate"><span class="pre">clocksmith.yaml</span></code></p>
@@ -317,11 +480,11 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-init-named-arguments">
-<span id="-named-arguments"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-init-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat5"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-init-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>--preset</kbd></dt>
 <dd><p>Possible choices: timeflies</p>
-<p>start from a packaged set of settings; ‘timeflies’ is the published fly-head model</p>
+<p>use a preset, such as the PyTorch implementation of TimeFlies</p>
 </dd>
 </dl>
 </section>
@@ -335,7 +498,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-setup-positional-arguments">
-<span id="-positional-arguments_repeat1"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-setup-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat4"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-setup-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>DATA</kbd></dt>
 <dd><p>.h5ad file (or data.file)</p>
@@ -343,7 +506,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-setup-named-arguments">
-<span id="-named-arguments_repeat1"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-setup-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat6"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-setup-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -362,7 +525,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dd>
 <dt><kbd>--preset</kbd></dt>
 <dd><p>Possible choices: timeflies</p>
-<p>start from a packaged set of settings; ‘timeflies’ is the published fly-head model</p>
+<p>use a preset, such as the PyTorch implementation of TimeFlies</p>
 </dd>
 <dt><kbd>--force</kbd></dt>
 <dd><p>choose again, replacing the split</p>
@@ -381,7 +544,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-train-positional-arguments">
-<span id="-positional-arguments_repeat2"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-train-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat5"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-train-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>DATA</kbd></dt>
 <dd><p>.h5ad file (or data.file)</p>
@@ -389,7 +552,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-train-named-arguments">
-<span id="-named-arguments_repeat2"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-train-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat7"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-train-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -408,7 +571,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dd>
 <dt><kbd>--preset</kbd></dt>
 <dd><p>Possible choices: timeflies</p>
-<p>start from a packaged set of settings; ‘timeflies’ is the published fly-head model</p>
+<p>use a preset, such as the PyTorch implementation of TimeFlies</p>
 </dd>
 <dt><kbd>--target</kbd></dt>
 <dd><p>.obs column to predict (data.target)</p>
@@ -430,12 +593,12 @@ Mistakes in a config or dataset are reported as one line starting with
 <span id="evaluate"></span><h3>evaluate<a class="headerlink" href="#clocksmith-evaluate" title="Link to this heading">¶</a></h3>
 <p>score a trained run on the held-out set</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">evaluate</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">c</span> <span class="n">FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">s</span> <span class="n">KEY</span><span class="o">=</span><span class="n">VALUE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">-</span><span class="n">q</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">sex</span> <span class="n">SEX</span><span class="p">]</span>
-                    <span class="p">[</span><span class="o">--</span><span class="n">cell</span><span class="o">-</span><span class="nb">type</span> <span class="n">CELL_TYPE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">data</span> <span class="n">DATA</span><span class="p">]</span>
+                    <span class="p">[</span><span class="o">--</span><span class="n">cell</span><span class="o">-</span><span class="nb">type</span> <span class="n">CELL_TYPE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">data</span> <span class="n">FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">layer</span> <span class="n">LAYER</span><span class="p">]</span>
                     <span class="p">[</span><span class="n">RUN</span><span class="p">]</span>
 </pre></div>
 </div>
 <section id="clocksmith-evaluate-positional-arguments">
-<span id="-positional-arguments_repeat3"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-evaluate-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat6"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-evaluate-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>RUN</kbd></dt>
 <dd><p>run name or path, latest or best</p>
@@ -443,7 +606,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-evaluate-named-arguments">
-<span id="-named-arguments_repeat3"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-evaluate-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat8"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-evaluate-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -469,6 +632,9 @@ Mistakes in a config or dataset are reported as one line starting with
 <dt><kbd>--data</kbd></dt>
 <dd><p>score every cell of another .h5ad file instead</p>
 </dd>
+<dt><kbd>--layer</kbd></dt>
+<dd><p>Expression layer of the external file</p>
+</dd>
 </dl>
 </section>
 </section>
@@ -476,12 +642,12 @@ Mistakes in a config or dataset are reported as one line starting with
 <span id="predict"></span><h3>predict<a class="headerlink" href="#clocksmith-predict" title="Link to this heading">¶</a></h3>
 <p>apply a trained run to any .h5ad file</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">predict</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">c</span> <span class="n">FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">s</span> <span class="n">KEY</span><span class="o">=</span><span class="n">VALUE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">-</span><span class="n">q</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">run</span> <span class="n">RUN</span><span class="p">]</span>
-                   <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                   <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">layer</span> <span class="n">LAYER</span><span class="p">]</span>
                    <span class="n">file</span>
 </pre></div>
 </div>
 <section id="clocksmith-predict-positional-arguments">
-<span id="-positional-arguments_repeat4"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-predict-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat7"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-predict-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>file</kbd></dt>
 <dd><p>.h5ad file with the cells to score</p>
@@ -489,7 +655,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-predict-named-arguments">
-<span id="-named-arguments_repeat4"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-predict-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat9"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-predict-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -512,6 +678,9 @@ Mistakes in a config or dataset are reported as one line starting with
 <dt><kbd>-o, --output</kbd></dt>
 <dd><p>Default: <code class="docutils literal notranslate"><span class="pre">predictions.csv</span></code></p>
 </dd>
+<dt><kbd>--layer</kbd></dt>
+<dd><p>X, raw or a named expression layer</p>
+</dd>
 </dl>
 </section>
 </section>
@@ -520,13 +689,14 @@ Mistakes in a config or dataset are reported as one line starting with
 <p>apply a trained run to a new file and compare predicted age between groups</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">acceleration</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">c</span> <span class="n">FILE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">s</span> <span class="n">KEY</span><span class="o">=</span><span class="n">VALUE</span><span class="p">]</span> <span class="p">[</span><span class="o">-</span><span class="n">v</span> <span class="o">|</span> <span class="o">-</span><span class="n">q</span><span class="p">]</span> <span class="o">--</span><span class="n">by</span> <span class="n">BY</span>
                         <span class="o">--</span><span class="n">reference</span> <span class="n">REFERENCE</span> <span class="p">[</span><span class="o">--</span><span class="n">within</span> <span class="n">COLUMN</span> <span class="p">[</span><span class="n">COLUMN</span> <span class="o">...</span><span class="p">]]</span>
-                        <span class="p">[</span><span class="o">--</span><span class="n">sample</span> <span class="n">SAMPLE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">run</span> <span class="n">RUN</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">calibrate</span><span class="p">]</span>
-                        <span class="p">[</span><span class="o">--</span><span class="n">age</span> <span class="n">AGE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">missing</span><span class="o">-</span><span class="n">genes</span> <span class="p">{</span><span class="n">error</span><span class="p">,</span><span class="n">zero</span><span class="p">}]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
+                        <span class="p">[</span><span class="o">--</span><span class="n">layer</span> <span class="n">LAYER</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">sample</span> <span class="n">SAMPLE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">run</span> <span class="n">RUN</span><span class="p">]</span>
+                        <span class="p">[</span><span class="o">--</span><span class="n">calibrate</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">age</span> <span class="n">AGE</span><span class="p">]</span>
+                        <span class="p">[</span><span class="o">--</span><span class="n">missing</span><span class="o">-</span><span class="n">genes</span> <span class="p">{</span><span class="n">error</span><span class="p">,</span><span class="n">zero</span><span class="p">}]</span> <span class="p">[</span><span class="o">-</span><span class="n">o</span> <span class="n">OUTPUT</span><span class="p">]</span>
                         <span class="n">file</span>
 </pre></div>
 </div>
 <section id="clocksmith-acceleration-positional-arguments">
-<span id="-positional-arguments_repeat5"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-acceleration-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat8"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-acceleration-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>file</kbd></dt>
 <dd><p>.h5ad file with the cells to score</p>
@@ -534,7 +704,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-acceleration-named-arguments">
-<span id="-named-arguments_repeat5"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-acceleration-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat10"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-acceleration-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -560,6 +730,9 @@ Mistakes in a config or dataset are reported as one line starting with
 <dt><kbd>--within</kbd></dt>
 <dd><p>columns to match on, e.g. age sex</p>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">[]</span></code></p>
+</dd>
+<dt><kbd>--layer</kbd></dt>
+<dd><p>X, raw or a named expression layer</p>
 </dd>
 <dt><kbd>--sample</kbd></dt>
 <dd><p>.obs column naming each cell’s animal or library</p>
@@ -595,7 +768,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-export-positional-arguments">
-<span id="-positional-arguments_repeat6"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-export-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat9"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-export-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>RUN</kbd></dt>
 <dd><p>run name or path</p>
@@ -603,7 +776,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-export-named-arguments">
-<span id="-named-arguments_repeat6"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-export-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat11"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-export-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -640,7 +813,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-explain-positional-arguments">
-<span id="-positional-arguments_repeat7"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-explain-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat10"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-explain-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>RUN</kbd></dt>
 <dd><p>run name or path, latest or best</p>
@@ -648,7 +821,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-explain-named-arguments">
-<span id="-named-arguments_repeat7"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-explain-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat12"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-explain-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -677,7 +850,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-compare-queue-positional-arguments">
-<span id="-positional-arguments_repeat8"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-compare-queue-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat11"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-compare-queue-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>spec</kbd></dt>
 <dd><p>YAML file with a ‘runs’ section</p>
@@ -685,7 +858,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-compare-queue-named-arguments">
-<span id="-named-arguments_repeat8"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-compare-queue-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat13"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-compare-queue-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -720,7 +893,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </pre></div>
 </div>
 <section id="clocksmith-tune-positional-arguments">
-<span id="-positional-arguments_repeat9"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-tune-positional-arguments" title="Link to this heading">¶</a></h4>
+<span id="-positional-arguments_repeat12"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-tune-positional-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>spec</kbd></dt>
 <dd><p>YAML file with a ‘space’ section</p>
@@ -728,7 +901,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-tune-named-arguments">
-<span id="-named-arguments_repeat9"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-tune-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat14"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-tune-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -748,135 +921,6 @@ Mistakes in a config or dataset are reported as one line starting with
 <dt><kbd>--fresh</kbd></dt>
 <dd><p>start over instead of continuing</p>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-</dd>
-</dl>
-</section>
-</section>
-<section id="clocksmith-launch">
-<span id="launch"></span><h3>launch<a class="headerlink" href="#clocksmith-launch" title="Link to this heading">¶</a></h3>
-<p>open the quickstart notebook in JupyterLab</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">launch</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">workspace</span> <span class="n">WORKSPACE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">browser</span> <span class="o">|</span>
-                  <span class="o">--</span><span class="n">install</span><span class="o">-</span><span class="n">shortcut</span><span class="p">]</span>
-</pre></div>
-</div>
-<section id="clocksmith-launch-named-arguments">
-<span id="-named-arguments_repeat10"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-launch-named-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>--workspace</kbd></dt>
-<dd><p>project directory (default: ~/Clocksmith)</p>
-</dd>
-<dt><kbd>--no-browser</kbd></dt>
-<dd><p>start without opening a tab</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-</dd>
-<dt><kbd>--install-shortcut</kbd></dt>
-<dd><p>create a local app shortcut and exit</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-</dd>
-</dl>
-</section>
-</section>
-<section id="clocksmith-catalog">
-<span id="catalog"></span><h3>catalog<a class="headerlink" href="#clocksmith-catalog" title="Link to this heading">¶</a></h3>
-<p>list models and six research recipes</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">catalog</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">html</span> <span class="n">RESULTS</span><span class="p">]</span>
-</pre></div>
-</div>
-<section id="clocksmith-catalog-named-arguments">
-<span id="-named-arguments_repeat11"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-catalog-named-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>--html</kbd></dt>
-<dd><p>index local studies</p>
-</dd>
-</dl>
-</section>
-</section>
-<section id="clocksmith-inspect">
-<span id="inspect"></span><h3>inspect<a class="headerlink" href="#clocksmith-inspect" title="Link to this heading">¶</a></h3>
-<p>inspect matrices and metadata before fitting</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">inspect</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="n">data</span>
-</pre></div>
-</div>
-<section id="clocksmith-inspect-positional-arguments">
-<span id="-positional-arguments_repeat10"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-inspect-positional-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>data</kbd></dt>
-<dd></dd>
-</dl>
-</section>
-</section>
-<section id="clocksmith-study">
-<span id="study"></span><h3>study<a class="headerlink" href="#clocksmith-study" title="Link to this heading">¶</a></h3>
-<p>preview, run or resume a grouped study</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">study</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">data</span> <span class="n">DATA</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">output</span> <span class="n">OUTPUT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">dry</span><span class="o">-</span><span class="n">run</span> <span class="o">|</span> <span class="o">--</span><span class="n">review</span><span class="p">]</span>
-                 <span class="n">plan</span>
-</pre></div>
-</div>
-<section id="clocksmith-study-positional-arguments">
-<span id="-positional-arguments_repeat11"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-study-positional-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>plan</kbd></dt>
-<dd></dd>
-</dl>
-</section>
-<section id="clocksmith-study-named-arguments">
-<span id="-named-arguments_repeat12"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-study-named-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>--data</kbd></dt>
-<dd></dd>
-<dt><kbd>--output</kbd></dt>
-<dd></dd>
-<dt><kbd>--dry-run</kbd></dt>
-<dd><p>show the queue without writing</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-</dd>
-<dt><kbd>--review</kbd></dt>
-<dd><p>only write the cohort review</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-</dd>
-</dl>
-</section>
-</section>
-<section id="clocksmith-transfer">
-<span id="transfer"></span><h3>transfer<a class="headerlink" href="#clocksmith-transfer" title="Link to this heading">¶</a></h3>
-<p>audit or score a query with a local clock</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">clocksmith</span> <span class="n">transfer</span> <span class="p">[</span><span class="o">-</span><span class="n">h</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">sha256</span> <span class="n">SHA256</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">sample</span> <span class="n">SAMPLE</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">layer</span> <span class="n">LAYER</span><span class="p">]</span>
-                    <span class="p">[</span><span class="o">--</span><span class="n">output</span> <span class="n">OUTPUT</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">missing</span><span class="o">-</span><span class="n">genes</span> <span class="p">{</span><span class="n">error</span><span class="p">,</span><span class="n">zero</span><span class="p">}]</span> <span class="p">[</span><span class="o">--</span><span class="n">check</span><span class="p">]</span>
-                    <span class="p">[</span><span class="o">--</span><span class="n">validate</span><span class="p">]</span>
-                    <span class="n">clock</span> <span class="n">data</span>
-</pre></div>
-</div>
-<section id="clocksmith-transfer-positional-arguments">
-<span id="-positional-arguments_repeat12"></span><h4>Positional Arguments<a class="headerlink" href="#clocksmith-transfer-positional-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>clock</kbd></dt>
-<dd></dd>
-<dt><kbd>data</kbd></dt>
-<dd></dd>
-</dl>
-</section>
-<section id="clocksmith-transfer-named-arguments">
-<span id="-named-arguments_repeat13"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-transfer-named-arguments" title="Link to this heading">¶</a></h4>
-<dl class="option-list">
-<dt><kbd>--sha256</kbd></dt>
-<dd><p>trusted archive or pretrained manifest checksum</p>
-</dd>
-<dt><kbd>--sample</kbd></dt>
-<dd></dd>
-<dt><kbd>--layer</kbd></dt>
-<dd></dd>
-<dt><kbd>--output</kbd></dt>
-<dd><p>Default: <code class="docutils literal notranslate"><span class="pre">results/transfer</span></code></p>
-</dd>
-<dt><kbd>--missing-genes</kbd></dt>
-<dd><p>Possible choices: error, zero</p>
-<p>Default: <code class="docutils literal notranslate"><span class="pre">'error'</span></code></p>
-</dd>
-<dt><kbd>--check</kbd></dt>
-<dd><p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-</dd>
-<dt><kbd>--validate</kbd></dt>
-<dd><p>Default: <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
 </dd>
 </dl>
 </section>
@@ -901,7 +945,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-check-named-arguments">
-<span id="-named-arguments_repeat14"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-check-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat15"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-check-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -964,7 +1008,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-batch-correct-named-arguments">
-<span id="-named-arguments_repeat15"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-batch-correct-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat16"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-batch-correct-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -999,7 +1043,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-eda-named-arguments">
-<span id="-named-arguments_repeat16"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-eda-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat17"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-eda-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -1034,7 +1078,7 @@ Mistakes in a config or dataset are reported as one line starting with
 </dl>
 </section>
 <section id="clocksmith-runs-named-arguments">
-<span id="-named-arguments_repeat17"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-runs-named-arguments" title="Link to this heading">¶</a></h4>
+<span id="-named-arguments_repeat18"></span><h4>Named Arguments<a class="headerlink" href="#clocksmith-runs-named-arguments" title="Link to this heading">¶</a></h4>
 <dl class="option-list">
 <dt><kbd>-c, --config</kbd></dt>
 <dd><p>YAML config file (default: ./clocksmith.yaml if present)</p>
@@ -1055,6 +1099,8 @@ Mistakes in a config or dataset are reported as one line starting with
 </section>
 </section>
 </section>
+<p><p>Start with ‘clocksmith demo’ for a complete CPU example. For your own data, run ‘clocksmith inspect cells.h5ad’ to see the available matrices and sample columns. Use ‘clocksmith COMMAND –help’ for details.</p>
+</p>
 </section>
 
         </article>
@@ -1116,6 +1162,32 @@ Mistakes in a config or dataset are reported as one line starting with
 <li><a class="reference internal" href="#clocksmith-positional-arguments">Positional Arguments</a></li>
 <li><a class="reference internal" href="#clocksmith-named-arguments">Named Arguments</a></li>
 <li><a class="reference internal" href="#Sub-commands">Sub-commands</a><ul>
+<li><a class="reference internal" href="#clocksmith-demo">demo</a><ul>
+<li><a class="reference internal" href="#clocksmith-demo-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith-catalog">catalog</a><ul>
+<li><a class="reference internal" href="#clocksmith-catalog-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith-inspect">inspect</a><ul>
+<li><a class="reference internal" href="#clocksmith-inspect-positional-arguments">Positional Arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith-study">study</a><ul>
+<li><a class="reference internal" href="#clocksmith-study-positional-arguments">Positional Arguments</a></li>
+<li><a class="reference internal" href="#clocksmith-study-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith-transfer">transfer</a><ul>
+<li><a class="reference internal" href="#clocksmith-transfer-positional-arguments">Positional Arguments</a></li>
+<li><a class="reference internal" href="#clocksmith-transfer-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith-launch">launch</a><ul>
+<li><a class="reference internal" href="#clocksmith-launch-named-arguments">Named Arguments</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#clocksmith-init">init</a><ul>
 <li><a class="reference internal" href="#clocksmith-init-positional-arguments">Positional Arguments</a></li>
 <li><a class="reference internal" href="#clocksmith-init-named-arguments">Named Arguments</a></li>
@@ -1166,28 +1238,6 @@ Mistakes in a config or dataset are reported as one line starting with
 <li><a class="reference internal" href="#clocksmith-tune-named-arguments">Named Arguments</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#clocksmith-launch">launch</a><ul>
-<li><a class="reference internal" href="#clocksmith-launch-named-arguments">Named Arguments</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#clocksmith-catalog">catalog</a><ul>
-<li><a class="reference internal" href="#clocksmith-catalog-named-arguments">Named Arguments</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#clocksmith-inspect">inspect</a><ul>
-<li><a class="reference internal" href="#clocksmith-inspect-positional-arguments">Positional Arguments</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#clocksmith-study">study</a><ul>
-<li><a class="reference internal" href="#clocksmith-study-positional-arguments">Positional Arguments</a></li>
-<li><a class="reference internal" href="#clocksmith-study-named-arguments">Named Arguments</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#clocksmith-transfer">transfer</a><ul>
-<li><a class="reference internal" href="#clocksmith-transfer-positional-arguments">Positional Arguments</a></li>
-<li><a class="reference internal" href="#clocksmith-transfer-named-arguments">Named Arguments</a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#clocksmith-check">check</a><ul>
 <li><a class="reference internal" href="#clocksmith-check-positional-arguments">Positional Arguments</a></li>
 <li><a class="reference internal" href="#clocksmith-check-named-arguments">Named Arguments</a></li>
@@ -1221,7 +1271,7 @@ Mistakes in a config or dataset are reported as one line starting with
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=802ce435"></script>
+</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

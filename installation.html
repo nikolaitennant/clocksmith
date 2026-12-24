@@ -293,15 +293,19 @@
 </section>
 <section id="install-clocksmith">
 <h2>Install Clocksmith<a class="headerlink" href="#install-clocksmith" title="Link to this heading">¶</a></h2>
-<p>For a first run, install the notebook tools and open the quickstart.</p>
+<p>Start with the base package in your activated environment.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>clocksmith
+clocksmith<span class="w"> </span>demo
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">results/demo/index.html</span></code> to compare predictions for 18 simulated animals. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">catalog</span></code> to list the models and recipes or follow the <a class="reference internal" href="quickstart.html"><span class="std std-doc">Python quickstart</span></a>.</p>
+</section>
+<section id="optional-notebooks">
+<h2>Optional notebooks<a class="headerlink" href="#optional-notebooks" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;clocksmith[lab]&quot;</span>
 clocksmith<span class="w"> </span>launch
 </pre></div>
 </div>
-<p>For Python scripts or the command line alone, use <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">clocksmith</span></code>. Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">catalog</span></code> to list the models and recipes, then try the <a class="reference internal" href="quickstart.html"><span class="std std-doc">Python quickstart</span></a>.</p>
-</section>
-<section id="optional-notebooks">
-<h2>Optional notebooks<a class="headerlink" href="#optional-notebooks" title="Link to this heading">¶</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">lab</span></code> extra includes JupyterLab, ipywidgets for the data check and SHAP for gene comparisons. If you already use Jupyter, install the extra in your notebook kernel’s environment.</p>
 <p>JupyterLab opens <code class="docutils literal notranslate"><span class="pre">examples/quickstart.ipynb</span></code> directly. Choose <strong>Run → Run All Cells</strong> to fit a clock on simulated animals and plot its predictions. The first launch can take a minute. Nothing trains when you open the notebook.</p>
 <p>By default the project lives in <code class="docutils literal notranslate"><span class="pre">~/Clocksmith</span></code>. Existing files stay intact. In the JupyterLab file browser you can find the following folders.</p>
@@ -460,7 +464,7 @@ clocksmith<span class="w"> </span>init<span class="w">          </span><span cla
 </section>
 <section id="install-a-specific-release">
 <h2>Install a specific release<a class="headerlink" href="#install-a-specific-release" title="Link to this heading">¶</a></h2>
-<p>For a reproducible study, pin a version with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;clocksmith[lab]==0.3.0&quot;</span></code>. You can also download the wheel and checksums from <a class="reference external" href="https://github.com/nikolaitennant/clocksmith/releases">GitHub Releases</a>. In the download folder, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;./clocksmith-0.3.0-py3-none-any.whl[lab]&quot;</span></code> with the filename you downloaded.</p>
+<p>For a reproducible study, pin a version with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;clocksmith==0.4.0&quot;</span></code>. Include the notebooks with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;clocksmith[lab]==0.4.0&quot;</span></code>. You can also download the wheel and checksums from <a class="reference external" href="https://github.com/nikolaitennant/clocksmith/releases">GitHub Releases</a>. In the download folder, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">./clocksmith-0.4.0-py3-none-any.whl</span></code>.</p>
 </section>
 <section id="for-development">
 <h2>For development<a class="headerlink" href="#for-development" title="Link to this heading">¶</a></h2>
@@ -553,7 +557,7 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=802ce435"></script>
+</div><script src="_static/documentation_options.js?v=0e7715fb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

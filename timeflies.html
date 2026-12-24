@@ -352,6 +352,15 @@
 </section>
 <section id="choose-the-test-unit">
 <h2>Choose the test unit<a class="headerlink" href="#choose-the-test-unit" title="Link to this heading">¶</a></h2>
+<p><strong>Try both without downloading an atlas.</strong> In the <a class="reference internal" href="notebooks.html#work-with-experimental-data"><span class="std std-ref">TimeFlies notebook</span></a>,
+run the imports and uncomment the line containing <code class="docutils literal notranslate"><span class="pre">strict.split_demo()</span></code>. It trains
+small models on CPU in a temporary folder. First a gene identifies each
+library. Then a gene identifies each age across libraries. Both can give a
+high score on new nuclei. Only the second has a shared age signal by design.</p>
+<p>The reference preset uses <code class="docutils literal notranslate"><span class="pre">evaluation.library_pattern</span></code> to read the full
+library suffix from original atlas barcodes when library metadata is absent.
+This reports overlap without changing which nuclei are held out. Check
+<code class="docutils literal notranslate"><span class="pre">shared_groups</span></code> and <code class="docutils literal notranslate"><span class="pre">group_column</span></code> in <a class="reference internal" href="guide/results.html#read-the-split-before-the-score"><span class="std std-ref">the results table</span></a>.</p>
 <p><strong>Held-out nuclei.</strong> The reference script uses an 80/10/10 split and repeats model fitting with five seeds on a common test set. Nuclei from a single library can be present in different partitions. This measures performance on other nuclei from the sampled material.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>examples/timeflies_accuracy.py<span class="w"> </span>atlas.h5ad<span class="w"> </span>--recipe<span class="w"> </span>paper<span class="w"> </span>--output<span class="w"> </span>results/reference
 </pre></div>
@@ -458,7 +467,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=802ce435"></script>
+</div><script src="_static/documentation_options.js?v=0e7715fb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
