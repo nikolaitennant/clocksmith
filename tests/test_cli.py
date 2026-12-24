@@ -39,6 +39,12 @@ def test_demo_reports_errors_for_held_out_animals(tmp_path, capsys):
     assert "Simulated counts" in report
     assert "Mean absolute error (months)" in report
     assert report.index("Simple controls") < report.index("Validation ranking")
+    methods = (folder / "methods.md").read_text(encoding="utf8")
+    assert "432 cells contributed to 18 pooled profiles" in methods
+    assert "Accuracy" not in methods
+    card = (folder / "model-card.md").read_text(encoding="utf8")
+    assert "Training age labels were 3, 12, 24." in card
+    assert "Simulated counts" in card
     assert "clocksmith demo" in (folder / "reproduce.txt").read_text(encoding="utf8")
     samples = pd.read_csv(folder / "predictions.csv")
     assert len(samples) == samples.animal.nunique() == 18

@@ -163,6 +163,25 @@ def test_preprocessing_scale_and_reload(cells, tmp_path):
     assert cs.load_config(preset="timeflies").target_sum is None
 
 
+def test_pooled_methods_distinguish_filtering_from_group_size(cells, tmp_path):
+    del cells.obs["batch"]
+    cells.X.data[: cells.X.indptr[1]] = 0
+    cells.X.eliminate_zeros()
+    cells.obs.loc["r6", "cell_type"] = "rare"
+    study = cs.prepare(cells, qc={"min_counts": 1}).bulk(by_cell_type=True, min_cells=2)
+    study.benchmark(models=["ridge"], task="regression", folds=3, device="cpu", output=tmp_path)
+    audit = pd.read_csv(tmp_path / "bulk-inclusion.csv", index_col="observation")
+    assert audit.loc["r0", "reason"] == "min_counts"
+    assert audit.loc["r6", "reason"] == "bulk_min_cells"
+    assert audit.keep.sum() == 70
+    text = (tmp_path / "methods.md").read_text(encoding="utf8")
+    assert "`min_counts=1`" in text
+    assert "retained 71 of 72 cells" in text
+    assert "`animal` and `cell_type`" in text
+    assert "minimum group size was 2" in text
+    assert "70 cells contributed to 24 pooled profiles" in text
+
+
 def test_pseudobulk(cells):
     study = cs.prepare(cells)
     with pytest.raises(cs.DataError, match="vary"):

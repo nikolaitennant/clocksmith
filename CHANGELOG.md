@@ -6,6 +6,7 @@
 
 - Run `clocksmith demo` with the base install. It fits a ridge clock on 18 simulated animals and writes a local report. Run `clocksmith` for help.
 - Compare held-out performance with simple controls at the top of each grouped report. The report explains the units, weighting and which direction is better.
+- See the original cell filters and the number of cells that contributed to pooled profiles in `methods.md`. Earlier drafts could omit the filters applied before pooling.
 - Open the TimeFlies notebook to see how recognizing a library can look like predicting age. The preset can also read library IDs from atlas barcodes.
 - Follow the installed catalog links to local notebooks, examples and guides. The contributor guide maps the new `cli/` and `pipeline/` packages. Public imports stay the same.
 

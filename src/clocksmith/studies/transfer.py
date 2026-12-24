@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .._sorting import natural_key
 from ..clocks import fetch_clock
 from ..data.prepare import MissingGenes, Preprocessor
 from ..data.quality import check_subject_samples, checked_ids
@@ -394,17 +395,20 @@ class Clock:
     def describe_markdown(self) -> str:
         """Summarize intended use, fitted components and evidence limits."""
         card = self.card
+        ages = ", ".join(sorted(card["ages"], key=natural_key)) or "unrecorded"
+        notes = "".join(f"- **{key}** {value}\n" for key, value in card.get("details", {}).items())
+        fits = "1 saved fit" if len(self.runs) == 1 else f"{len(self.runs)} saved fits"
         return f"""# {card["recipe"]}
 
-Target {card["target"]} ({card["units"]}) · {card["task"]} · {len(self.runs)} saved fits
+Target {card["target"]} ({card["units"]}) · {card["task"]} · {fits}
 
 Preprocessing follows the saved {card["preprocessing"]} recipe. Each component stores its
 training feature order and scale. Weights are normalized when used. The study manifest records
 the individual members.
 
-Training age labels were {", ".join(card["ages"]) or "unrecorded"}. The supplied study
-annotations were {json.dumps(card.get("details", {}), ensure_ascii=False)}.
+Training age labels were {ages}.
 
+{notes}
 This is a local research artifact. The grouped study scores describe validation-based selection
 and do not establish independent transfer performance of the pooled model. Check assay, cell
 types, feature identifiers, sample overlap and age support before reuse. No redistribution

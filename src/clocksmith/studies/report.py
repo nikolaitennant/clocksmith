@@ -185,6 +185,31 @@ def _versions() -> dict[str, str]:
     return packages
 
 
+def _input_methods(study: Study) -> str:
+    """Count cells before filtering, after QC and after the pooling cutoff."""
+    source = study.parent or study
+    thresholds = source.decisions["qc"]
+    if thresholds:
+        rules = ", ".join(f"`{key}={value}`" for key, value in thresholds.items())
+        qc = f"Quality filters ({rules}) retained {len(source.cells):,} of {len(source.audit):,}"
+    else:
+        qc = f"No quality thresholds were applied to the {len(source.audit):,} input"
+    if study.parent is None:
+        return f"{qc} profiles."
+
+    assert study.aggregation is not None
+    group = f"`{study.sample}`"
+    if study.aggregation["by_cell_type"]:
+        group += f" and `{study.cell_type}`"
+    minimum = study.aggregation["min_cells"]
+    contributing = int(study.cells.obs["n_cells"].sum())
+    return (
+        f"{qc} cells. Counts were summed within each group defined by {group}. "
+        f"The minimum group size was {minimum}. "
+        f"A total of {contributing:,} cells contributed to {len(study.cells):,} pooled profiles."
+    )
+
+
 def _methods(result: Benchmark, units: pd.DataFrame) -> str:
     p = result.plan
     s = p.study
@@ -200,32 +225,43 @@ def _methods(result: Benchmark, units: pd.DataFrame) -> str:
     }
     models = ", ".join(p.variants)
     ensemble = " A fixed-weight ensemble was also eligible." if p.weights else ""
-    aggregation = (
-        f"Counts were summed from {len(s.parent.audit):,} input cells using {s.aggregation}."
-        if s.parent
-        else ""
+    seeds = ", ".join(map(str, p.seeds))
+    fitting = (
+        f"Predictions were averaged across random seeds {seeds}."
+        if len(p.seeds) > 1
+        else f"The model seed was {seeds}."
     )
+    metric = (
+        "For each sample we averaged the predictions before computing the absolute age error."
+        if p.task == "regression"
+        else "Accuracy is the mean of the within-sample fractions classified correctly."
+    )
+    if p.task == "classification" and "mae" in units:
+        metric += (
+            " Age estimates use class probabilities as weights. We averaged estimates within "
+            "each sample before measuring absolute error."
+        )
     return f"""# Methods draft
 
-{aggregation} Clocksmith {__version__} processed {len(s.audit):,} profiles and retained
-{len(result.predictions):,} across {len(units):,} distinct {s.sample} IDs. The target was
-{s.age} ({s.units}). {scaling[s.recipe]} The recorded QC thresholds were {s.decisions["qc"]}.
+{_input_methods(s)}
+
+Clocksmith {__version__} evaluated {len(result.predictions):,} profiles across
+{len(units):,} distinct `{s.sample}` IDs. The target was `{s.age}` ({s.units}).
+{scaling[s.recipe]}
 The input comprised {s.cells.n_vars:,} features. The requested number of highly variable genes
 was {s.settings["genes.highly_variable"] or "unrestricted"}. Learned transformations were
 fitted within training partitions.
 
 We assigned whole {s.sample} groups to {len(p.folds)} test folds. In each rotation the
-following fold was used for validation. Remaining groups were used for fitting. Candidate
-{p.task} models were {models}. Predictions were averaged over seeds {p.seeds}.{ensemble} The
-validation objective was {p.objective}. Only the selected recipe in each rotation was evaluated
+following fold was used for validation. Remaining groups were used for fitting.
+We evaluated {models} for {p.task}. {fitting}{ensemble} The
+validation objective was `{p.objective}`. Only the selected recipe in each rotation was evaluated
 on that rotation's test samples.
 
-Reported outer scores describe this selection procedure. Sample accuracy is the mean of
-within-sample fractions correct. Sample age error is computed after averaging readings within
-sample. Intervals use 2,000 percentile bootstrap resamples of held-out samples with fixed
+Reported outer scores describe this selection procedure. {metric}
+Intervals use 2,000 percentile bootstrap resamples of held-out samples with fixed
 predictions. They omit training variability. Repeated cells, folds and seeds do not add
-independent animals. Expected ages from a classifier are weighted class values and do not
-establish aging rates.
+independent samples. An age prediction alone cannot establish a rate of aging.
 
 The frozen clock pools the recipe with the best mean validation score across folds, using its
 saved fits. Assess it on an independent cohort before making a transfer claim.
@@ -263,10 +299,8 @@ def _diagnostics(result: Benchmark) -> str:
 def _held_out_results(result: Benchmark, units: pd.DataFrame, unit_intervals: pd.DataFrame) -> str:
     p = result.plan
     body = (
-        "<h2>Performance on unseen samples</h2><p>Each row was tested once. "
-        "Accuracy gives each sample equal weight. Age error is measured after "
-        "averaging within each sample. Intervals resample samples, keeping fits "
-        "fixed.</p>"
+        "<h2>Performance on unseen samples</h2><p>Each sample was held out once. "
+        "Intervals resample whole samples and keep the fitted models fixed.</p>"
     )
     if p.task == "regression":
         body += (
@@ -338,7 +372,7 @@ def _study_header(result: Benchmark, samples: int) -> str:
         f"profiles · {len(p.folds)} folds · {p.preview()['fits']} fits</p>"
     )
     if source := p.details.get("source"):
-        body += f"<p>{escape(source)}</p>"
+        body += f"<p>{escape(str(source))}</p>"
     body += _warnings(list(s.check.warnings))
     if s.parent:
         body += '<p><a href="input-cells/review.html">Review input cells</a>.</p>'
