@@ -322,6 +322,39 @@
 <p>With <code class="docutils literal notranslate"><span class="pre">portable=True</span></code> (default), Clocksmith fits scVI separately on training cells for each fold and seed. It stores a numerical encoder and decoder for the supported scVI architecture, checks the transformation against the native decoder on training controls, and uses this same transformation to fit the clock and score queries. It decodes the posterior mean latent vector under each training batch and averages the results. This deterministic calculation differs from averaging decodes of sampled latent vectors in <a class="reference external" href="https://docs.scvi-tools.org/en/stable/user_guide/models/scvi.html">scVI</a>.</p>
 <p>Give the frozen clock raw counts in the original gene namespace. A new batch label and scvi-tools are unnecessary for inference. Every encoder gene is required even when the final predictor uses only a subset. Missing genes, fractional counts and unsupported encoder architectures raise errors. A previously corrected layer alone cannot transform future raw counts. To reproduce a historical Monte Carlo analysis, set <code class="docutils literal notranslate"><span class="pre">batch_correction.portable=false</span></code> and keep the original layer with the run. A fresh portable fit is required to export it. See <a class="reference internal" href="checks.html"><span class="std std-doc">batch confounding</span></a> before interpreting differences.</p>
 </section>
+<section id="which-coefficients-are-missing">
+<h2>Which coefficients are missing?<a class="headerlink" href="#which-coefficients-are-missing" title="Link to this heading">¶</a></h2>
+<p>If you have a published linear equation, you can check its inputs before
+downloading a full expression matrix. Give each row a unique gene ID and
+each column a fit on the same scale. Remove the intercept.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="n">weights</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">&quot;fold_1&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="s2">&quot;fold_2&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">-</span><span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]},</span> <span class="n">index</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="n">panel</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">coefficient_coverage</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">available</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">panel</span><span class="p">[</span><span class="s2">&quot;matched_genes&quot;</span><span class="p">],</span> <span class="n">panel</span><span class="p">[</span><span class="s2">&quot;active_genes&quot;</span><span class="p">])</span>  <span class="c1"># 2 of 3</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">panel</span><span class="p">[</span><span class="s2">&quot;coefficient_coverage&quot;</span><span class="p">])</span>  <span class="c1"># 0.1</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">panel</span><span class="p">[</span><span class="s2">&quot;missing_shares&quot;</span><span class="p">])</span>  <span class="c1"># {&quot;A&quot;: 0.9}</span>
+</pre></div>
+</div>
+<p>Here the panel contains two of the three active genes but only 10% of
+the absolute coefficient weight. The signs for A differ between fits.
+Taking magnitudes first keeps both contributions visible. The calculation
+sums across fits, so larger coefficients carry more weight.</p>
+<p>When loading a coefficient table, preserve identifiers such as <code class="docutils literal notranslate"><span class="pre">01</span></code> and
+select only the model columns. In this file the intercept is named <code class="docutils literal notranslate"><span class="pre">const</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;weights.csv&quot;</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;gene&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">},</span> <span class="n">keep_default_na</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">weights</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">&quot;gene&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s2">&quot;const&quot;</span><span class="p">)[[</span><span class="s2">&quot;fold_1&quot;</span><span class="p">,</span> <span class="s2">&quot;fold_2&quot;</span><span class="p">]]</span>
+</pre></div>
+</div>
+<p>Use the same identifiers on both sides. Keep true zero measurements and
+exclude unmeasured features inserted as placeholders. A gene participates
+if any fit gives it a nonzero coefficient. Even a zero-weight gene can
+affect normalization. Coefficient coverage alone cannot determine whether
+an assay is suitable or how much predictions will change.</p>
+</section>
 <section id="would-the-new-panel-change-the-clock">
 <h2>Would the new panel change the clock?<a class="headerlink" href="#would-the-new-panel-change-the-clock" title="Link to this heading">¶</a></h2>
 <p>Even one missing gene can matter. When a clock normalizes counts to a fixed
@@ -421,6 +454,29 @@ tables change, choose a new folder. Re-run <code class="docutils literal notrans
 prediction table so the sample summaries agree with the exported readings.</p>
 <p>Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.</p>
 </section>
+</section>
+<section id="do-errors-cancel-across-ages">
+<h2>Do errors cancel across ages?<a class="headerlink" href="#do-errors-cancel-across-ages" title="Link to this heading">¶</a></h2>
+<p>One mouse estimated six months too old and another six months too young
+give a mean error of zero. Their mean absolute error is six months.
+Choose the age bands before scoring and check how many animals fall in each.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">age_errors</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">age_errors</span><span class="p">(</span><span class="n">cuts</span><span class="o">=</span><span class="p">[</span><span class="mi">6</span><span class="p">,</span> <span class="mi">12</span><span class="p">]))</span>
+</pre></div>
+</div>
+<p>The second call groups animals by observed age in months. An animal
+aged exactly six months enters the middle band. Only occupied bands
+appear. Each animal contributes one mean prediction regardless of how
+many cells it supplied. Positive <code class="docutils literal notranslate"><span class="pre">mean_error</span></code> means the clock read too old.
+<code class="docutils literal notranslate"><span class="pre">mae</span></code> measures how far it missed in either direction.</p>
+<p>If your file has one site per animal, keep the column when pooling.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">test</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="s2">&quot;controls.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;site&quot;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">age_errors</span><span class="p">(</span><span class="n">cuts</span><span class="o">=</span><span class="p">[</span><span class="mi">6</span><span class="p">,</span> <span class="mi">12</span><span class="p">],</span> <span class="n">by</span><span class="o">=</span><span class="s2">&quot;site&quot;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>The summary leaves predictions unchanged. An age trend in the
+errors can arise when predictions cluster toward the center of the age
+range. It does not establish faster or slower biological aging.</p>
 </section>
 <section id="check-whether-calibration-helps">
 <h2>Check whether calibration helps<a class="headerlink" href="#check-whether-calibration-helps" title="Link to this heading">¶</a></h2>
@@ -527,12 +583,14 @@ prediction table so the sample summaries agree with the exported readings.</p>
 <li><a class="reference internal" href="#start-with-an-independent-unit">Start with an independent unit</a></li>
 <li><a class="reference internal" href="#save-a-complete-model">Save a complete model</a></li>
 <li><a class="reference internal" href="#use-a-frozen-scvi-transform">Use a frozen scVI transform</a></li>
+<li><a class="reference internal" href="#which-coefficients-are-missing">Which coefficients are missing?</a></li>
 <li><a class="reference internal" href="#would-the-new-panel-change-the-clock">Would the new panel change the clock?</a></li>
 <li><a class="reference internal" href="#validate-before-evaluating-a-treatment">Validate before evaluating a treatment</a><ul>
 <li><a class="reference internal" href="#check-how-many-samples-contribute">Check how many samples contribute</a></li>
 <li><a class="reference internal" href="#score-the-same-inputs">Score the same inputs</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#do-errors-cancel-across-ages">Do errors cancel across ages?</a></li>
 <li><a class="reference internal" href="#check-whether-calibration-helps">Check whether calibration helps</a></li>
 <li><a class="reference internal" href="#put-intervals-on-individual-predictions">Put intervals on individual predictions</a></li>
 </ul>
@@ -546,7 +604,7 @@ prediction table so the sample summaries agree with the exported readings.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0e7715fb"></script>
+</div><script src="../_static/documentation_options.js?v=aa0f91e2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -290,6 +290,9 @@
 </pre></div>
 </div>
 <p>The simulation contains six animals at each of three ages. Each animal contributes 24 cells. For your own counts, replace <code class="docutils literal notranslate"><span class="pre">cells</span></code> with an AnnData object or a path to an <code class="docutils literal notranslate"><span class="pre">.h5ad</span></code> file. Check the units, the raw count source and which column identifies a biological replicate. See <a class="reference internal" href="guide/checks.html"><span class="std std-doc">data checks</span></a> for duplicated profiles and possible confounding.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">inspect</span> <span class="pre">cells.h5ad</span></code> to list the available matrices. <code class="docutils literal notranslate"><span class="pre">X</span></code> is the
+main matrix. <code class="docutils literal notranslate"><span class="pre">raw_present</span></code> refers to a separate AnnData <code class="docutils literal notranslate"><span class="pre">.raw</span></code> snapshot.
+Check how the file was prepared before treating any matrix as raw counts.</p>
 </section>
 <section id="hold-out-entire-animals">
 <h2>Hold out entire animals<a class="headerlink" href="#hold-out-entire-animals" title="Link to this heading">¶</a></h2>
@@ -321,7 +324,16 @@
 <span class="nb">print</span><span class="p">(</span><span class="n">controls</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;control&quot;</span><span class="p">)[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
 </pre></div>
 </div>
-<p>Compare <code class="docutils literal notranslate"><span class="pre">depth</span></code> with <code class="docutils literal notranslate"><span class="pre">result.scores()[&quot;unit_mae&quot;]</span></code>. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average. The errors were 6.7 months for depth alone, 7.0 for the training median and 7.3 for the training mean. Your values can vary. These numbers describe the simulation.</p>
+<p>Compare <code class="docutils literal notranslate"><span class="pre">depth</span></code> with <code class="docutils literal notranslate"><span class="pre">result.scores()[&quot;unit_mae&quot;]</span></code>. Lower error is better.
+In this example the clock missed by about 3.3 months on average.
+<strong>Total counts alone did better</strong>, missing by about 2.4 months.
+The training median and mean missed by about 7.0 and 7.3 months.
+Your values can vary.</p>
+<p>The depth model uses the logarithm of one plus the total count per animal.
+Each fold centers and scales this feature using its training animals.
+Without that step, the ridge penalty can flatten the predictions even
+when counts closely track age. Here we built an age effect into the data,
+yet the clock has given us little reason to prefer it over a single count.</p>
 <p>For a real cohort, if depth does about as well as the clock, check how the samples were collected and sequenced before interpreting a gene list. Even a clear improvement needs <a class="reference internal" href="guide/transfer.html"><span class="std std-doc">validation in a separate study</span></a>.</p>
 </section>
 <section id="other-workflows">
@@ -402,7 +414,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=0e7715fb"></script>
+</div><script src="_static/documentation_options.js?v=aa0f91e2"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
