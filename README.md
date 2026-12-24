@@ -24,7 +24,7 @@ python -m pip install clocksmith
 clocksmith demo
 ```
 
-Open `results/demo/index.html`. Each animal gets one prediction from a model trained without its cells. Compare the clock's error in months with two simpler approaches. One guesses the median age of the training animals. The other uses only the total RNA count. The [walkthrough](docs/quickstart.md) explains why that can work.
+Open `results/demo/index.html`. Each animal gets one prediction from a model trained without its cells. Compare the clock's error in months with three simple alternatives. Two guess the median or mean age of the training animals. The third uses only the total RNA count. The [walkthrough](docs/quickstart.md) explains why that can work.
 
 ## Run the same study in Python
 

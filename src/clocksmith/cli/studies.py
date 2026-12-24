@@ -45,6 +45,7 @@ def demo(args: argparse.Namespace) -> None:
     print(f"  Ridge clock          {result.scores()['unit_mae']:.2f}")
     print(f"  Sequencing depth     {controls['depth']:.2f}")
     print(f"  Training median      {controls['median']:.2f}")
+    print(f"  Training mean        {controls['training_mean']:.2f}")
     print("\nOlder animals in this simulation have higher total counts.")
     print("The depth control tests how much that alone can predict.")
     print(f"\nOpen the report at {(folder / 'index.html').resolve()}")

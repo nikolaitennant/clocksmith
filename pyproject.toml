@@ -71,8 +71,8 @@ python -m pip install clocksmith
 clocksmith demo
 ```
 
-Open `results/demo/index.html` to compare the clock with two simple predictions
-based on the training ages and on the amount of RNA measured.
+Open `results/demo/index.html` to compare the clock with three simple predictions
+based on the median training age, the mean training age and the amount of RNA measured.
 
 For an interactive walkthrough, run `python -m pip install "clocksmith[lab]"`
 and then `clocksmith launch`.

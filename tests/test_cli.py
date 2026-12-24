@@ -38,6 +38,8 @@ def test_demo_reports_errors_for_held_out_animals(tmp_path, capsys):
     report = (folder / "index.html").read_text(encoding="utf8")
     assert "Simulated counts" in report
     assert "Mean absolute error (months)" in report
+    assert "Training mean" in report
+    assert "Training mean" in output
     assert report.index("Simple controls") < report.index("Validation ranking")
     methods = (folder / "methods.md").read_text(encoding="utf8")
     assert "432 cells contributed to 18 pooled profiles" in methods
@@ -56,11 +58,17 @@ def test_demo_reports_errors_for_held_out_animals(tmp_path, capsys):
     mae = (samples.predicted - samples.age).abs().mean()
     assert f"{mae:.2f}" in output
     controls = pd.read_csv(folder / "controls.csv")
-    for control in ("median", "depth"):
-        part = controls[controls.control == control]
+    assert set(controls.control) == {"median", "depth", "training_mean"}
+    for control, part in controls.groupby("control"):
         assert set(part["sample"]) == set(samples.animal)
         error = (part.predicted - part.observed).abs().mean()
         assert f"{error:.2f}" in output
+        if control in ("median", "training_mean"):
+            for fold, rows in part.groupby("fold"):
+                train = splits[(splits.fold == fold) & (splits.partition == "train")]
+                ages = samples[samples.animal.isin(train["sample"])].age
+                expected = ages.median() if control == "median" else ages.mean()
+                assert rows.predicted.eq(expected).all()
 
 
 def test_demo_leaves_other_files_alone(tmp_path, capsys):

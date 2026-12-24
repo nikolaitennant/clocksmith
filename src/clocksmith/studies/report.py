@@ -338,6 +338,7 @@ def _control_comparison(result: Benchmark, ctrl: pd.DataFrame) -> str:
     comparison = comparison.rename(
         index={
             "median": "Training median",
+            "training_mean": "Training mean",
             "majority": "Training majority",
             "depth": "Sequencing depth",
         }

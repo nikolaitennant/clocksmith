@@ -6,7 +6,7 @@ The first example predicts age from one expression profile per animal. It runs o
 clocksmith demo
 ```
 
-Open `results/demo/index.html` to see how the clock compares with two simple controls. The Python steps below take you through the same study and save a separate report in `results/quickstart`. For a version with a plot, [open the notebook](installation.md#optional-notebooks).
+Open `results/demo/index.html` to see how the clock compares with three simple controls. The Python steps below take you through the same study and save a separate report in `results/quickstart`. For a version with a plot, [open the notebook](installation.md#optional-notebooks).
 
 ## Inspect a cohort
 
@@ -56,7 +56,7 @@ controls = pd.read_csv("results/quickstart/controls.csv")
 print(controls.groupby("control")["unit_mae"].mean())
 ```
 
-Compare `depth` with `result.scores()["unit_mae"]`. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average, compared with 6.7 months for depth alone and 7.0 months for the training median. Your values can vary. These numbers describe the simulation.
+Compare `depth` with `result.scores()["unit_mae"]`. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average. The errors were 6.7 months for depth alone, 7.0 for the training median and 7.3 for the training mean. Your values can vary. These numbers describe the simulation.
 
 For a real cohort, if depth does about as well as the clock, check how the samples were collected and sequenced before interpreting a gene list. Even a clear improvement needs [validation in a separate study](guide/transfer.md).
 
