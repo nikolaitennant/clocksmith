@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Standardize depth, batch and cell composition controls within each training
+  fold. This changes the control predictions in grouped studies. In the demo,
+  sequencing depth alone now predicts age more accurately than the clock.
+- List available matrices in `clocksmith inspect`, including the main `X`.
+- Preserve numeric ages when scoring samples and reject invalid prediction
+  types and observations outside the declared classes.
+
 - Check which genes account for missing weight in a linear clock with
   `coefficient_coverage`. Supply the coefficient table and measured gene IDs.
 - Compare signed and absolute errors by observed age and study group with

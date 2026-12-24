@@ -42,7 +42,8 @@ def grouped_errors(
         raise DataError("Age errors require numeric observations and estimates")
     values = units.assign(observed=pd.to_numeric(units.observed))
     values.index.name = None
-    if not np.isfinite(values[["observed", "estimate", "error"]].to_numpy()).all():
+    numeric = values[["observed", "estimate", "error"]].to_numpy(dtype=float, na_value=np.nan)
+    if not np.isfinite(numeric).all():
         raise DataError("Age errors require finite ages and estimates")
     keys = []
     if by is not None:

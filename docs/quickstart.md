@@ -21,6 +21,10 @@ print(study.retention().head())
 
 The simulation contains six animals at each of three ages. Each animal contributes 24 cells. For your own counts, replace `cells` with an AnnData object or a path to an `.h5ad` file. Check the units, the raw count source and which column identifies a biological replicate. See [data checks](guide/checks.md) for duplicated profiles and possible confounding.
 
+Run `clocksmith inspect cells.h5ad` to list the available matrices. `X` is the
+main matrix. `raw_present` refers to a separate AnnData `.raw` snapshot.
+Check how the file was prepared before treating any matrix as raw counts.
+
 ## Hold out entire animals
 
 ```python
@@ -56,7 +60,17 @@ controls = pd.read_csv("results/quickstart/controls.csv")
 print(controls.groupby("control")["unit_mae"].mean())
 ```
 
-Compare `depth` with `result.scores()["unit_mae"]`. Lower error is better. In one run of this simulation the ridge clock missed by about 3.3 months on average. The errors were 6.7 months for depth alone, 7.0 for the training median and 7.3 for the training mean. Your values can vary. These numbers describe the simulation.
+Compare `depth` with `result.scores()["unit_mae"]`. Lower error is better.
+In this example the clock missed by about 3.3 months on average.
+**Total counts alone did better**, missing by about 2.4 months.
+The training median and mean missed by about 7.0 and 7.3 months.
+Your values can vary.
+
+The depth model uses the logarithm of one plus the total count per animal.
+Each fold centers and scales this feature using its training animals.
+Without that step, the ridge penalty can flatten the predictions even
+when counts closely track age. Here we built an age effect into the data,
+yet the clock has given us little reason to prefer it over a single count.
 
 For a real cohort, if depth does about as well as the clock, check how the samples were collected and sequenced before interpreting a gene list. Even a clear improvement needs [validation in a separate study](guide/transfer.md).
 

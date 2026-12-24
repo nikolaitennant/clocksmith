@@ -202,9 +202,11 @@ def coefficient_coverage(
     values = np.abs(table.to_numpy(dtype=float, na_value=np.nan))
     if not np.isfinite(values).all() or not values.any():
         raise DataError("Coefficients must be finite with at least one nonzero weight")
-    # One common scale prevents overflow while preserving the fits' relative magnitudes.
+    # A common power of two prevents overflow without rounding each weight
+    # before summation (e.g. a 9:1 split at a 90% coverage threshold).
     active = values.any(axis=1)
-    weights = (values[active] / values.max()).sum(axis=1)
+    exponent = int(np.frexp(values.max())[1])
+    weights = np.ldexp(values[active], -exponent).sum(axis=1)
     shares = pd.Series(weights / weights.sum(), index=genes[active])
     present = shares.index.isin(panel)
     missing = shares[~present].sort_index().sort_values(ascending=False, kind="stable")

@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from ..errors import DataError
 from .folds import Fold
@@ -40,7 +42,10 @@ def _predict_control(
     used = train.columns[train.ne(0).any()]
     if not len(used):
         return _predict_control(p, fold, labels, None)
-    model = Ridge() if regression else LogisticRegression(max_iter=2000, random_state=42)
+    # A fixed penalty on a low-variance feature can make an informative
+    # control look constant. Learn its scale only from this fold's training set.
+    estimator = Ridge() if regression else LogisticRegression(max_iter=2000, random_state=42)
+    model = make_pipeline(StandardScaler(), estimator)
     model.fit(train[used], y)
     return np.asarray(model.predict(features.loc[list(fold.test), used]))
 

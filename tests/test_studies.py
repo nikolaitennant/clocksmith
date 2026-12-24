@@ -45,8 +45,10 @@ def cells() -> ad.AnnData:
 
 
 def test_qc_keeps_decisions_and_source(cells, tmp_path):
+    assert cs.inspect_data(cells)["matrices"] == ["X"]
     assert cs.inspect_data(cells)["layers"] == []
     cells.layers["counts"] = cells.X.copy()
+    assert cs.inspect_data(cells)["matrices"] == ["X", "counts"]
     assert cs.inspect_data(cells)["layers"] == ["counts"]
     cells.X = cells.X / 3
     assert cs.inspect_data(cells)["suggestions"]["sample"] == ["animal"]

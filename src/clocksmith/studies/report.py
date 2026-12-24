@@ -347,7 +347,9 @@ def _control_comparison(result: Benchmark, ctrl: pd.DataFrame) -> str:
         f"<h2>Simple controls</h2><p>{meaning} Each sample has equal weight.</p>"
         + _table(comparison.rename_axis("Predictor").reset_index(name=label))
         + _warnings(caution)
-        + "<p>Controls were excluded from model selection. See "
+        + "<p>Depth uses log(1 + median total counts per sample). Depth, batch and "
+        "composition predictors use training-fold means and standard deviations. "
+        "Controls were excluded from model selection. See "
         '<a href="controls.csv">controls.csv</a> for training matches and fallbacks.</p>'
     )
 

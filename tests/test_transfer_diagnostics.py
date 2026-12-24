@@ -153,3 +153,45 @@ def test_sample_column_with_a_summary_name():
         data, sample="group", target="age", units="years", provenance="simulation"
     )
     assert result.age_errors(by="site").samples.tolist() == [2, 2]
+
+
+@pytest.mark.parametrize("age", [np.float32(18.7), 36.030116358658454])
+def test_numeric_observation_stays_on_its_own_boundary(age):
+    frame = pd.DataFrame({"age": [age], "predicted": [age], "donor": ["a"]})
+    result = readings(frame)
+    band = result.age_errors(cuts=[age]).iloc[0]
+    assert band.age_band.left == age
+    assert band.mean_age == age
+    assert band.mae == result.scores()["unit_mae"] == 0
+
+
+def test_error_summary_handles_nullable_dtypes():
+    result = readings(example().assign(predicted=[10.5, 49.5, 50.0, 30.0, 40.0]))
+    result.predictions = result.predictions.convert_dtypes()
+    assert result.age_errors().iloc[0].mae == result.scores()["unit_mae"] == 15
+
+
+def test_numeric_class_codes_are_not_ages():
+    table = pd.DataFrame(
+        {
+            "age": [0, 1],
+            "donor": ["a", "b"],
+            "probability_20": [0.8, 0.2],
+            "probability_30": [0.2, 0.8],
+        }
+    )
+    result = readings(table, ["20", "30"])
+    for method in (result.scores, result.age_errors):
+        with pytest.raises(cs.DataError, match="outside the trained label set"):
+            method()
+
+
+@pytest.mark.parametrize("value", [pd.NaT, pd.Timestamp("2000-01-01"), True, 20 + 1j])
+def test_non_age_predictions_are_rejected_before_conversion(value):
+    with pytest.raises(cs.DataError):
+        readings(pd.DataFrame({"age": [20], "predicted": [value], "donor": ["a"]}))
+
+
+def test_coefficient_coverage_preserves_exact_threshold():
+    weights = pd.Series([9, 1], index=["A", "B"])
+    assert cs.coefficient_coverage(weights, ["A"])["coefficient_coverage"] == 0.9

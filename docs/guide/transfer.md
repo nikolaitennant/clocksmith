@@ -83,6 +83,14 @@ the absolute coefficient weight. The signs for A differ between fits.
 Taking magnitudes first keeps both contributions visible. The calculation
 sums across fits, so larger coefficients carry more weight.
 
+When loading a coefficient table, preserve identifiers such as `01` and
+select only the model columns. In this file the intercept is named `const`.
+
+```python
+table = pd.read_csv("weights.csv", dtype={"gene": str}, keep_default_na=False)
+weights = table.set_index("gene").drop(index="const")[["fold_1", "fold_2"]]
+```
+
 Use the same identifiers on both sides. Keep true zero measurements and
 exclude unmeasured features inserted as placeholders. A gene participates
 if any fit gives it a nonzero coefficient. Even a zero-weight gene can
@@ -221,9 +229,14 @@ appear. Each animal contributes one mean prediction regardless of how
 many cells it supplied. Positive `mean_error` means the clock read too old.
 `mae` measures how far it missed in either direction.
 
-To check sites separately, retain the site column during validation
-and use `test.age_errors(cuts=[6, 12], by="site")`. Each animal must have
-one site. The summary leaves predictions unchanged. An age trend in the
+If your file has one site per animal, keep the column when pooling.
+
+```python
+test = clock.validate("controls.h5ad", sample="mouse", layer="X", keep=["site"])
+print(test.age_errors(cuts=[6, 12], by="site"))
+```
+
+The summary leaves predictions unchanged. An age trend in the
 errors can arise when predictions cluster toward the center of the age
 range. It does not establish faster or slower biological aging.
 

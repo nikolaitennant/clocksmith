@@ -21,8 +21,11 @@ def probability_columns(table: pd.DataFrame) -> list[str]:
 
 def _values(table: pd.DataFrame, index: pd.Index, columns: list[str]) -> np.ndarray:
     """Read numeric predictions in reference order, checking each component before pooling."""
+    selected = table.loc[index, columns or ["predicted"]]
+    if any(dtype.kind in "bcmM" for dtype in selected.dtypes):
+        raise DataError("Predictions must be real numbers")
     try:
-        values = table.loc[index, columns or ["predicted"]].to_numpy(dtype=float)
+        values = selected.to_numpy(dtype=float, na_value=np.nan)
     except (TypeError, ValueError) as exc:
         raise DataError("Predictions must be numeric") from exc
     if not np.isfinite(values).all():
@@ -140,14 +143,21 @@ def sample_scores(table: pd.DataFrame, target: str, sample: str) -> pd.DataFrame
     if any(c not in table or table[c].isna().any() for c in (sample, target)):
         raise DataError("Scoring requires complete target and sample columns")
     key = checked_ids(table[sample])
-    y = table[target].astype(str)
+    # Keep native precision for regression. A round trip through a display
+    # string can move an exact observation across an age boundary.
+    y = table[target].astype(str) if columns else table[target]
     if y.groupby(key).nunique().ne(1).any():
         raise DataError("Scoring requires a single true age per independent sample")
     scores = pd.DataFrame({"cells": key.groupby(key).size(), "observed": y.groupby(key).first()})
     if columns:
+        labels = {c.removeprefix("probability_") for c in columns}
+        if not set(y) <= labels:
+            raise DataError("Observed age classes outside the trained label set")
         scores["accuracy"] = table.predicted.astype(str).eq(y).groupby(key).mean()
     value = f"expected_{target}" if columns else "predicted"
     if value in table:
+        if scores.observed.dtype.kind in "bcmM":
+            raise DataError("Age errors require finite numeric targets")
         observed = pd.to_numeric(scores.observed, errors="coerce")
         if not np.isfinite(observed).all():
             raise DataError("Age errors require finite numeric targets")
@@ -166,8 +176,6 @@ def score(table: pd.DataFrame, target: str, sample: str) -> dict[str, float]:
         y = table[target].astype(str)
         pred = table.predicted.astype(str)
         labels = [c.removeprefix("probability_") for c in cols]
-        if not set(y) <= set(labels):
-            raise DataError("Observed age classes outside the trained label set")
         probs = table[cols].to_numpy(float)
         one_hot = y.to_numpy()[:, None] == np.asarray(labels)[None, :]
         metrics.update(

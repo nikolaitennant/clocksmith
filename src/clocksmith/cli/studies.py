@@ -47,7 +47,12 @@ def demo(args: argparse.Namespace) -> None:
     print(f"  Training median      {controls['median']:.2f}")
     print(f"  Training mean        {controls['training_mean']:.2f}")
     print("\nOlder animals in this simulation have higher total counts.")
-    print("The depth control tests how much that alone can predict.")
+    if controls["depth"] <= result.scores()["unit_mae"]:
+        print(
+            "Depth alone matched or beat the clock. Check this before interpreting gene rankings."
+        )
+    else:
+        print("The clock had lower error than the depth control on these simulated animals.")
     print(f"\nOpen the report at {(folder / 'index.html').resolve()}")
     print("To explore your own data, run clocksmith inspect cells.h5ad")
 

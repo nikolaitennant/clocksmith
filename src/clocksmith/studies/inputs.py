@@ -194,10 +194,15 @@ def inspect_data(data: Source, **kwargs: Any) -> dict[str, Any]:
     from ..data.quality import identity_warnings
 
     obj_view = read_data(obj, **kwargs) if kwargs else obj
+    layers = named_layers(obj)
+    matrices = ["X"] if obj.X is not None else []
+    if obj.raw is not None:
+        matrices.append("raw")
     return {
         "cells": obj.n_obs,
         "genes": obj.n_vars,
-        "layers": named_layers(obj),
+        "matrices": [*matrices, *layers],
+        "layers": layers,
         "raw_present": obj.raw is not None,
         "suggestions": suggestions(obj_view.obs),
         "columns": list(obj_view.obs.columns),

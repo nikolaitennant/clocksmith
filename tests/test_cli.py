@@ -1,6 +1,7 @@
 import subprocess
 import sys
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -78,6 +79,30 @@ def test_demo_leaves_other_files_alone(tmp_path, capsys):
     assert "--output" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == [report]
     assert report.read_text(encoding="utf8") == "keep this"
+
+
+def test_demo_depth_uses_training_scale_only(tmp_path, capsys):
+    from clocksmith.datasets import synthetic
+
+    assert main(["demo", "--output", str(tmp_path)]) == 0
+    splits = pd.read_csv(tmp_path / "splits.csv")
+    controls = pd.read_csv(tmp_path / "controls.csv")
+    cells = synthetic()
+    animals = cells.obs.animal
+    depth = pd.Series(np.asarray(cells.X.sum(axis=1)).ravel(), index=animals.index)
+    x = np.log1p(depth.groupby(animals, observed=True).sum().astype(float))
+    y = cells.obs.age.groupby(animals, observed=True).first().astype(float)
+    for fold, part in splits.groupby("fold"):
+        train = part.loc[part.partition == "train", "sample"]
+        test = part.loc[part.partition == "test", "sample"]
+        # Independent solution for one standardised variable and ridge penalty 1.
+        z = (x - x.loc[train].mean()) / x.loc[train].std(ddof=0)
+        beta = z.loc[train] @ (y.loc[train] - y.loc[train].mean()) / (len(train) + 1)
+        expected = y.loc[train].mean() + z.loc[test] * beta
+        rows = controls[(controls.control == "depth") & (controls.fold == fold)]
+        np.testing.assert_allclose(rows.set_index("sample").loc[test].predicted, expected)
+    assert "Depth alone" in capsys.readouterr().out
+    assert "beating the clock" in (tmp_path / "index.html").read_text(encoding="utf8")
 
 
 @pytest.fixture
