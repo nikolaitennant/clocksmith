@@ -36,6 +36,24 @@ def query():
     return cells
 
 
+@pytest.mark.parametrize("kind", ["cells", "bulk", "types"])
+def test_validation_cannot_count_two_libraries_as_two_animals(clocks, query, kind):
+    query.obs["library"] = query.obs.animal.astype(str)
+    query.obs.loc[query.obs_names[:12], "library"] = "second"
+    if kind == "types":
+        # Both profiles for this type clear the ten-cell pooling minimum.
+        query.obs.loc[query.obs_names[:24], "type"] = "A"
+    with pytest.raises(cs.DataError, match="animal"):
+        clocks[kind].validate(query, sample="library")
+
+
+def test_excluded_library_cannot_disqualify_a_retained_animal(clocks, query):
+    query.obs["library"] = query.obs.animal.astype(str)
+    query.obs.loc[query.obs_names[:2], "library"] = "excluded"
+    result = clocks["bulk"].validate(query, sample="library")
+    assert result.compatibility["samples"] == query.obs.animal.nunique()
+
+
 @pytest.mark.parametrize("source", ["raw", "layer", "h5ad"])
 def test_transfer_requires_a_matrix_choice(clocks, query, source, tmp_path):
     clock = clocks["bulk"]

@@ -13,7 +13,7 @@ import pandas as pd
 
 from ..clocks import fetch_clock
 from ..data.prepare import MissingGenes, Preprocessor
-from ..data.quality import checked_ids
+from ..data.quality import check_subject_samples, checked_ids
 from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
 from ..pipeline import load_run_config, predict
@@ -50,6 +50,7 @@ class TransferResult:
             raise DataError("Choose a complete sample column")
         check_roles(self.target, key)
         checked_ids(self.predictions[key])
+        check_subject_samples(self.predictions, key)
         return key
 
     def scores(self, *, sample: str | None = None) -> dict[str, float]:

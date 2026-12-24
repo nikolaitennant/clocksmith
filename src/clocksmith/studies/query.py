@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ..data.prepare import Preprocessor
-from ..data.quality import _blocks, checked_ids
+from ..data.quality import _blocks, check_subject_samples, checked_ids
 from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
 from ..frozen import TRANSFORM, required_genes
@@ -112,6 +112,13 @@ def _pooled_query(
         input_cells=cells.n_obs,
         excluded_cells=cells.n_obs - int(pooled.obs.n_cells.sum()),
     )
+    # Pooling can discard subject IDs. Check the cells behind the retained profiles.
+    obs = cells.obs
+    if audit["excluded_cells"]:
+        profiles = pd.MultiIndex.from_frame(obs[fields])
+        retained = pd.MultiIndex.from_frame(pooled.obs[fields])
+        obs = obs.loc[profiles.isin(retained)]
+    check_subject_samples(obs, sample)
     return pooled, audit
 
 

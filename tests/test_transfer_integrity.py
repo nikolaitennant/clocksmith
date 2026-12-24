@@ -27,6 +27,32 @@ def imported(table, *, target="age", sample="animal", **options):
     )
 
 
+def test_repeated_readings_are_not_independent_samples(readings):
+    readings["donor_id"] = ["d1", "d1", "d1", "d2"]
+    readings["predicted"] = [10, 20, 30, 24]
+    result = imported(readings, sample="donor_id")
+    assert result.scores()["mae"] == 6
+    assert result.scores()["unit_mae"] == 2
+    with pytest.raises(cs.DataError, match="donor_id"):
+        result.scores(sample="animal")
+
+
+def test_relabelling_cannot_put_the_same_person_on_both_sides_of_a_contrast(readings):
+    result = imported(readings.assign(library=readings.index), sample="library")
+    result.predictions["animal"] = ["a", "b", "a", "c"]
+    with pytest.raises(cs.DataError, match="animal"):
+        result.compare("arm", "control")
+    with pytest.raises(cs.DataError, match="animal"):
+        cs.compare_clocks({"a": result, "b": result}, reference="a")
+
+
+def test_calibration_cannot_leak_across_a_donors_libraries(readings):
+    table = readings.assign(library=readings.index, animal=["a", "b", "c", "a"])
+    result = imported(table, sample="library")
+    with pytest.raises(cs.DataError, match="animal"):
+        result.prediction_intervals(np.array([True, True, True, False]), coverage=0.5)
+
+
 @pytest.mark.parametrize("conflict", ["swapped", "missing", "partial"])
 def test_ensemble_cannot_inherit_the_first_treatment_assignment(readings, conflict):
     other = readings.copy()

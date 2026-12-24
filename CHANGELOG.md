@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Check subject IDs when scoring and comparing external predictions. Multiple libraries from one donor can no longer count as independent samples when Clocksmith recognises the donor column.
 - Show points earned across each original gene list alongside agreement among measured genes. The existing `agreement` column keeps its definition.
 - Keep the evaluation cohort separate from the run selected by `evaluate best`. Check for copies of the training matrix and use the saved expression layer for prediction, including in versioned packages. Override it with `--layer` when the query uses another name.
 - Verify the dataset and cell filters before ranking runs. Resumed searches check their settings, split and inputs. Extending a random or TPE search continues its sequence of trial seeds.

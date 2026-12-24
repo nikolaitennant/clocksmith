@@ -223,6 +223,14 @@ other = cs.import_predictions(
 
 For classification supply `probability_3`, `probability_18` and `probability_24` in this example. For regression supply `predicted` and omit `classes`. Use `training_samples` to check known overlaps. Imported predictions remain explicitly unverified.
 
+### Check what counts as one observation
+
+Suppose a clock predicts 8 and 12 months for two cells from a 10-month-old mouse. Both predictions miss by two months, but their mean is exactly right. For a regression clock, `scores()["mae"]` averages the absolute errors of the rows. `scores()["unit_mae"]` first averages predictions within each sample, then gives each sample equal weight. State which number you report.
+
+Keep subject IDs alongside library IDs. If several libraries come from one donor, choose `sample="donor_id"`. Clocksmith checks for repeated subjects in columns named `donor`, `subject`, `animal`, `mouse` or `patient`, with or without `_id`. For other names, specify the subject column yourself. Repeated visits with different true ages need a longitudinal analysis.
+
+For cross-validation, keep the original held-out fold for every subject in a `fold` column. Use the same assignments for your baseline. A seed alone may leave ties between equally sized groups unresolved when library versions change.
+
 Before calling `cs.ensemble([result, other])`, attach the same sample annotations to each table by observation ID. A group difference can reverse if one file has the treatment labels backwards. Clocksmith checks that annotations match even when rows arrive in different orders. Remove model-specific notes from the input tables and keep them in the provenance record. When you supply fold labels, every sample must belong to one complete fold.
 
 For tied class probabilities the ensemble uses the shared class order. If the components declare different orders, the ensemble uses natural order, so age 2 comes before age 10.
