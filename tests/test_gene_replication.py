@@ -66,6 +66,48 @@ def test_means_are_per_sample_and_retain_reversals():
     assert late.means.shape == (2, 6)
 
 
+def test_extra_libraries_cannot_reverse_an_age_contrast():
+    # Three libraries from the high-expressing older animal would turn a
+    # decrease into an increase if each library got an independent vote.
+    obs = pd.DataFrame(
+        {"age": [3, 3, 24, 24, 24, 24], "donor": list("abcccd")},
+        index=list("ABCDEF"),
+    )
+    obs["library"] = obs.index
+    counts = np.array([[64, 36], [128, 72], [100, 0], [200, 0], [300, 0], [25, 75]])
+    cells = ad.AnnData(counts, obs=obs, var=pd.DataFrame(index=["gene", "other"]))
+    study = cs.prepare(cells, sample="library", age="age", units="days", preprocessing="raw")
+    with pytest.raises(cs.DataError, match="sample='donor'"):
+        cs.age_trajectory(study)
+
+    result = cs.age_trajectory(prepare(cells))
+    expected = np.log2([1000001, 250001]).mean() - np.log2(640001)
+    assert result.genes.loc["gene", "effect"] == pytest.approx(expected)
+    assert len(result.samples) == 4
+
+
+def test_only_retained_libraries_count_towards_subject_check():
+    cells = cohort()
+    cells.obs["library"] = cells.obs["donor"].copy()
+    cells.obs.loc["cell1", "library"] = "extra"
+    study = cs.prepare(cells, sample="library", age="age", units="days", preprocessing="raw")
+    with pytest.raises(cs.DataError, match="donor"):
+        cs.age_trajectory(study)
+    filtered = cs.age_trajectory(study, min_cells=2)
+    assert set(filtered.settings["excluded_samples"]) == {"a-0", "extra"}
+    late = cs.age_trajectory(study, ages=[10, 20])
+    assert len(late.samples) == 4
+
+
+def test_repeated_visits_are_not_independent_subjects():
+    cells = cohort()
+    cells.obs["Mouse_ID"] = cells.obs["donor"].replace({"a-4": "a-0"})
+    study = prepare(cells)
+    with pytest.raises(cs.DataError, match="Mouse_ID"):
+        cs.age_trajectory(study)
+    assert len(cs.age_trajectory(study, ages=[10, 20]).samples) == 4
+
+
 def test_mapping_keeps_original_depth_and_exact_ids():
     cells = cohort("b")
     cells.var["canonical"] = ["nan", "down", "flat", "other", "other", None]

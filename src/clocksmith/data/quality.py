@@ -33,6 +33,19 @@ def checked_ids(values: pd.Series, label: str = "sample IDs") -> pd.Series:
     return names
 
 
+def check_subject_samples(obs: pd.DataFrame, sample: str) -> None:
+    """Check that each known subject contributes at most one retained sample."""
+    for column in obs:
+        if column == sample or str(column).casefold() not in SUBJECT_IDS:
+            continue
+        ids = checked_ids(obs[column], str(column))
+        if obs[sample].groupby(ids, observed=True).nunique().gt(1).any():
+            raise DataError(
+                f"Multiple {sample!r} values belong to one {column!r}. "
+                f"For technical replicates, set sample={column!r} so each subject counts once."
+            )
+
+
 def identity_warnings(cells: ad.AnnData) -> list[str]:
     """Identify ambiguous labels without inventing new identifiers."""
     findings = []

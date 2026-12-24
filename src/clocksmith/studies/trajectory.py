@@ -12,6 +12,7 @@ from scipy import sparse
 
 from ..data.checks import _batch_warning
 from ..data.prepare import target_values
+from ..data.quality import check_subject_samples
 from ..errors import DataError
 from .inputs import pseudobulk
 from .study import Study
@@ -156,7 +157,9 @@ def age_trajectory(
     measured genes contribute zero to the signed trend score. A reversal means
     that age means contain both an increase and a decrease, without a test of
     significance. Differences up to 1e-12 log2(1 + CPM) are treated as
-    numerical ties. Sample IDs must represent the units of replication.
+    numerical ties. Sample IDs must represent the units of replication. A
+    known subject cannot contribute multiple retained samples, even at
+    different ages. This summary assumes independent subjects.
     """
     if not study.sample or study.recipe != "raw" or study.units in ("", "unspecified"):
         raise DataError("Trajectories require raw counts, sample IDs and explicit age units")
@@ -171,6 +174,8 @@ def age_trajectory(
     sizes = group.value_counts()
     bulk = pseudobulk(cells, sample=study.sample, keep=[study.age], min_cells=min_cells)
     sample = pd.Index(bulk.obs[study.sample].astype(str), name="sample")
+    retained = group.isin(sample)
+    check_subject_samples(cells.obs.loc[retained], study.sample)
     age = pd.to_numeric(bulk.obs[study.age]).to_numpy(dtype=float)
     if ages is not None and set(age) != set(ages):
         raise DataError("At least one requested age is absent after selection")
@@ -201,7 +206,6 @@ def age_trajectory(
     if samples.age.value_counts().min() == 1:
         warnings.append("At least one age has only one sample. Treat trends as descriptive.")
     if study.batch:
-        retained = group.isin(sample)
         _batch_warning(
             target_values(cells, study.age)[retained],
             target_values(cells, study.batch)[retained],

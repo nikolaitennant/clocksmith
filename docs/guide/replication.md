@@ -6,6 +6,10 @@ A clock may predict an animal's age accurately even when the genes it uses chang
 
 Start with raw counts from one study. Identify the independent animal, donor or pool. Keep cells from one sample together. Review library provenance before assuming different libraries represent different animals. A single RNA profile per pool also works. In that case leave `min_cells=1`.
 
+If three libraries came from the same mouse at the same age, use `sample="mouse_id"` in `prepare` to pool its counts. Otherwise that mouse could get three votes in the age mean. After filtering, `age_trajectory` checks that each known subject belongs to only one retained sample. It recognises `animal`, `donor`, `mouse`, `patient` and `subject`, with or without `_id`, regardless of case. For other names, specify the subject column yourself. Without reliable subject IDs, the software cannot verify independence.
+
+For repeated observations of the same subject at different ages, use a longitudinal analysis. Pooling across ages would lose the change you want to measure.
+
 ```python
 import clocksmith as cs
 

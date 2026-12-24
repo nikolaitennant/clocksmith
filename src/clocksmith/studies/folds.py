@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import Task
-from ..data.quality import SUBJECT_IDS, checked_ids
+from ..data.quality import check_subject_samples
 from ..errors import ConfigError, DataError
 from .study import Study
 from .tuning import InnerFolds, inner_folds
@@ -79,14 +79,8 @@ def _check_subjects(study: Study) -> None:
     obs = source.cells.obs
     if study.aggregation_audit is not None:
         obs = obs.loc[study.aggregation_audit.loc[obs.index, "keep"]]
-    for column in obs:
-        if str(column).casefold() in SUBJECT_IDS and column != study.sample:
-            ids = checked_ids(obs[column], str(column))
-            if obs[study.sample].groupby(ids, observed=True).nunique().gt(1).any():
-                raise DataError(
-                    f"Multiple {study.sample!r} values belong to one {column!r}. "
-                    f"Set sample={column!r} so each subject counts once."
-                )
+    if study.sample is not None:
+        check_subject_samples(obs, study.sample)
 
 
 def rotations(study: Study, task: Task, folds: int | Groups | None, seed: int) -> list[Fold]:
