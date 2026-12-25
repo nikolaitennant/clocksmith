@@ -13,7 +13,7 @@ from ...errors import DataError
 from ..combine import bootstrap_deltas, combine, probability_columns, sample_scores, score
 from ..engine import Benchmark
 from .predictions import TransferResult
-from .query import check_folds
+from .query import check_folds, pool_membership
 
 
 def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
@@ -66,6 +66,8 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
                 )
             ):
                 raise DataError(f"Incompatible {field_name} annotations or fold membership")
+        if first.compatibility.get("pool_membership") != r.compatibility.get("pool_membership"):
+            raise DataError("Match the original cells and their pooling groups before comparison.")
     check_folds(first.predictions, first.sample)
     return first
 
@@ -120,7 +122,11 @@ def _comparison_input(result: TransferResult | Benchmark) -> TransferResult:
     ):
         raise DataError("Held-out predictions differ from the selected recipes")
     method = next(iter(plan.variants)) if len(plan.variants) == 1 else "validation selection"
-    result_info = {"pooled_by": pooled_by} if pooled_by else {}
+    result_info: dict[str, Any] = {"pooled_by": pooled_by} if pooled_by else {}
+    if pooled_by and study.parent is not None:
+        result_info["pool_membership"] = pool_membership(
+            study.parent.cells.obs, obs, sample, [key for key in pooled_by if key != "n_cells"]
+        )
     return TransferResult(
         table, study.age, study.units, sample, f"Grouped test folds · {method}", result_info
     )
@@ -226,6 +232,8 @@ def ensemble(
         check.update(aggregation=dict(audit), rows=len(base), samples=base[first.sample].nunique())
         if "pooled_by" in first.compatibility:
             check["pooled_by"] = list(first.compatibility["pooled_by"])
+        if "pool_membership" in first.compatibility:
+            check["pool_membership"] = first.compatibility["pool_membership"]
     return TransferResult(
         merged,
         first.target,

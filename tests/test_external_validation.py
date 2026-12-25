@@ -1,6 +1,7 @@
 """A frozen clock must score the requested expression and biological units."""
 
 import json
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -72,6 +73,39 @@ def test_external_comparison_checks_cell_types_behind_positional_row_ids(clocks,
     b.predictions["n_cells"] += 1
     with pytest.raises(cs.DataError, match="n_cells"):
         cs.compare_clocks({"a": a, "b": b}, reference="a", repeats=10)
+
+
+@pytest.mark.parametrize("kind", ["cells", "bulk"])
+def test_custom_training_key_is_a_subject_even_when_libraries_are_named(clocks, query, kind):
+    fit = clocks[kind]
+    clock = replace(fit, card={**fit.card, "sample": "participant"})
+    query.obs = query.obs.rename(columns={"animal": "participant"})
+    query.obs["library"] = [f"lib-{i // 12}" for i in range(query.n_obs)]
+    with pytest.raises(cs.DataError, match="participant"):
+        clock.validate(query, sample="library")
+    if kind == "cells":
+        result = clock.validate(query)
+        with pytest.raises(cs.DataError, match="participant"):
+            result.scores(sample="library")
+    else:
+        # Each participant still has one group above the ten-cell threshold.
+        query.obs["library"] = "L-" + query.obs.participant
+        query.obs.loc[query.obs_names[:2], "library"] = "discarded"
+        assert clock.validate(query, sample="library").compatibility["samples"] == 18
+
+
+def test_equal_size_pools_need_the_same_cells_in_each_animal(clocks, query):
+    clock = clocks["bulk"]
+    a, b = (clock.validate(query[i::2].copy()) for i in (0, 1))
+    assert a.predictions.n_cells.equals(b.predictions.n_cells)
+    with pytest.raises(cs.DataError, match="original cells"):
+        cs.compare_clocks({"a": a, "b": b}, reference="a")
+    with pytest.raises(cs.DataError, match="original cells"):
+        cs.ensemble([a, b])
+    # Reordering cells within each pool preserves membership.
+    order = np.arange(0, query.n_obs, 2).reshape(-1, 12)[:, ::-1].ravel()
+    same = clock.validate(query[order].copy())
+    cs.compare_clocks({"a": a, "same": cs.ensemble([a, same])}, reference="a", repeats=10)
 
 
 def test_excluded_library_cannot_disqualify_a_retained_animal(clocks, query):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ import pandas as pd
 
 from ...batch_correction.frozen import TRANSFORM, required_genes
 from ...data.prepare import Preprocessor
-from ...data.quality import _blocks, checked_ids
+from ...data.quality import _blocks, check_subject_samples, checked_ids
 from ...errors import DataError
 from ...files import PREPROCESSOR_FILE
 from ..inputs import Source, cell_quality, explicit_source, profile_counts, pseudobulk, read_data
@@ -70,6 +71,35 @@ def sample_overlap(samples: pd.Series, training: pd.Series) -> list[str]:
     return sorted(shared)
 
 
+def _development_overlap(obs: pd.DataFrame, key: str, card: dict[str, Any]) -> list[str]:
+    """Look for training IDs under both the query key and the original sample key."""
+    training = pd.Series(card["training_samples"], dtype=object)
+    overlap = sample_overlap(obs[key], training)
+    original = card.get("sample")
+    if original and original != key and original in obs and len(training):
+        return sorted(set(overlap).union(sample_overlap(obs[original], training)))
+    return overlap
+
+
+def pool_membership(
+    obs: pd.DataFrame,
+    profiles: pd.DataFrame,
+    sample: str,
+    by: Sequence[str],
+    *,
+    subject: str | None = None,
+) -> str:
+    """Identify retained cells and their group assignments regardless of cell order."""
+    keys = [sample, *by]
+    if profiles.n_cells.sum() < len(obs):
+        kept = pd.MultiIndex.from_frame(profiles[keys])
+        obs = obs.loc[pd.MultiIndex.from_frame(obs[keys]).isin(kept)]
+    if subject and subject != sample and subject in obs:
+        check_subject_samples(obs, sample, subject=subject)
+    hashes = pd.util.hash_pandas_object(obs[keys].astype(str), index=True)
+    return hashlib.sha256(np.sort(hashes.to_numpy(dtype="<u8")).tobytes()).hexdigest()
+
+
 def _pooled_query(
     cells: ad.AnnData,
     card: dict[str, Any],
@@ -111,6 +141,7 @@ def _pooled_query(
         input_profiles=len(cells.obs[fields].drop_duplicates()),
         input_cells=cells.n_obs,
         excluded_cells=cells.n_obs - int(pooled.obs.n_cells.sum()),
+        membership=pool_membership(cells.obs, pooled.obs, sample, by, subject=card.get("sample")),
     )
     return pooled, audit
 
@@ -152,12 +183,7 @@ def prepare_query(
     if key is not None and key in cells.obs:
         check_roles(data["target"], key)
         check_folds(cells.obs, key)
-        training = pd.Series(data["training_samples"], dtype=object)
-        overlap = sample_overlap(cells.obs[key], training)
-        # An alternate grouping key must not hide development donors still in the query.
-        original = data.get("sample")
-        if original and original != key and original in cells.obs and len(training):
-            overlap = sorted(set(overlap).union(sample_overlap(cells.obs[original], training)))
+        overlap = _development_overlap(cells.obs, key, data)
     aggregation = None
     if not isinstance(prepared, bool) or (prepared and not data.get("aggregation")):
         raise DataError("Use aggregated=True only with a pseudobulk clock and pooled rows.")
@@ -165,9 +191,17 @@ def prepare_query(
         if not key or key not in cells.obs:
             raise DataError("Pseudobulk clock needs query sample identifiers")
         cells, aggregation = _pooled_query(cells, data, key, prepared, keep)
+    if (prepared or not aggregation) and key and key in cells.obs and key != data.get("sample"):
+        check_subject_samples(cells.obs, key, subject=data.get("sample"))
     check = _compatibility(runs, data, cells, key, details, important, overlap)
     check["layer"] = layer or "X"
     if aggregation is not None:
+        if "membership" in aggregation:
+            check["pool_membership"] = aggregation.pop("membership")
+        else:
+            check["warnings"].append(
+                "Preaggregated profiles lack the original cell IDs. Verify pool membership."
+            )
         check["aggregation"] = aggregation
         fields = ["n_cells"] if "n_cells" in cells.obs else []
         if aggregation["by_cell_type"]:

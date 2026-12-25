@@ -33,10 +33,10 @@ def checked_ids(values: pd.Series, label: str = "sample IDs") -> pd.Series:
     return names
 
 
-def check_subject_samples(obs: pd.DataFrame, sample: str) -> None:
-    """Check that each known subject contributes at most one retained sample."""
+def check_subject_samples(obs: pd.DataFrame, sample: str, *, subject: str | None = None) -> None:
+    """Check recognised subject IDs and any explicitly declared grouping key."""
     for column in obs:
-        if column == sample or str(column).casefold() not in SUBJECT_IDS:
+        if column == sample or (column != subject and str(column).casefold() not in SUBJECT_IDS):
             continue
         ids = checked_ids(obs[column], str(column))
         if obs[sample].groupby(ids, observed=True).nunique().gt(1).any():

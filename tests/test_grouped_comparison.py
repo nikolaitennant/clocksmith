@@ -103,6 +103,17 @@ def test_matching_edits_still_disagree_with_the_plan(fixed, column):
         cs.compare_clocks(altered, reference="ridge")
 
 
+def test_matching_bulk_counts_do_not_prove_cell_membership(fixed):
+    fit = fixed["ridge"]
+    study = fit.plan.study
+    other = study.parent.cells.copy()
+    other.obs_names = "other-" + other.obs_names
+    changed = replace(study, parent=replace(study.parent, cells=other))
+    second = replace(fit, plan=replace(fit.plan, study=changed))
+    with pytest.raises(cs.DataError, match="original cells"):
+        cs.compare_clocks({"a": fit, "b": second}, reference="a")
+
+
 def test_pooling_points_to_the_conflicting_column():
     cells = cs.datasets.synthetic()
     cells.obs["batch"] = np.where(np.arange(len(cells)) % 2, "A", "B")

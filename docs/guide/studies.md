@@ -272,7 +272,7 @@ Check gene coverage, absent high-importance genes, training age range, sample ID
 
 Use `clock.apply` for unlabelled data or native scores, and `clock.validate` for an external study with the original age column, compatible units and independent sample IDs. Validation checks the requested ID column and the original training ID column when present. Keep the same donor identifiers across studies. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases.
 
-Pseudobulk clocks sum query counts by their recorded rule. Supply `keep=["arm", "sex"]` to retain constant annotations or `aggregated=True` for already summed counts. When comparing pooled predictions, check the source cells yourself. Matching profile labels and cell counts alone cannot establish that the same cells contributed.
+Pseudobulk clocks sum query counts by their recorded rule. Supply `keep=["arm", "sex"]` to retain constant annotations or `aggregated=True` for already summed counts. When Clocksmith pools the original cells it checks that paired predictions use the same cell IDs in the same groups. For preaggregated data, verify the source cells yourself. Matching profile labels and counts alone cannot establish that the same cells contributed.
 
 ## Compare an intervention
 

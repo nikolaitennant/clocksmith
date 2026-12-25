@@ -23,8 +23,13 @@ def installed_test() -> None:
         ("frozen", "batch_correction.frozen"),
         ("plots", "pipeline.plots"),
         ("pretrained", "clocks.pretrained"),
+        ("studies.query", "studies.transfer.query"),
+        ("studies.replication_report", "studies.report.replication"),
     ):
-        assert import_module(f"clocksmith.{old}") is import_module(f"clocksmith.{current}")
+        previous = import_module(f"clocksmith.{old}")
+        assert previous is import_module(f"clocksmith.{current}")
+        parent, _, attr = f"clocksmith.{old}".rpartition(".")
+        assert getattr(import_module(parent), attr) is previous
     assert resources.files("clocksmith.studies.report").joinpath("trajectory.js").is_file()
     assert cs.load_config().batch_correction.portable
     assert "gated_mlp" in cs.catalog()["models"]
