@@ -197,3 +197,30 @@ def test_frozen_model_matches_inference_on_raw_cells_without_refitting(
         clock.predict(query[:, 1:].copy(), missing_genes="zero")
     with pytest.raises(DataError, match="raw counts"):
         clock.predict(ad.AnnData(query.X / 2, obs=query.obs, var=query.var))
+
+
+def test_compare_log_and_scvi_on_fixed_samples(tmp_path):
+    cells = make_batched()
+    cells.obs["library"] = [f"{age}-{i % 4}" for i, age in enumerate(cells.obs.age)]
+    study = clocksmith.prepare(
+        cells, age="age", sample="library", batch="dataset", units="days", layer="X"
+    )
+    result = clocksmith.compare_recipes(
+        study,
+        "ridge",
+        preprocessing=["log", "scvi"],
+        folds=4,
+        device="cpu",
+        correction={"max_epochs": 2, "n_hidden": 16, "n_layers": 1, "n_latent": 5},
+        output=tmp_path,
+    )
+    plain = result.benchmarks["log/ridge"].plan
+    corrected = result.benchmarks["scvi/ridge"].plan
+    assert plain.folds == corrected.folds
+    assert plain.correction == {}
+    assert corrected.correction["max_epochs"] == 2
+    assert result.grid.shape == (1, 2)
+    for fold in corrected.folds:
+        cfg = corrected.config(fold, 42, "ridge")
+        saved = ad.read_h5ad(io.dataset_dir(cfg) / io.BATCH_CORRECTED_FILE)
+        assert saved.uns["clocksmith_scvi_n_train"] == cells.obs.library.isin(fold.train).sum()

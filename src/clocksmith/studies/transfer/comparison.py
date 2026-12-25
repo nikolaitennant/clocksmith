@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -201,16 +202,35 @@ def compare_clocks(
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis("clock")
 
 
+def _component(result: TransferResult | Benchmark) -> TransferResult:
+    reading = _comparison_input(result)
+    if isinstance(result, Benchmark):
+        # The fold winner identifies the fit, not the sample. Validate it against
+        # the plan before removing it so the blend never inherits one winner.
+        return replace(
+            reading,
+            predictions=reading.predictions.drop(columns="clocksmith_model"),
+            provenance=f"{reading.provenance} ({result.plan.study.recipe})",
+        )
+    return reading
+
+
 def ensemble(
-    results: Sequence[TransferResult], weights: Sequence[float] | None = None
+    results: Sequence[TransferResult | Benchmark], weights: Sequence[float] | None = None
 ) -> TransferResult:
-    """Pool same-unit external predictions with strict identity and metadata checks."""
-    first = _check_alignment(results)
+    """Average matched age estimates or class probabilities with fixed weights.
+
+    Pass completed benchmarks on the same test folds or external predictions
+    on the same observations. A benchmark contributes its held-out predictions,
+    including any validation choices. Choose weights before using test scores.
+    """
+    components = [_component(result) for result in results]
+    first = _check_alignment(components)
     # Pooling carries the first table's annotations into downstream contrasts.
     # Every component must agree, including on which annotations are present.
     base = first.predictions
     outputs = {"predicted", "disagreement", f"expected_{first.target}", *probability_columns(base)}
-    for result in results[1:]:
+    for result in components[1:]:
         other = result.predictions
         for name in base.columns.union(other.columns, sort=False):
             if name in outputs:
@@ -222,23 +242,23 @@ def ensemble(
             ):
                 raise DataError(f"Incompatible ensemble annotation {name!r}. Align metadata by ID.")
     audit = first.compatibility.get("aggregation")
-    if any(r.compatibility.get("aggregation") != audit for r in results):
+    if any(r.compatibility.get("aggregation") != audit for r in components):
         raise DataError("Ensemble inputs must agree on cell aggregation and retained profiles.")
-    merged = combine([r.predictions for r in results], first.target, weights)
+    merged = combine([r.predictions for r in components], first.target, weights)
     check: dict[str, Any] = {
-        "overlap": sorted({s for r in results for s in r.compatibility.get("overlap", [])})
+        "overlap": sorted({s for r in components for s in r.compatibility.get("overlap", [])})
     }
     if audit:
         check.update(aggregation=dict(audit), rows=len(base), samples=base[first.sample].nunique())
-        if "pooled_by" in first.compatibility:
-            check["pooled_by"] = list(first.compatibility["pooled_by"])
-        if "pool_membership" in first.compatibility:
-            check["pool_membership"] = first.compatibility["pool_membership"]
+    if "pooled_by" in first.compatibility:
+        check["pooled_by"] = list(first.compatibility["pooled_by"])
+    if "pool_membership" in first.compatibility:
+        check["pool_membership"] = first.compatibility["pool_membership"]
     return TransferResult(
         merged,
         first.target,
         first.units,
         first.sample,
-        "Ensemble · " + " + ".join(r.provenance for r in results),
+        "Ensemble · " + " + ".join(r.provenance for r in components),
         compatibility=check,
     )

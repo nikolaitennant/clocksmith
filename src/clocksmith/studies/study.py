@@ -31,6 +31,14 @@ if TYPE_CHECKING:
 Recipe = Literal["inspect", "auto", "manual", "raw", "log", "scvi"]
 
 
+def _transform(recipe: Recipe) -> dict[str, Any]:
+    """Resolve the transform applied during each fit, after cohort selection."""
+    return {
+        "normalize": recipe == "scvi",
+        "target_sum": 10000.0 if recipe in ("auto", "log") else None,
+    }
+
+
 @dataclass
 class Study:
     """Audited cohort, explicit sample identity and fixed preprocessing choices."""
@@ -254,8 +262,7 @@ def prepare(
         cells = cells[audit.keep.to_numpy()].copy()
     settings = {
         "data.target": age,
-        "normalize": preprocessing == "scvi",
-        "target_sum": 10000.0 if preprocessing in ("auto", "log") else None,
+        **_transform(preprocessing),
         "genes.highly_variable": highly_variable,
     }
     if batch:

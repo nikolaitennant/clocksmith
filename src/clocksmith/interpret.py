@@ -68,7 +68,9 @@ def _sample(n_rows: int, size: int, rng: np.random.Generator) -> np.ndarray:
     return np.sort(rng.choice(n_rows, size=min(size, n_rows), replace=False))
 
 
-def _shap_values(model: Any, background: np.ndarray, cells: np.ndarray, seed: int) -> np.ndarray:
+def _shap_values(
+    model: Any, background: np.ndarray, cells: np.ndarray, seed: int, *, device: str = "cpu"
+) -> np.ndarray:
     """SHAP values as ``(n_cells, n_genes, n_outputs)`` for any supported model."""
     try:
         import shap
@@ -80,9 +82,13 @@ def _shap_values(model: Any, background: np.ndarray, cells: np.ndarray, seed: in
     if hasattr(model, "network"):
         import torch
 
-        network = model.network.cpu().eval()
-        explainer = shap.GradientExplainer(network, torch.from_numpy(background))
-        values = explainer.shap_values(torch.from_numpy(cells), rseed=seed)
+        network = model.network.to(device).eval()
+        explainer = shap.GradientExplainer(
+            network,
+            torch.as_tensor(background, device=device),
+            batch_size=200 if device.startswith("cuda") else 50,
+        )
+        values = explainer.shap_values(torch.as_tensor(cells, device=device), rseed=seed)
     else:
         # We already sampled the training cells. SHAP's default masker samples again.
         reference = shap.maskers.Independent(background, max_samples=len(background))

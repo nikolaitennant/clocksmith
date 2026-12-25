@@ -121,10 +121,10 @@ A scikit-learn factory creates a fresh estimator for each fit and accepts the sa
 
 ## Compare fixed models
 
-Suppose you want to know whether an elastic net predicts age more accurately
-than ridge regression on the same animals. Decide which models to compare
-before you look at their test scores. Run one study per model and reuse
-the test groups. Each group also takes a turn as the validation group.
+Does a wider neural network predict age more accurately? Would the answer
+change if you used raw counts? Pick the comparisons before looking at scores.
+`compare_recipes` fits each model with each requested transform and holds out
+the same animals for every fit in a fold.
 
 ```python
 import clocksmith as cs
@@ -133,34 +133,138 @@ cell_study = cs.prepare(
     cs.datasets.synthetic(), age="age", sample="animal", units="months", layer="X",
 )
 animals = cell_study.bulk()
-ridge = animals.benchmark(
-    models=["ridge"], task="regression", folds=3,
-    device="cpu", output="results/fixed-ridge",
+models = {
+    "ridge": {},
+    "narrow": {"model.name": "cnn", **cs.cnn_settings(filters=[16], dense=[32])},
+    "wide": {"model.name": "cnn", **cs.cnn_settings(filters=[64], dense=[32])},
+}
+comparison = cs.compare_recipes(
+    animals, models, preprocessing=["log", "raw"], task="regression",
+    folds=3, seeds=[42, 11], settings={"training.epochs": 10},
+    device="cpu", output="results/comparison",
 )
-folds = [list(f.test) for f in ridge.plan.folds]
-elastic = animals.benchmark(
-    models=["elastic_net"], task="regression", folds=folds,
-    device="cpu", output="results/fixed-elastic",
-)
-for name, fit in {"ridge": ridge, "elastic": elastic}.items():
-    print(name, fit.scores()["unit_mae"])
+print(comparison.grid)
 ```
 
-These are average errors in months per animal. Compare `splits.csv` in
-the two folders to check the assignments. To try a neural network, use
-`models=["mlp"]` in another run with the same `folds` and a new folder.
+Open `results/comparison/index.html`. Each entry in the grid is the mean
+absolute error in months per animal. Lower is better.
 
-Pass both studies to `compare_clocks` to count how often each clock was closer
-to an animal’s recorded age.
+- **Read down a column** to compare the two networks with the same inputs.
+  Only the number of filters changes. Ridge is a simpler reference model.
+- **Read across a row** to compare raw counts with counts scaled to 10,000
+  per profile and transformed with log1p. Here a profile is one animal's
+  summed counts.
+- **Check the depth control.** In this simulation older animals tend to have
+  more total counts. A clock can use that clue without learning much about
+  which genes change with age.
+
+This short example makes 36 fits. It illustrates the workflow on simulated
+counts. For a quicker comparison, use `models=["ridge", "elastic_net"]` and
+omit `preprocessing` to keep the transform from `prepare`. You can also hold
+one model fixed with `models="ridge"` and vary only preprocessing. Supply a
+study prepared from counts to change transforms. Keep manually processed
+values on their original scale.
+
+For a batch correction comparison, pass `batch=` to `prepare` and use
+`preprocessing=["log", "scvi"]` with the [optional scVI dependencies](../installation.md).
+Every batch must occur in each training fold. Only scVI uses `correction=`
+settings. Budget for a correction fit per model, fold and seed.
 
 ```python
-paired = cs.compare_clocks({"ridge": ridge, "elastic": elastic}, reference="ridge")
-print(paired[["unit_mae", "delta", "wins", "ties", "losses"]])
+print(comparison.scores[["unit_mae", "delta", "lower", "upper", "wins", "ties", "losses"]])
+ridge = comparison.benchmarks["log/ridge"]
+folds = [list(f.test) for f in ridge.plan.folds]
 ```
 
-For regression a negative `delta` means lower error than ridge. Each animal
-counts once. The interval treats the fits as fixed. If you use these results
-to choose a model, evaluate that choice on fresh data before claiming a gain.
+The first model with the first transform is the reference, here `log/ridge`.
+A negative `delta` means less error than the reference. For classification
+the score is the average fraction correct per animal, so positive is better.
+Predictions are averaged across seeds before scoring. The intervals resample
+paired animals, holding the fitted clocks fixed. To change the reference
+for a specific comparison, pass the relevant entries from
+`comparison.benchmarks` to `cs.compare_clocks`.
+
+A gain on these animals is a reason to test the idea on fresh animals.
+For model selection within each fold, use [a single benchmark](#compare-candidates-fairly).
+To ask whether the same genes matter in another study, see
+[gene replication](replication.md).
+
+### Can two clocks improve on either one alone?
+
+Choose two clocks and their weights before looking at the test scores.
+For example, compare a ridge clock on log counts with a network on raw
+counts using the fitted models above. No additional training is needed.
+
+```python
+ridge = comparison.benchmarks["log/ridge"]
+network = comparison.benchmarks["raw/narrow"]
+blend = cs.ensemble([ridge, network])
+paired = cs.compare_clocks(
+    {"ridge": ridge, "network": network, "blend": blend}, reference="ridge",
+)
+print(paired[["unit_mae", "wins", "ties", "losses"]])
+```
+
+Check the blend against **both** individual clocks. It can help when their
+errors offset one another. When both overestimate the same animals, averaging
+can preserve that bias. Reusing the test results to pick weights makes that
+score exploratory. Learn weights on separate training or validation predictions
+and reserve a new test cohort for the final comparison.
+
+`ensemble` averages numeric ages or class probabilities. For unequal weights,
+pass `weights=[2, 1]` to give the first clock twice the weight. A benchmark
+contributes the held-out predictions of each fold's validation winner. The
+returned result contains predictions for this cohort. Keep the component
+clocks and the weights to apply the same rule to future samples.
+
+The clocks may use different genes or assays. The predictions must describe
+the same observations, samples, age units, target and test folds. Verify the
+meaning of age groups and the origin of each model. For separate assays,
+first obtain one aligned reading per shared animal. Never pair unrelated
+cells by row number. A senescence score and a chronological age estimate
+answer different questions and cannot be averaged into an age.
+
+### Do the same genes keep coming up?
+
+Two clocks can have similar accuracy and rely on different genes. With
+`pip install "clocksmith[shap]"`, follow the comparison above with:
+
+```python
+evidence = comparison.explain(per_sample=1, seed=42)
+print(evidence.sensitivity(top=10)[["left", "right", "factor", "shared"]])
+genes = evidence.stability(top=10)
+print(genes[["top_count", "best_rank", "worst_rank"]].head(10))
+genes.to_csv("results/comparison/genes.csv")
+evidence.panels.to_csv("results/comparison/panels.csv", index=False)
+```
+
+Each animal in this example has one pooled profile. For individual cells,
+increase `per_sample` and repeat with a different seed to check sampling
+variability. Every eligible sample must have enough observations. Each
+held-out sample counts equally, even when folds differ in size. Clocksmith
+checks the original predictions and reuses the fitted models. The SHAP
+background comes only from training samples in the corresponding fold.
+
+- Read `shared` as the number of genes in both top lists when one setting
+  changes. A tie across the cutoff or zero importance can prevent a comparison.
+- Read `top_count` as the number of recipes that select the gene. The scores
+  average absolute contributions across outputs and training seeds before
+  ranking. Use `evidence.by_seed["raw/wide"]` to inspect individual fits.
+- Check `evidence.coverage` first if you selected variable genes. Only genes
+  fitted in every run have comparable ranks. This workflow requires the
+  original inputs and excludes scVI-corrected comparisons.
+
+For a cell-level comparison, pass a boolean Series indexed by the study's
+observation IDs. For example, `subset=study.cells.obs["sex"].eq("female")`
+restricts both the test and reference panels. Supply `background=` with
+a separate mask and keep `seed` and `subset` fixed to change just the training
+reference. Check the saved IDs in `panels` before interpreting a difference.
+Each fold needs eligible test and training samples.
+
+These scores describe the individual models. For a neural classifier, SHAP
+explains class scores before softmax. A gene may rank highly because of cell
+type, sample preparation or a correlated feature. To investigate an age trend,
+measure the direction and size of the change in independent samples.
 
 ### Compare individual cells with pseudobulk
 

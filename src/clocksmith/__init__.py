@@ -34,11 +34,13 @@ from .studies.analysis import enrich
 from .studies.catalog import catalog, gallery, read_plan, run_study
 from .studies.embeddings import EmbeddingResult, embedding_benchmark
 from .studies.engine import Benchmark, benchmark, run_plan, train_by
+from .studies.explanations import RecipeExplanations
 from .studies.inputs import inspect_data, pseudobulk, read_data
 from .studies.metadata import metadata_controls
 from .studies.overlap import age_overlap
 from .studies.plan import Plan, plan
 from .studies.pooling import PoolingResult, pooling_benchmark
+from .studies.recipes import RecipeComparison, compare_recipes
 from .studies.replication import GeneReplication, RankedPanels, rank_gene_panels, replicate_genes
 from .studies.study import Study, prepare
 from .studies.support import feature_support
@@ -70,6 +72,8 @@ __all__ = [
     "Plan",
     "PoolingResult",
     "RankedPanels",
+    "RecipeComparison",
+    "RecipeExplanations",
     "Study",
     "TrainResult",
     "TransferResult",
@@ -86,6 +90,7 @@ __all__ = [
     "coefficient_coverage",
     "compare_clocks",
     "compare_rankings",
+    "compare_recipes",
     "create_holdout",
     "datasets",
     "differential_expression",

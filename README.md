@@ -55,7 +55,10 @@ print(result.predictions.head())
 print(round(result.scores()["unit_mae"], 2))  # 3.29 months in the example
 ```
 
-To let Clocksmith choose a [model](https://nikolaitennant.com/clocksmith/guide/models.html), try `models=["ridge", "elastic_net"]` in a new output folder. Each fold uses validation animals to choose between the two models and their average. For a test score per model, [run each one on the same folds](https://nikolaitennant.com/clocksmith/guide/studies.html#compare-fixed-models).
+To let Clocksmith choose a [model](https://nikolaitennant.com/clocksmith/guide/models.html), try `models=["ridge", "elastic_net"]` in a new output folder. Each fold uses validation animals to choose between the two models and their average.
+
+To see how much the model or preprocessing changes the answer, use [`cs.compare_recipes`](docs/guide/studies.md#compare-fixed-models). It tests every combination on the same held-out animals.
+Then [compare the genes each model used](docs/guide/studies.md#do-the-same-genes-keep-coming-up) with `comparison.explain()`.
 
 Prefer a notebook? Run `python -m pip install "clocksmith[lab]"` followed by `clocksmith launch`. Select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
 

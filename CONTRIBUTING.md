@@ -22,6 +22,8 @@ transform only needs the numerical arrays.
 | Finding and loading a saved run | `pipeline/runs.py`, `config.py`, `results.py` |
 | An estimator or network | `models/base.py` for the interface, `models/classical.py`, `models/networks.py` or `models/extensions.py` for implementations |
 | How samples stay together during model selection | `studies/folds.py`, `studies/tuning.py`, `studies/engine.py` |
+| Comparing fixed architectures and preprocessing on the same samples | `studies/recipes.py`, `studies/report/recipes.py` |
+| Comparing SHAP rankings across fitted recipes | `studies/explanations.py`, `genes/rankings.py` |
 | Sharing a fitted clock | `clocks/archive.py` for one run, `clocks/pretrained.py` for a study or ensemble |
 | Whether a cohort matches a saved clock | `studies/transfer/query.py` for sample identity, pooling and gene coverage |
 | Predictions and paired comparisons | `studies/transfer/clock.py`, `studies/transfer/predictions.py`, `studies/transfer/comparison.py` |

@@ -60,6 +60,8 @@ settings.update({"training.epochs": 20, "training.patience": 4})
 
 Pass `settings` to `cs.train` or merge the dictionary into a named CNN study variant. The low-level configuration also exposes per-block strides, kernel sizes, padding and pooling.
 
+To test how much the filter count matters, [compare narrow and wide networks](studies.md#compare-fixed-models) with the same training, validation and test animals.
+
 ## `gene_cnn`
 
 The other reading of "1D CNN": one input channel, with filters that slide

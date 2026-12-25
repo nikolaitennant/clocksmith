@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.6.0
+
+- Compare models and preprocessing choices on the same held-out samples with
+  `compare_recipes`. The report shows each score alongside a sequencing depth
+  control and paired differences from a fixed reference.
+- Check which genes recur across fitted recipes with `comparison.explain()`.
+  All models use the same test observations and training references per fold.
+- Average predictions from completed grouped benchmarks with `ensemble`.
+  Compare the blend with both clocks without refitting either model.
+
 ## 0.5.1
 
 - Check donor IDs and verify which cells went into each pooled sample.

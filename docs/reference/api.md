@@ -48,6 +48,11 @@ See [grouped results](../guide/results.md#grouped-studies) for the saved tables.
 .. autoclass:: clocksmith.Plan
    :members: preview, recipe
 .. autofunction:: clocksmith.benchmark
+.. autofunction:: clocksmith.compare_recipes
+.. autoclass:: clocksmith.RecipeComparison
+   :members: grid, explain
+.. autoclass:: clocksmith.RecipeExplanations
+   :members: stability, sensitivity
 .. autofunction:: clocksmith.run_plan
 .. autofunction:: clocksmith.read_plan
 .. autofunction:: clocksmith.run_study

@@ -218,6 +218,8 @@ class Plan:
         path.mkdir(parents=True, exist_ok=True)
         if (path / "transfer.json").exists():
             raise DataError("This folder contains a transfer report. Choose a new study folder.")
+        if (path / "comparison.json").exists():
+            raise DataError("This folder contains a recipe comparison. Choose a new study folder.")
         marker = path / "study.sha256"
         if marker.exists() and marker.read_text("utf8") != digest.hexdigest():
             raise DataError("Data, groups or settings changed. Choose a new study output folder.")

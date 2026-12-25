@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 def write_transfer(result: TransferResult, folder: Path) -> Path:
     """Render in isolation. Only extend a report for the same predictions."""
     folder.mkdir(parents=True, exist_ok=True)
-    if any((folder / name).exists() for name in ("study.sha256", "clock.json", "run.json")):
+    reserved = ("study.sha256", "clock.json", "run.json", "comparison.json")
+    if any((folder / name).exists() for name in reserved):
         raise DataError("This folder contains a fitted clock. Choose a new transfer folder.")
     names = [name.casefold() for name in result.tables]
     if (

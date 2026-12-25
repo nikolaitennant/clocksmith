@@ -89,6 +89,24 @@ def test_compare_benchmarks_on_same_animals(fixed):
     assert result.loc["ridge", "samples"] == 18
 
 
+def test_blend_checks_each_fold_winner_and_keeps_pooled_ids(fixed):
+    a, b = fixed["linear"], fixed["ridge"]
+    reverse = replace(b, predictions=b.predictions.iloc[::-1])
+    mix = cs.ensemble([a, reverse], weights=[1, 3])
+    expected = (a.predictions.predicted + 3 * b.predictions.predicted) / 4
+    np.testing.assert_allclose(mix.predictions.predicted, expected.loc[mix.predictions.index])
+    assert "clocksmith_model" not in mix.predictions
+    assert a.predictions.clocksmith_model.eq("linear").all()
+    assert mix.compatibility["pool_membership"]
+    scores = cs.compare_clocks({**fixed, "mix": mix}, reference="ridge")
+    assert scores.loc["mix", "unit_mae"] == pytest.approx(
+        (expected - a.predictions.age).abs().mean()
+    )
+    altered = replace(b, predictions=b.predictions.assign(clocksmith_model="linear"))
+    with pytest.raises(cs.DataError, match="selected recipes"):
+        cs.ensemble([a, altered])
+
+
 @pytest.mark.parametrize("column", ["animal", "age", "clocksmith_fold", "rows"])
 def test_matching_edits_still_disagree_with_the_plan(fixed, column):
     altered = {}
@@ -101,6 +119,8 @@ def test_matching_edits_still_disagree_with_the_plan(fixed, column):
         altered[name] = replace(fit, predictions=data)
     with pytest.raises(cs.DataError, match=r"[Hh]eld-out"):
         cs.compare_clocks(altered, reference="ridge")
+    with pytest.raises(cs.DataError, match=r"[Hh]eld-out"):
+        cs.ensemble(list(altered.values()))
 
 
 def test_matching_bulk_counts_do_not_prove_cell_membership(fixed):
@@ -112,6 +132,8 @@ def test_matching_bulk_counts_do_not_prove_cell_membership(fixed):
     second = replace(fit, plan=replace(fit.plan, study=changed))
     with pytest.raises(cs.DataError, match="original cells"):
         cs.compare_clocks({"a": fit, "b": second}, reference="a")
+    with pytest.raises(cs.DataError, match="original cells"):
+        cs.ensemble([fit, second])
 
 
 def test_pooling_points_to_the_conflicting_column():
