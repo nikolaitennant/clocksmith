@@ -136,12 +136,19 @@ to test variation in the gradient approximation.
 
 If you already have SHAP tables, pass a mapping of names to CSV files or
 run folders directly to `cs.ranking_stability`. Every rank is calculated
-within the genes measured in all fits. Ties use gene ID order. Include
+within the genes measured in all fits. Tied genes share their average rank. Include
 `reference=gene_ids` to mark membership in a published list. All reference
 IDs must be measured. Use a stated mapping for renamed or missing genes.
 The table reports the fraction of fits containing each gene in the top N,
 its rank for each fit and its best, worst and mean ranks. Rank stability
 measures agreement between fits. Testing a mechanism requires separate evidence.
+
+If a model gives only 12 genes nonzero importance, a top 100 list could
+include 88 arbitrary genes. When a tie crosses the cutoff, `compare_rankings`
+sets `supported=False` and withholds the overlap and Fisher p-value. You can
+still inspect Spearman correlation if both rankings vary. For a fixed list,
+`ranking_stability` asks you to choose a cutoff that keeps ties together.
+Choose it using the source fits before looking at the validation cohort.
 
 ## Select a gene panel
 

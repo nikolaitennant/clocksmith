@@ -23,6 +23,12 @@ Review `pooling.csv`, the three prediction tables and `selection.json` for folds
 
 ## Save a complete model
 
+Before sharing an archive, compare its predictions with the original fit on
+the same inputs. Older scikit-learn models can use multiclass one-vs-rest
+or binary multinomial probabilities. The numerical archive cannot represent
+those rules, so export stops for those fits. If you already shared one,
+check the class probabilities against the original run before using it again.
+
 Below, the model family is fixed in advance. The clock averages the saved fold fits. A separate training cohort is required for model selection if the final evaluation cohort must stay untouched.
 
 ```python

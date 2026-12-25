@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Check donor identity before pooling or testing expression. External
+  validation checks the training ID column even if the query uses a different
+  sample column. Paired comparisons check pooled cell types and counts.
+- Give tied genes their average rank. Withhold overlap statistics when ties
+  cross the cutoff and reject ambiguous fixed panels. Check nonnegative
+  importance values before averaging over outputs.
+- Stop numerical export of older logistic fits whose probability rule would
+  change in the archive. Existing archives are unchanged.
+- Add a runnable grouped study configuration and show how to pair cell and
+  pseudobulk errors by animal.
+
 ## 0.5.0
 
 ### Comparing clocks on the same samples

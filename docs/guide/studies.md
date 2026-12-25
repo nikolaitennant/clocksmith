@@ -1,6 +1,8 @@
 # Build and test an aging clock
 
-Clocksmith connects three questions. Can these samples support a clock? What does the clock learn on animals it has never seen? Does that signal travel to a second experiment?
+To test a clock on new animals, keep each animal's cells together in every
+split. Start with the [Python quick start](../quickstart.md) or run the
+[same study from YAML](configuration.md#a-grouped-study).
 
 Run `examples/build-a-clock.ipynb` from the checkout for a complete synthetic experiment, including an intervention that changes cell composition. The notebook downloads nothing. The [collection](collection.md) describes six research recipes and the source datasets.
 
@@ -127,9 +129,10 @@ the test groups. Each group also takes a turn as the validation group.
 ```python
 import clocksmith as cs
 
-animals = cs.prepare(
+cell_study = cs.prepare(
     cs.datasets.synthetic(), age="age", sample="animal", units="months", layer="X",
-).bulk()
+)
+animals = cell_study.bulk()
 ridge = animals.benchmark(
     models=["ridge"], task="regression", folds=3,
     device="cpu", output="results/fixed-ridge",
@@ -159,9 +162,44 @@ For regression a negative `delta` means lower error than ridge. Each animal
 counts once. The interval treats the fits as fixed. If you use these results
 to choose a model, evaluate that choice on fresh data before claiming a gain.
 
-### Three experiments worth trying
+### Compare individual cells with pseudobulk
 
-1. Compare cells against `study.bulk().benchmark(task="regression", models=["ridge", "elastic_net"], output="results/bulk")`. Pass the original test groups for a paired comparison. `study.bulk(by_cell_type=True, min_cells=20)` aggregates by sample and cell type while keeping every animal together. Raw counts are required. Retained sample metadata must be constant within each aggregate.
+`compare_clocks` requires matching observation IDs and the same pooling.
+A cell model predicts 432 rows here, while the pseudobulk model predicts
+18. To compare the two, reuse the ridge folds above and pair the errors
+per animal in `samples.csv`. For the cell model, Clocksmith averages each
+animal's predictions before taking the absolute error.
+
+```python
+import pandas as pd
+
+per_cell = cell_study.benchmark(
+    models=["ridge"], task="regression", folds=folds,
+    device="cpu", output="results/fixed-ridge-cells",
+)
+assert per_cell.plan.folds == ridge.plan.folds
+
+def samples(fit):
+    rows = pd.read_csv(
+        fit.plan.output / "samples.csv", index_col=0,
+        dtype={"animal": str}, keep_default_na=False,
+    )
+    assert rows.index.is_unique
+    return rows.sort_index()
+
+cell, bulk = samples(per_cell), samples(ridge)
+assert cell.index.equals(bulk.index)
+assert cell["observed"].equals(bulk["observed"])
+print((cell["mae"] - bulk["mae"]).mean())
+```
+
+A negative value means the cell model had a smaller average error in months.
+For a comparison of summed counts, mean pooling and learned attention,
+see [pooling on the same animals](replication.md#compare-pooling-on-the-same-animals).
+
+### Other experiments
+
+1. For a study with cell type labels, `study.bulk(by_cell_type=True, min_cells=20)` aggregates by sample and cell type while keeping every animal together. Raw counts are required. Retained sample metadata must be constant within each aggregate.
 2. Train separate clocks with `cs.train_by(study, group="cell_type", models=["ridge", "mlp"], output="results/types")`. Read `groups.csv` for groups with insufficient replication. Compare errors on shared samples before drawing conclusions.
 3. Compare the clock with the median or majority, depth, technical batch and cell-type composition controls. Each available control gets one feature row per subject. `permutations=1000` also shuffles numeric ages across held-out sample means with predictions fixed. This is a diagnostic. It does not refit the full selection pipeline under a null hypothesis.
 
@@ -232,7 +270,9 @@ The local clock averages the saved fits of the best mean-validation recipe acros
 
 Check gene coverage, absent high-importance genes, training age range, sample IDs, species, tissue, assay and feature namespace. Metadata checks compare supplied annotations. Missing declarations remain unknown. Duplicate names are rejected. Explicit `missing_genes="zero"` treats absent genes as undetected and can change normalization. Prefer validation with the same genes masked before relying on this assumption. No automatic cross-species mapping occurs.
 
-Use `clock.apply` for unlabelled data or native scores, and `clock.validate` for an external study with the original age column, compatible units and independent sample IDs. The latter rejects known overlapping IDs. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases. Pseudobulk clocks sum query counts by their recorded rule. Supply `keep=["arm", "sex"]` to retain constant annotations or `aggregated=True` for already summed counts.
+Use `clock.apply` for unlabelled data or native scores, and `clock.validate` for an external study with the original age column, compatible units and independent sample IDs. Validation checks the requested ID column and the original training ID column when present. Keep the same donor identifiers across studies. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases.
+
+Pseudobulk clocks sum query counts by their recorded rule. Supply `keep=["arm", "sex"]` to retain constant annotations or `aggregated=True` for already summed counts. When comparing pooled predictions, check the source cells yourself. Matching profile labels and cell counts alone cannot establish that the same cells contributed.
 
 ## Compare an intervention
 
@@ -314,6 +354,11 @@ The `examples/compare-clocks.ipynb` notebook runs a complete example.
 
 ## Reproduce and share
 
+Try the [minimal study file](configuration.md#a-grouped-study) on simulated
+data. For the commands below, adapt `examples/study.yaml` to the columns in
+`cells.h5ad` and save it next to the data as `study.yaml`. The last two
+commands require a second cohort with independent animal IDs.
+
 ```bash
 clocksmith catalog
 clocksmith inspect cells.h5ad
@@ -325,7 +370,11 @@ clocksmith transfer results/study independent.h5ad --sample animal --check
 clocksmith transfer results/study independent.h5ad --sample animal --validate
 ```
 
-Copy `examples/study.yaml` next to the data and adjust the fields. File paths in a plan resolve relative to its location. The same study runs from `cs.run_study("study.yaml")`. Resume from the same file in the same environment. To regenerate a study from a saved plan use `clocksmith study results/study/study.yaml`. In-memory studies need an equivalent source via `--data` or the original Python construction. Register custom factories in Python first.
+In Python, use `cs.read_plan("study.yaml").preview()` to check the queue and
+`cs.run_study("study.yaml")` to run it. Resume from the same file in the same
+environment. To rerun the saved plan, use `clocksmith study results/study/study.yaml`.
+In-memory studies need an equivalent source via `--data` or the original
+Python construction. Register custom factories in Python first.
 
 | Artifact | How to use it |
 |---|---|

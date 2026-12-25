@@ -1,5 +1,22 @@
 # Data
 
+For a test on new animals or donors, start with [your own data](your-data.md)
+or run the [grouped study example](configuration.md#a-grouped-study).
+Choose one `sample` ID per animal or donor in `cs.prepare`. The
+[grouped folds](studies.md#compare-candidates-fairly) keep all cells from
+that individual together during training, validation and testing.
+
+If one animal supplied several libraries, use `sample="animal"` when
+pooling or testing differential expression. To inspect individual libraries,
+use `cs.pseudobulk(cells, sample="animal", by=["library"], keep=["age"])`
+and keep grouping by animal. Clocksmith checks common subject column names
+such as `donor_id` and `mouse_id`. Supply the identity of each animal even
+when the library IDs are unique.
+
+The settings below apply to single runs with `clocksmith train` or `cs.train`.
+By default these commands hold out individual cells, so cells from one donor
+can appear in both training and testing.
+
 ## What a dataset needs
 
 - One [AnnData](https://anndata.readthedocs.io/) (`.h5ad`) file, kept
@@ -12,10 +29,9 @@
 - Unique cell names (`.obs_names`), since the held-out cells are recorded by
   name.
 
-clocksmith never writes into or beside your data. Everything it produces goes
-in the dataset's results folder, `results/<file name>/`, described in
-[](results.md). `data.name` changes the folder's name, and must be set when
-the cells are passed in memory rather than as a file.
+By default, single runs write to the dataset's [results folder](results.md#single-runs),
+`results/<file name>/`. Set `data.name` to change the folder name or supply
+`dataset="my-study"` when passing cells in memory to `cs.train`.
 
 ## Choosing the expression matrix
 

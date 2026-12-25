@@ -54,7 +54,9 @@ choices = cs.rank_gene_panels(source, {"ridge": {"fit": importance}}, top=8)
 choices.panels
 ```
 
-For multiple SHAP runs use a mapping such as `{"SHAP": {"seed1": run_a, "seed2": run_b}}`. Use the same background and probe cells across seeds. Supply nonnegative importances, taking absolute values before averaging across outputs. Compare methods over genes detected at either source endpoint and present in every supplied ranking. The `absolute_change` list selects the largest absolute differences in mean expression between the first and last source ages. Ties use gene ID order. The consensus for a method uses the mean rank over fits. See `choices.stability` for the number of times a gene reached the top list.
+For multiple SHAP runs use a mapping such as `{"SHAP": {"seed1": run_a, "seed2": run_b}}`. Use the same background and probe cells across seeds. Supply nonnegative importances, taking absolute values before averaging across outputs.
+
+The comparison includes genes detected at either source endpoint and present in every ranking. The `absolute_change` panel uses the largest absolute differences in mean expression between the first and last source ages. Tied genes share their average rank. Each method's consensus uses the mean rank over fits. Choose a cutoff that keeps ties together in each fit and in the consensus. See `choices.stability` for the number of times a gene reached the top list.
 
 Record the lists, sample definition, age windows, minimum coverage and planned checks before inspecting the target. A change after inspection makes the new comparison exploratory. A fresh cohort is needed for confirmation.
 

@@ -1,30 +1,79 @@
 # Configuration
 
-A run is described by one configuration, built in layers. Later layers win:
+| Goal | Command | Settings |
+|---|---|---|
+| Test on unseen donors across several folds | `clocksmith study study.yaml` | The study file you supply |
+| Fit one model on one split | `clocksmith train cells.h5ad` | `clocksmith.yaml` in the working directory if present, or a file supplied with `-c` |
 
-1. the packaged defaults;
-2. your file: `./clocksmith.yaml` if it exists, or the one given with `-c`;
-3. a preset, if you name one with `--preset`;
-4. `-s KEY=VALUE` settings on the command line.
+## A grouped study
+
+Recreate the [quick start](../quickstart.md) in an empty directory.
+First save the simulated counts for 18 animals.
+
+```bash
+python -c "import clocksmith as cs; cs.datasets.synthetic().write_h5ad('animals.h5ad')"
+```
+
+Save this as `study.yaml` alongside `animals.h5ad`. Relative paths in the
+file start from the folder containing the YAML.
+
+```yaml
+data: animals.h5ad
+prepare:
+  age: age
+  sample: animal
+  units: months
+  layer: X
+bulk: {}
+benchmark:
+  models: [ridge]
+  task: regression
+  folds: 3
+  device: cpu
+  output: results/animals
+```
+
+`bulk: {}` sums raw counts per animal. Omit that line to train on individual
+cells while keeping each animal together in the [folds](studies.md#compare-candidates-fairly).
+
+```bash
+clocksmith study study.yaml --review
+clocksmith study study.yaml --dry-run
+clocksmith study study.yaml
+```
+
+The first command writes `results/animals/review.html`. The second previews
+three fits. The last fits the models and writes `results/animals/index.html`.
+Compare the ridge error with sequencing depth alone. For [your own data](your-data.md),
+change the input path, column names, units and count layer, and choose a new
+output folder.
+
+## A single run
+
+`clocksmith init` writes the defaults for single runs. Later settings override
+earlier ones in this order.
+
+1. Packaged defaults
+2. `./clocksmith.yaml` if present, or the file given with `-c`
+3. A preset chosen with `--preset`
+4. Command-line overrides supplied with `-s KEY=VALUE`
 
 ```bash
 clocksmith init                         # write clocksmith.yaml to edit
 clocksmith train cells.h5ad -s model.name=mlp -s training.epochs=20
-clocksmith train cells.h5ad --preset timeflies -s seed=11
+clocksmith train cells.h5ad --preset timeflies -s seed=11 -s data.name=cells-paper
 ```
 
-A file only needs the keys it changes. A misspelt key, or a value of the
-wrong kind, is an error that names the key; nothing falls back to a default
-without saying so.
-
-From Python the same layers are arguments:
+Include only the keys you want to change. In Python, pass the file, preset
+and overrides to `load_config`.
 
 ```python
-config = clocksmith.load_config("my.yaml", overrides={"seed": 11}, preset="timeflies")
-clocksmith.train(config)
+import clocksmith
 
-# or, for the common settings, directly:
-clocksmith.train("cells.h5ad", preset="timeflies", seed=11, sex="male")
+config = clocksmith.load_config(
+    "clocksmith.yaml", overrides={"seed": 11, "data.name": "cells-paper"}, preset="timeflies"
+)
+clocksmith.train("cells.h5ad", config=config)
 ```
 
 ## Presets
@@ -45,7 +94,7 @@ use `clocksmith setup atlas.h5ad --preset timeflies -s data.name=atlas-paper`.
 
 ## Every option
 
-This is the file `clocksmith init` writes.
+These are the single-run settings written by `clocksmith init`.
 
 ```{literalinclude} ../../src/clocksmith/default.yaml
 :language: yaml
