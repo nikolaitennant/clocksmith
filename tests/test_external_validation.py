@@ -47,6 +47,33 @@ def test_validation_cannot_count_two_libraries_as_two_animals(clocks, query, kin
         clocks[kind].validate(query, sample="library")
 
 
+@pytest.mark.parametrize("kind", ["cells", "bulk", "types"])
+def test_alternate_sample_column_cannot_hide_training_animals(clocks, query, kind):
+    clock = clocks[kind]
+    query.obs["library"] = "lib-" + query.obs.animal
+    assert clock.validate(query, sample="library").compatibility["overlap"] == []
+    query.obs["animal"] = query.obs.animal.str.removeprefix("external-")
+    assert set(clock.check_compatibility(query, sample="library")["overlap"]) == set(
+        query.obs.animal
+    )
+    with pytest.raises(cs.DataError, match="overlap"):
+        clock.validate(query, sample="library")
+
+
+def test_external_comparison_checks_cell_types_behind_positional_row_ids(clocks, query):
+    a, b = (clocks["types"].validate(query[query.obs.type == t].copy()) for t in "AB")
+    assert a.predictions.index.equals(b.predictions.index)
+    paired = cs.ensemble([a, a])
+    cs.compare_clocks({"a": a, "same": paired}, reference="a", repeats=10)
+    for left in [a, paired]:
+        with pytest.raises(cs.DataError, match="type"):
+            cs.compare_clocks({"a": left, "b": b}, reference="a", repeats=10)
+    b.predictions["type"] = "A"
+    b.predictions["n_cells"] += 1
+    with pytest.raises(cs.DataError, match="n_cells"):
+        cs.compare_clocks({"a": a, "b": b}, reference="a", repeats=10)
+
+
 def test_excluded_library_cannot_disqualify_a_retained_animal(clocks, query):
     query.obs["library"] = query.obs.animal.astype(str)
     query.obs.loc[query.obs_names[:2], "library"] = "excluded"

@@ -34,6 +34,33 @@ def test_repeated_animals_cannot_cross_library_partitions(bulk):
         cs.plan(study.bulk() if bulk else study, models=["ridge"])
 
 
+def test_standalone_pooling_checks_donors_before_dropping_metadata():
+    cells = libraries()
+    with pytest.raises(cs.DataError, match="animal_id"):
+        cs.pseudobulk(cells, sample="library", keep=["age"])
+    by_library = cs.pseudobulk(cells, sample="animal_id", by=["library"], keep=["age"])
+    assert by_library.n_obs == 6
+    assert by_library.obs.animal_id.nunique() == 2
+    # A library that contributes no retained cells cannot split its donor.
+    trimmed = cells[cells.obs.library.isin(["a", "d"]) | (np.arange(len(cells)) == 10)]
+    pooled = cs.pseudobulk(trimmed, sample="library", min_cells=2)
+    assert set(pooled.obs.library) == {"a", "d"}
+
+
+def test_expression_tests_cannot_treat_technical_libraries_as_donors():
+    cells = libraries()
+    kwargs = {"by": "age", "reference": "1"}
+    with pytest.raises(cs.DataError, match="animal_id"):
+        cs.differential_expression(cells, sample="library", **kwargs)
+    effects = cs.differential_expression(cells, sample="animal_id", **kwargs)
+    assert effects.samples.eq(1).all()
+    assert effects.reference_samples.eq(1).all()
+    assert effects[["p", "q"]].isna().all().all()
+    cells.obs.loc[cells.obs_names[0], "animal_id"] = "mouse-1 "
+    with pytest.raises(cs.DataError, match="whitespace"):
+        cs.differential_expression(cells, sample="animal_id", **kwargs)
+
+
 def test_distinct_libraries_from_one_animal_do_not_become_inner_tuning_units():
     cells = libraries()
     cells.obs["animal_id"] = np.repeat(list("abcdef"), 10)

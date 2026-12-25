@@ -14,7 +14,7 @@ from scipy import sparse
 from scipy.io import mmread
 
 from ..data.io import named_layers, read_table, select_expression
-from ..data.quality import SUBJECT_IDS, _blocks, checked_ids, require_ids
+from ..data.quality import SUBJECT_IDS, _blocks, check_subject_samples, checked_ids, require_ids
 from ..errors import DataError
 
 Source: TypeAlias = str | Path | ad.AnnData
@@ -293,6 +293,8 @@ def pseudobulk(
 
     Keep only metadata constant within each aggregated row. Rows remain linked
     to sample IDs so different cell types from one subject stay in the same fold.
+    For technical libraries, set sample to the donor and include the library
+    in by if you need a separate profile for each library.
     """
     require_ids(data)
     fields = list(dict.fromkeys([sample, *by]))
@@ -338,4 +340,6 @@ def pseudobulk(
     mask = obs.n_cells.to_numpy() >= min_cells
     if not mask.any():
         raise DataError("No samples meet the pseudobulk minimum")
+    # Check the retained cells before dropping subject IDs from the output.
+    check_subject_samples(data.obs if mask.all() else data.obs.loc[mask[codes]], sample)
     return ad.AnnData((design @ matrix)[mask], obs=obs[mask].copy(), var=data.var.copy())

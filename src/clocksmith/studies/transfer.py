@@ -335,8 +335,11 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
         fields = [first.target, first.sample, "clocksmith_fold", "fold"]
         # Pooled row numbers can agree even when the underlying cell types differ.
         if first.compatibility.get("pooled_by") != r.compatibility.get("pooled_by"):
-            raise DataError("Compare grouped studies with the same pooling and cell type column")
-        fields.extend(first.compatibility.get("pooled_by", ()))
+            raise DataError("Compare clocks with the same aggregation and cell type columns")
+        pooled = first.compatibility.get("pooled_by", ())
+        if not set(pooled).issubset(table):
+            raise DataError("Missing pooling annotations. Keep the original profile columns.")
+        fields.extend(pooled)
         for field_name in fields:
             if (
                 field_name
@@ -508,6 +511,8 @@ def ensemble(
     }
     if audit:
         check.update(aggregation=dict(audit), rows=len(base), samples=base[first.sample].nunique())
+        if "pooled_by" in first.compatibility:
+            check["pooled_by"] = list(first.compatibility["pooled_by"])
     return TransferResult(
         merged,
         first.target,

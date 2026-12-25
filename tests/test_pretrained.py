@@ -2,12 +2,15 @@
 
 import json
 import zipfile
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.linear_model import LogisticRegression
 
 import clocksmith as cs
+from clocksmith.models.numeric import NumericEstimator, numeric_state
 from tests.conftest import make_adata
 
 CARD = {
@@ -62,6 +65,44 @@ def test_numeric_roundtrip(project, model, task, tmp_path):
         assert b"synthetic_head" not in archive.read("config.yaml")
     with pytest.raises(cs.ClocksmithError, match="destination"):
         cs.package_clock(path, root, trust_local_estimator=True, **CARD)
+
+
+@pytest.mark.parametrize("n_classes", [2, 3])
+def test_default_logistic_probabilities_roundtrip(n_classes, tmp_path):
+    x = np.arange(-6, 6, dtype=float).reshape(-1, 1)
+    y = np.repeat(np.arange(n_classes), len(x) // n_classes)
+    fitted = LogisticRegression().fit(x, y)
+    path = tmp_path / "estimator.npz"
+    path.write_bytes(numeric_state(fitted, "logistic"))
+    restored = NumericEstimator(path, "logistic")
+    np.testing.assert_allclose(restored.predict_proba(x), fitted.predict_proba(x))
+
+
+@pytest.mark.parametrize(
+    ("name", "solver", "mode", "iterations", "classes"),
+    [
+        ("logistic", "liblinear", "auto", [4], 3),
+        ("ridge", "newton-cholesky", "auto", [4, 5, 6], 3),
+        ("lasso", "saga", "ovr", [4, 5, 6], 3),
+        ("logistic", "lbfgs", "multinomial", [4], 2),
+        ("ordinal", "lbfgs", "multinomial", [4], 2),
+    ],
+)
+def test_export_rejects_legacy_logistic_links(name, solver, mode, iterations, classes):
+    # Recreate fitted attributes even on sklearn versions that removed multi_class.
+    outputs = 1 if classes == 2 else classes
+    fitted = SimpleNamespace(
+        classes_=np.arange(classes),
+        solver=solver,
+        multi_class=mode,
+        n_iter_=np.array(iterations),
+        coef_=np.arange(1, outputs + 1, dtype=float)[:, None],
+        intercept_=np.zeros(outputs),
+    )
+    model = SimpleNamespace(models=[fitted]) if name == "ordinal" else fitted
+    link = "binary multinomial" if classes == 2 else "multiclass one-vs-rest"
+    with pytest.raises(cs.ClocksmithError, match=link):
+        numeric_state(model, name)
 
 
 @pytest.mark.parametrize("source", ["run", "study", "pseudobulk"])

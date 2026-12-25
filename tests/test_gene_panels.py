@@ -33,6 +33,8 @@ def test_freeze_ranks_before_intersection():
         cs.directional_overlap(genes, pd.concat([diff, diff]), top=5)
     with pytest.raises(cs.DataError, match="Only"):
         cs.directional_overlap(genes, diff, top=7)
+    with pytest.raises(cs.DataError, match="Tie at the top-2"):
+        cs.directional_overlap(genes.clip(upper=6), diff, top=2)
 
 
 def test_annotation_panel():

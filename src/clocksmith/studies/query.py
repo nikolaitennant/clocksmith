@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ..data.prepare import Preprocessor
-from ..data.quality import _blocks, check_subject_samples, checked_ids
+from ..data.quality import _blocks, checked_ids
 from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
 from ..frozen import TRANSFORM, required_genes
@@ -112,13 +112,6 @@ def _pooled_query(
         input_cells=cells.n_obs,
         excluded_cells=cells.n_obs - int(pooled.obs.n_cells.sum()),
     )
-    # Pooling can discard subject IDs. Check the cells behind the retained profiles.
-    obs = cells.obs
-    if audit["excluded_cells"]:
-        profiles = pd.MultiIndex.from_frame(obs[fields])
-        retained = pd.MultiIndex.from_frame(pooled.obs[fields])
-        obs = obs.loc[profiles.isin(retained)]
-    check_subject_samples(obs, sample)
     return pooled, audit
 
 
@@ -159,7 +152,12 @@ def prepare_query(
     if key is not None and key in cells.obs:
         check_roles(data["target"], key)
         check_folds(cells.obs, key)
-        overlap = sample_overlap(cells.obs[key], pd.Series(data["training_samples"], dtype=object))
+        training = pd.Series(data["training_samples"], dtype=object)
+        overlap = sample_overlap(cells.obs[key], training)
+        # An alternate grouping key must not hide development donors still in the query.
+        original = data.get("sample")
+        if original and original != key and original in cells.obs and len(training):
+            overlap = sorted(set(overlap).union(sample_overlap(cells.obs[original], training)))
     aggregation = None
     if not isinstance(prepared, bool) or (prepared and not data.get("aggregation")):
         raise DataError("Use aggregated=True only with a pseudobulk clock and pooled rows.")
@@ -171,6 +169,10 @@ def prepare_query(
     check["layer"] = layer or "X"
     if aggregation is not None:
         check["aggregation"] = aggregation
+        fields = ["n_cells"] if "n_cells" in cells.obs else []
+        if aggregation["by_cell_type"]:
+            fields.append(data["cell_type"])
+        check["pooled_by"] = fields
         if aggregation["excluded_cells"]:
             check["warnings"].append(
                 f"The {aggregation['min_cells']}-cell minimum excluded "

@@ -15,7 +15,7 @@ from scipy import sparse, stats
 
 from .data.io import read_table
 from .data.prepare import target_values
-from .data.quality import require_ids
+from .data.quality import check_subject_samples, checked_ids, require_ids
 from .errors import DataError
 from .files import IMPORTANCE_FILE
 
@@ -24,7 +24,10 @@ logger = logging.getLogger(__name__)
 
 def _pseudobulk(cells: ad.AnnData, by: str, sample: str) -> tuple[np.ndarray, np.ndarray]:
     """Sum counts per sample, then compute log2(CPM + 1)."""
-    ids = target_values(cells, sample)
+    if sample not in cells.obs:
+        raise DataError(f"Missing sample column {sample!r}")
+    ids = checked_ids(cells.obs[sample])
+    check_subject_samples(cells.obs, sample)
     labels = target_values(cells, by).groupby(ids, sort=False)
     if (labels.min() != labels.max()).any():
         raise DataError(f"Each '{sample}' must belong to one '{by}' group. Check sample IDs.")
@@ -77,10 +80,11 @@ def differential_expression(
 ) -> pd.DataFrame:
     """Compare each group with a reference in a single matched stratum.
 
-    Use independent animals or libraries for sample. Mean log2(CPM + 1)
+    Use independent donors or animals for sample. Technical libraries from
+    one donor must share a sample ID. Mean log2(CPM + 1)
     differences and two-sided Welch tests give each sample equal weight.
     BH adjustment is per contrast. This exploratory unpaired screen cannot
-    adjust for covariates, repeated measures or confounding. With one library
+    adjust for covariates, repeated measures or confounding. With one sample
     in a group only the effect is returned and the p and q columns are NaN.
 
     Explicit cell_level=True reproduces a historical Scanpy Wilcoxon screen.
@@ -219,11 +223,14 @@ def coefficient_coverage(
     }
 
 
-def gene_importance(value: str | Path | pd.Series | pd.DataFrame) -> pd.Series:
+def gene_importance(
+    value: str | Path | pd.Series | pd.DataFrame, *, nonnegative: bool = False
+) -> pd.Series:
     """Return mean importance per gene, ranked by decreasing score then gene ID.
 
     Accept a run directory, a CSV file with the gene ID first, or a
     gene-indexed table or Series. Numeric columns represent model outputs.
+    Set nonnegative=True to check each output before taking its mean.
     """
     if isinstance(value, str | Path):
         path = Path(value)
@@ -237,6 +244,8 @@ def gene_importance(value: str | Path | pd.Series | pd.DataFrame) -> pd.Series:
         raise DataError("Importance values must be numeric and finite") from exc
     if not np.isfinite(value.to_numpy()).all():
         raise DataError("Importance values must be finite")
+    if nonnegative and (value.to_numpy() < 0).any():
+        raise DataError("Use nonnegative importance magnitudes for each output before averaging")
     scores = value.mean(axis=1) if isinstance(value, pd.DataFrame) else value
     if (
         scores.index.has_duplicates
@@ -259,10 +268,11 @@ def compare_rankings(
     """Compare each pair of runs, gene-indexed importance tables or score Series.
 
     Restrict to genes measured by both models before selecting the top N.
-    Break ties by gene ID for membership. Spearman uses average ranks over all
-    shared genes. Fisher p-values are unadjusted and assume exchangeable genes.
+    If a tie straddles the cutoff, supported is false and overlap and Fisher
+    statistics are withheld. Spearman uses average ranks over all shared genes.
+    Fisher p-values are unadjusted and assume exchangeable genes.
     """
-    if len(rankings) < 2 or top < 1:
+    if len(rankings) < 2 or not isinstance(top, int) or top < 1:
         raise DataError("Provide at least two rankings and a positive top size")
     scores = {name: gene_importance(value) for name, value in rankings.items()}
     rows = []
@@ -270,11 +280,24 @@ def compare_rankings(
         a, b = scores[left].sort_index().align(scores[right], join="inner")
         if len(a) < top:
             raise DataError(f"Only {len(a)} common genes, fewer than top={top}")
-        overlap = gene_overlap(
-            set(a.nlargest(top).index), set(b.nlargest(top).index), universe=set(a.index)
-        )
+        hits = [s.nlargest(top, keep="all") for s in (a, b)]
+        supported = all(len(h) == top for h in hits)
+        if supported:
+            overlap = gene_overlap(set(hits[0].index), set(hits[1].index), universe=set(a.index))
+        else:
+            overlap = {
+                "universe": len(a),
+                "left_size": top,
+                "right_size": top,
+                "overlap": np.nan,
+                "expected": np.nan,
+                "fisher_p": np.nan,
+                "shared": None,
+            }
         rho = a.corr(b, method="spearman") if min(a.nunique(), b.nunique()) > 1 else np.nan
-        rows.append({"left": left, "right": right, "spearman": rho, **overlap})
+        rows.append(
+            {"left": left, "right": right, "spearman": rho, "supported": supported, **overlap}
+        )
     return pd.DataFrame(rows)
 
 
@@ -302,9 +325,7 @@ def ranking_sensitivity(
         or design.duplicated().any()
     ):
         raise DataError("Give each run one distinct, complete design and a positive top size")
-    scores = {name: gene_importance(value) for name, value in rankings.items()}
-    if any((s < 0).any() for s in scores.values()):
-        raise DataError("Compare nonnegative importance magnitudes")
+    scores = {name: gene_importance(value, nonnegative=True) for name, value in rankings.items()}
     common = sorted(set.intersection(*(set(s.index) for s in scores.values())))
     if len(common) < top:
         raise DataError(f"Only {len(common)} common genes, fewer than top={top}")
@@ -339,6 +360,18 @@ def ranking_sensitivity(
     return pd.DataFrame(rows)
 
 
+def _panel_ranks(scores: pd.Series, top: int, name: str) -> pd.Series:
+    """Avoid selecting tied genes by spelling, including zero-weight padding."""
+    if len(scores) > 1 and scores.eq(scores.iloc[0]).all():
+        raise DataError(f"No variation in importance for {name} on the common genes")
+    if len(scores.nlargest(top, keep="all")) > top:
+        raise DataError(
+            f"Tie at the top-{top} boundary in {name}. "
+            "Choose a cutoff that keeps tied genes together."
+        )
+    return scores.rank(ascending=False, method="average")
+
+
 def ranking_stability(
     rankings: Mapping[str, str | Path | pd.Series | pd.DataFrame],
     *,
@@ -347,7 +380,8 @@ def ranking_stability(
 ) -> pd.DataFrame:
     """Count top-N appearances across fits, optionally flagging a reference gene list.
 
-    Rank only genes present in every input, with gene ID breaking ties. Use
+    Rank genes present in every input. Ties receive the average rank. Choose
+    a cutoff that keeps tied genes together in every fit. Use
     the same probe and background across seeds to isolate training variability.
     Rows cover the common universe, including genes with zero appearances.
     A reference list only annotates the result and cannot restrict the rankings.
@@ -361,11 +395,7 @@ def ranking_stability(
     ranks = {}
     for name, series in scores.items():
         shared = series[series.index.isin(common)]
-        if shared.iloc[0] == shared.iloc[-1] and len(shared) > 1:
-            raise DataError(f"No variation in importance for {name} on the common genes")
-        if top < len(shared) and shared.iloc[top - 1] == shared.iloc[top]:
-            logger.warning("Tie at the top-%d boundary in %s. Using gene ID order.", top, name)
-        ranks[f"rank_{name}"] = pd.Series(np.arange(1, len(shared) + 1), index=shared.index)
+        ranks[f"rank_{name}"] = _panel_ranks(shared, top, name)
     table = pd.DataFrame(ranks).sort_index().rename_axis("gene")
     appearances = table.le(top).sum(axis=1)
     result = table.assign(

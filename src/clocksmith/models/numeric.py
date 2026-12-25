@@ -15,6 +15,25 @@ from ..errors import ClocksmithError
 ARRAY_FILE = "estimator.npz"
 
 
+def _check_logistic_link(model: Any) -> None:
+    """Reject fitted probability rules that the array format cannot represent."""
+    binary = len(model.classes_) == 2
+    mode = getattr(model, "multi_class", None)
+    if binary and mode == "multinomial":
+        # Historical sklearn applied softmax to [-margin, margin].
+        link = "binary multinomial"
+    elif not binary and (mode == "ovr" or model.solver == "liblinear" or len(model.n_iter_) > 1):
+        # Separate fits record one iteration count per class, except liblinear
+        # which records the maximum. This also catches older newton-cholesky defaults.
+        link = "multiclass one-vs-rest"
+    else:
+        return
+    raise ClocksmithError(
+        f"Numerical export would change probabilities for a {link} classifier. "
+        "Keep the original run or refit with the default logistic settings."
+    )
+
+
 def numeric_state(model: Any, name: str) -> bytes:
     """Translate an explicitly trusted fitted estimator into arrays of numbers."""
     data: dict[str, np.ndarray] = {}
@@ -33,9 +52,13 @@ def numeric_state(model: Any, name: str) -> bytes:
             )
         data["values"] = np.concatenate([t.value[:, 0, :] for t in trees])
     elif name == "ordinal":
+        for threshold in model.models:
+            _check_logistic_link(threshold)
         data["coef"] = np.vstack([t.coef_ for t in model.models])
         data["bias"] = np.concatenate([t.intercept_ for t in model.models])
     elif name in {"ridge", "lasso", "elastic_net", "linear", "logistic"}:
+        if hasattr(model, "classes_"):
+            _check_logistic_link(model)
         data["coef"] = np.asarray(model.coef_)
         data["bias"] = np.asarray(model.intercept_)
     else:

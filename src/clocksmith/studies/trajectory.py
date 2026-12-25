@@ -12,7 +12,6 @@ from scipy import sparse
 
 from ..data.checks import _batch_warning
 from ..data.prepare import target_values
-from ..data.quality import check_subject_samples
 from ..errors import DataError
 from .inputs import pseudobulk
 from .study import Study
@@ -175,7 +174,6 @@ def age_trajectory(
     bulk = pseudobulk(cells, sample=study.sample, keep=[study.age], min_cells=min_cells)
     sample = pd.Index(bulk.obs[study.sample].astype(str), name="sample")
     retained = group.isin(sample)
-    check_subject_samples(cells.obs.loc[retained], study.sample)
     age = pd.to_numeric(bulk.obs[study.age]).to_numpy(dtype=float)
     if ages is not None and set(age) != set(ages):
         raise DataError("At least one requested age is absent after selection")

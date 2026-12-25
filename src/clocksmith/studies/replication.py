@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ..errors import DataError
-from ..genes import compare_rankings, gene_importance, ranking_stability
+from ..genes import _panel_ranks, compare_rankings, gene_importance, ranking_stability
 from .trajectory import AgeTrajectory
 
 Ranking = str | Path | pd.Series | pd.DataFrame
@@ -29,10 +29,8 @@ class RankedPanels:
 def _stability(scores: dict[str, pd.Series], top: int) -> pd.DataFrame:
     if len(scores) > 1:
         return ranking_stability(scores, top=top)
-    values = next(iter(scores.values()))
-    if values.nunique() < 2:
-        raise DataError("No variation in importance on the common genes")
-    rank = gene_importance(values).rank(ascending=False, method="first")
+    name, values = next(iter(scores.items()))
+    rank = _panel_ranks(values, top, name)
     return pd.DataFrame(
         {
             "top_count": rank.le(top).astype(int),
@@ -54,7 +52,8 @@ def rank_gene_panels(
 
     Supply method names mapped to named fits, each a run directory, importance
     file or gene-indexed scores. Use magnitudes for signed coefficients. Average
-    ranks across fits, breaking ties by gene ID. Include the same number of
+    ranks across fits. Ties must stay together at each cutoff, including the
+    consensus cutoff. Include the same number of
     genes ranked by absolute endpoint change. Exclude genes absent from any
     input ranking or undetected at both source endpoints. Use source data only.
     """
@@ -67,10 +66,8 @@ def rank_gene_panels(
             raise DataError("Each method needs a name and one or more fits")
         if any(not isinstance(key, str) or not key.strip() for key in runs):
             raise DataError("Use distinct, nonempty fit names")
-        scores = {key: gene_importance(value) for key, value in runs.items()}
+        scores = {key: gene_importance(value, nonnegative=True) for key, value in runs.items()}
         for values in scores.values():
-            if (values < 0).any():
-                raise DataError("Use nonnegative importance scores or coefficient magnitudes")
             common = common.intersection(values.index)
         methods[name] = scores
     if len(common) < max(top, 2):
@@ -83,6 +80,7 @@ def rank_gene_panels(
         table = _stability({k: v.loc[common] for k, v in scores.items()}, top)
         table = table.sort_index().sort_values("mean_rank", kind="stable")
         consensus[name] = -table.mean_rank
+        _panel_ranks(consensus[name], top, f"{name} consensus")
         panels[name] = table.index[:top].tolist()
         stats = table[["top_count", "top_fraction", "mean_rank", "best_rank", "worst_rank"]]
         tables.append(

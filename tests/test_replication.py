@@ -31,16 +31,38 @@ def test_rankings_on_common_genes_only(tmp_path):
     assert ranks.top_count.tolist() == [2, 1, 1]
     assert ranks.top_fraction.tolist() == [1, 0.5, 0.5]
     assert ranks.in_reference.tolist() == [True, False, True]
-    assert ranks.loc["nan", ["rank_A", "rank_B", "mean_rank"]].tolist() == [1, 2, 1.5]
+    assert ranks.loc["nan", ["rank_A", "rank_B", "mean_rank"]].tolist() == [1.5, 2, 1.75]
+    with pytest.raises(cs.DataError, match="Tie at the top-1"):
+        cs.ranking_stability(inputs, top=1)
     for bad in [["other"], ["a", "a"], [], [""]]:
         with pytest.raises(cs.DataError, match=r"(?i)reference"):
-            cs.ranking_stability(inputs, top=1, reference=bad)
+            cs.ranking_stability(inputs, top=2, reference=bad)
     with pytest.raises(cs.DataError, match="common"):
         cs.ranking_stability(inputs, top=4)
     with pytest.raises(cs.DataError, match="variation"):
         cs.ranking_stability({**inputs, "C": pd.Series({"a": 0, "z": 0})}, top=1)
     with pytest.raises(cs.DataError, match="unique"):
         cs.gene_importance(pd.Series([1, 2], index=[1, "1"]))
+
+
+def test_disjoint_sparse_models_cannot_agree_by_alphabetical_zero_padding():
+    a = pd.Series(0.0, index=[f"g{i:03}" for i in range(1000)])
+    b = a.copy()
+    a["g998"] = b["g999"] = 1
+    scores = {"a": a, "b": b.iloc[::-1]}
+    row = cs.compare_rankings(scores, top=100).iloc[0]
+    assert not row.supported
+    assert row.shared is None
+    assert np.isnan(row.overlap)
+    assert np.isnan(row.fisher_p)
+    assert row.spearman == pytest.approx(-1 / 999)
+    with pytest.raises(cs.DataError, match="Tie at the top-100"):
+        cs.ranking_stability(scores, top=100)
+    unique = cs.compare_rankings(scores, top=1).iloc[0]
+    assert unique.supported
+    assert unique.overlap == 0
+    assert unique.fisher_p == 1
+    assert cs.ranking_stability(scores, top=1).top_count.max() == 1
 
 
 def predictions(positive=None, *, estimates=None):

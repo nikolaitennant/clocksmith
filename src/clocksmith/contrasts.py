@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .errors import DataError
-from .genes import gene_importance
+from .genes import _panel_ranks, gene_importance
 
 
 def directional_overlap(
@@ -41,6 +41,7 @@ def directional_overlap(
     scores = gene_importance(ranking)
     if len(scores) < top:
         raise DataError(f"Only {len(scores)} ranked genes for a top-{top} list")
+    _panel_ranks(scores, top, "clock ranking")
     if isinstance(universe, str):
         raise DataError("Supply a collection of gene IDs")
     tested = set(ids) if universe is None else set(ids).intersection(universe)

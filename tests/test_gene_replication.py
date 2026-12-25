@@ -178,6 +178,26 @@ def test_omission_keeps_age_window_and_eligibility():
     assert any("one sample" in msg for msg in result.warnings)
 
 
+def test_panel_selection_rejects_signed_cancellation_and_arbitrary_cutoffs():
+    source = trajectory()
+    genes = ["down", "nan", "reserve", "flat"]
+    signed = pd.DataFrame({"x": [10, 3, 2, 1], "y": [-10, 3, 2, 1]}, index=genes)
+    with pytest.raises(cs.DataError, match="nonnegative"):
+        cs.rank_gene_panels(source, {"clock": {"fit": signed}}, top=2)
+    with pytest.raises(cs.DataError, match="nonnegative"):
+        cs.ranking_sensitivity(
+            {"a": signed, "b": signed.abs()},
+            pd.DataFrame({"seed": [1, 2]}, index=["a", "b"]),
+            top=2,
+        )
+    tied = pd.Series([1, 0, 0, 0], index=genes)
+    with pytest.raises(cs.DataError, match="Tie at the top-2"):
+        cs.rank_gene_panels(source, {"clock": {"fit": tied}}, top=2)
+    fits = {"a": signed.x, "b": pd.Series([10, 2, 3, 1], index=genes)}
+    with pytest.raises(cs.DataError, match="consensus"):
+        cs.rank_gene_panels(source, {"clock": fits}, top=2)
+
+
 def test_fixed_ranking_and_html(tmp_path):
     source = trajectory()
     method = {
