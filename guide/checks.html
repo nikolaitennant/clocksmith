@@ -354,6 +354,37 @@ technical differences between the column’s groups, and the data cannot tell
 those from a real signal.</p>
 <p><code class="docutils literal notranslate"><span class="pre">confounders.csv</span></code> has the table; <code class="docutils literal notranslate"><span class="pre">report.html</span></code> also shows sequencing depth
 per class, since depth differences are the commonest technical giveaway.</p>
+<section id="do-the-sites-cover-comparable-ages">
+<h3>Do the sites cover comparable ages?<a class="headerlink" href="#do-the-sites-cover-comparable-ages" title="Link to this heading">¶</a></h3>
+<p><strong>On the development branch after 0.4.1</strong>, check this before fitting a clock.
+Choose a meaningful age difference and age bands in the units of your study.
+Use a sample table or <code class="docutils literal notranslate"><span class="pre">cells.obs</span></code> with globally unique donor IDs. Each donor
+counts once, however many rows it supplied.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="n">donors</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">&quot;donor&quot;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="s2">&quot;abcdef&quot;</span><span class="p">),</span>
+    <span class="s2">&quot;site&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;age&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">19</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">21</span><span class="p">,</span> <span class="mi">40</span><span class="p">],</span>
+<span class="p">})</span>
+<span class="n">overlap</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">age_overlap</span><span class="p">(</span>
+    <span class="n">donors</span><span class="p">,</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;donor&quot;</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">&quot;site&quot;</span><span class="p">,</span> <span class="n">max_gap</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">cuts</span><span class="o">=</span><span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">40</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Of the two donors under 20 at site A, only one has a donor within two years
+at <strong>every</strong> other site. The 19-year-old has peers aged 20 and 21. The
+10-year-old has a peer at B but none at C. For this row, <code class="docutils literal notranslate"><span class="pre">samples</span></code> is 2,
+<code class="docutils literal notranslate"><span class="pre">with_peers</span></code> is 1 and <code class="docutils literal notranslate"><span class="pre">fraction</span></code> is 0.5. A band with no donors has an
+undefined fraction. A donor exactly on a cut starts the next band.</p>
+<p>The search includes both ends of the gap and crosses band boundaries.
+The default gap of zero requires equal ages. A single peer may count for
+many donors. Check the counts as well as the fractions. A site absent from
+the input cannot be checked, and overlap alone cannot rule out site effects.
+After scoring, <a class="reference internal" href="transfer.html#does-the-clock-recognise-the-site"><span class="std std-ref">check errors by age and site</span></a>.</p>
+</section>
 </section>
 <section id="compare-against-predictors-that-know-no-biology">
 <span id="2-compare-against-predictors-that-know-no-biology"></span><h2>2. Compare against predictors that know no biology<a class="headerlink" href="#compare-against-predictors-that-know-no-biology" title="Link to this heading">¶</a></h2>
@@ -461,7 +492,10 @@ clocksmith<span class="w"> </span>train<span class="w"> </span>-s<span class="w"
             <ul>
 <li><a class="reference internal" href="#">Checking what a clock has learned</a><ul>
 <li><a class="reference internal" href="#if-you-ran-a-grouped-study">If you ran a grouped study</a></li>
-<li><a class="reference internal" href="#look-for-confounders">1. Look for confounders</a></li>
+<li><a class="reference internal" href="#look-for-confounders">1. Look for confounders</a><ul>
+<li><a class="reference internal" href="#do-the-sites-cover-comparable-ages">Do the sites cover comparable ages?</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#compare-against-predictors-that-know-no-biology">2. Compare against predictors that know no biology</a></li>
 <li><a class="reference internal" href="#take-the-confounder-out-and-see-what-is-left">3. Take the confounder out and see what is left</a></li>
 <li><a class="reference internal" href="#test-on-libraries-the-model-has-not-seen">4. Test on libraries the model has not seen</a></li>

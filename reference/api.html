@@ -1911,6 +1911,37 @@ pass to <code class="docutils literal notranslate"><span class="pre">clocksmith<
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="clocksmith.age_overlap">
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">age_overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">metadata</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">age</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_gap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cuts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.age_overlap" title="Link to this definition">¶</a></dt>
+<dd><p>Count samples with a nearby age in every other group.</p>
+<p>Pass a sample table or cell annotations such as <code class="docutils literal notranslate"><span class="pre">cells.obs</span></code>. Each
+sample must have one numeric age and one group label. Repeated rows
+count once. A peer may be reused and may lie in a different age band.
+The maximum age difference is inclusive, in the same units as age.
+The default requires equal ages.</p>
+<p>Return one row per observed group and requested age band, including
+empty bands. <code class="docutils literal notranslate"><span class="pre">with_peers</span></code> counts samples that meet the rule and
+<code class="docutils literal notranslate"><span class="pre">fraction</span></code> divides that count by <code class="docutils literal notranslate"><span class="pre">samples</span></code> (undefined for zero).
+Each cut starts a new band. The check describes overlap only. It
+neither pairs samples nor adjusts predictions.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>metadata</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>age</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>sample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>by</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>max_gap</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>cuts</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.read_data">
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">read_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">genes_in_rows</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gene_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.read_data" title="Link to this definition">¶</a></dt>
 <dd><p>Load h5ad, 10x H5 or Matrix Market, or a labelled CSV/TSV.</p>
@@ -2855,7 +2886,7 @@ They assume independent samples and cannot validate training provenance.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="clocksmith.TransferResult.age_errors">
-<span class="sig-name descname"><span class="pre">age_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cuts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compare_shared</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.TransferResult.age_errors" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">age_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cuts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compare_shared</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.TransferResult.age_errors" title="Link to this definition">¶</a></dt>
 <dd><p>Summarize signed and absolute age errors with one vote per sample.</p>
 <p>Average predictions within each sample first. Positive mean error
 means estimates were too old. Split by observed age with increasing
@@ -2868,6 +2899,10 @@ for its group (or the whole cohort) before applying age cuts.
 <code class="docutils literal notranslate"><span class="pre">shared_mae</span></code> measures error for that shared prediction. Positive
 <code class="docutils literal notranslate"><span class="pre">mae_saved</span></code> means individual estimates reduced absolute error.
 This retrospective comparison depends on the samples being evaluated.</p>
+<p>To report one row per age band across groups, use <code class="docutils literal notranslate"><span class="pre">shared_by</span></code>
+instead of <code class="docutils literal notranslate"><span class="pre">by</span></code>. This also enables the comparison. Each sample
+keeps its group’s shared prediction. <code class="docutils literal notranslate"><span class="pre">singletons</span></code> counts samples
+with no other member in their reference group across all ages.</p>
 <p>Only occupied groups are returned. No model or age correction is fit.
 For numeric age classes, estimates are probability-weighted ages.</p>
 <dl class="field-list simple">
@@ -2877,6 +2912,7 @@ For numeric age classes, estimates are probability-weighted ages.</p>
 <li><p><strong>by</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 <li><p><strong>sample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>compare_shared</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+<li><p><strong>shared_by</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -3171,6 +3207,7 @@ with no guarantee for a subgroup or a change of population.</p>
 </li>
 <li><a class="reference internal" href="#grouped-studies">Grouped studies</a><ul>
 <li><a class="reference internal" href="#clocksmith.inspect_data"><code class="docutils literal notranslate"><span class="pre">inspect_data()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.age_overlap"><code class="docutils literal notranslate"><span class="pre">age_overlap()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.read_data"><code class="docutils literal notranslate"><span class="pre">read_data()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.prepare"><code class="docutils literal notranslate"><span class="pre">prepare()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.Study"><code class="docutils literal notranslate"><span class="pre">Study</span></code></a><ul>

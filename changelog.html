@@ -277,6 +277,12 @@
 <section id="unreleased">
 <h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">¶</a></h2>
 <ul class="simple">
+<li><p>Check age overlap across sites before training with <code class="docutils literal notranslate"><span class="pre">age_overlap</span></code>. Each
+sample counts once and empty age bands remain visible.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">age_errors(shared_by=[&quot;site&quot;,</span> <span class="pre">&quot;batch&quot;],</span> <span class="pre">cuts=[50])</span></code> to compare
+individual predictions with each group’s mean across age bands.
+Numeric age reports show how often the clock overestimated or
+underestimated age alongside signed and absolute errors.</p></li>
 <li><p>Refresh the version in editable installs when <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span></code> sees a new commit or tag.</p></li>
 <li><p>Use <code class="docutils literal notranslate"><span class="pre">age_errors(compare_shared=True,</span> <span class="pre">by=&quot;site&quot;)</span></code> to check whether individual
 estimates improve on one shared prediction per site. Pass
