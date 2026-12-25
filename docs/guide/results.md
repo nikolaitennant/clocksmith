@@ -15,7 +15,10 @@ on the same held-out samples. Then check which samples had the largest errors.
 | What would I need to repeat the study? | `study.yaml`, `reproduce.txt` and the original inputs |
 | What should I report? | `methods.md` and `model-card.md` |
 
-The held-out scores describe the selection procedure. To test the saved clock
+The held-out scores describe the selection procedure. The validation
+ranking can include models that were never selected for a test fold.
+For a separate test score per recipe, [compare fixed models](studies.md#compare-fixed-models).
+To test the saved clock
 on new data, keep the study folder intact and follow the [transfer guide](transfer.md).
 
 ## Single runs

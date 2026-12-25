@@ -212,6 +212,35 @@ prediction table so the sample summaries agree with the exported readings.
 
 Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.
 
+## Do individual predictions help?
+
+Suppose your new cohort is older than the training animals. A clock that
+gives every animal the same older age could beat the training median.
+For a regression clock, compare its predictions with assigning everyone
+the mean of its predictions in this cohort.
+
+```python
+samples = test.tables["samples"]  # One row per mouse from clock.validate
+observed = samples["observed"].astype(float)
+estimate = samples["estimate"]
+individual_mae = (estimate - observed).abs().mean()
+shared_mae = (estimate.mean() - observed).abs().mean()
+print("Individual error", individual_mae)
+print("Shared prediction error", shared_mae)
+print("Error saved per mouse", shared_mae - individual_mae)
+```
+
+Positive savings mean the individual estimates reduced absolute error.
+For example, if the clock misses by 4 months and the shared prediction
+misses by 5, the saving is 1 month per mouse. With only one mouse the
+two predictions are identical by construction.
+
+This is a retrospective check. The shared prediction depends on the mix
+of animals in this cohort. Calculate it before splitting results by
+observed age. For a prospective comparison, fix the reference age in
+advance using independent, comparable controls. Check uncertainty and
+signed errors before interpreting small differences.
+
 ## Do errors cancel across ages?
 
 One mouse estimated six months too old and another six months too young

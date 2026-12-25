@@ -1,4 +1,4 @@
-"""Logistic regression, random forest and gradient-boosted trees."""
+"""Linear models, random forests and gradient-boosted trees."""
 
 from __future__ import annotations
 
@@ -28,10 +28,10 @@ def _build_estimator(config: Config) -> Any:
             return construct(config)
         if name in ("ridge", "lasso", "elastic_net", "ordinal"):
             return regularized(config)
+        # Older study files use "logistic" for both tasks.
+        if name == "linear" or (name == "logistic" and task == "regression"):
+            return LinearRegression()
         if name == "logistic":
-            if task == "regression":
-                # The regression counterpart of logistic regression: least squares.
-                return LinearRegression()
             return logistic_regression(**config.logistic, random_state=config.seed)
         if name == "random_forest":
             forest = RandomForestClassifier if task == "classification" else RandomForestRegressor

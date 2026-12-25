@@ -19,6 +19,7 @@ from ..errors import DataError
 from ..files import PREPROCESSOR_FILE
 from ..pipeline import load_run_config, predict
 from .combine import bootstrap_deltas, combine, probability_columns, sample_scores, score
+from .engine import Benchmark
 from .inputs import Source
 from .query import check_folds, check_roles, prepare_query, sample_overlap
 
@@ -263,12 +264,13 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
     if not results:
         raise DataError("No components supplied")
     first = results[0]
+    labels = (first.units, first.target, first.sample)
     for r in results:
-        if (r.units, r.target, r.sample) != (
-            first.units,
-            first.target,
-            first.sample,
-        ) or r.units == "unspecified":
+        if (
+            (r.units, r.target, r.sample) != labels
+            or not isinstance(r.units, str)
+            or r.units.strip() in {"", "unspecified"}
+        ):
             raise DataError("Declare a common target, sample column and age units")
         table = r.predictions
         if isinstance(table.index, pd.RangeIndex):
@@ -286,7 +288,12 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
             r._sample(None)
         if set(probability_columns(table)) != set(probability_columns(first.predictions)):
             raise DataError("Cannot mix targets, class labels, regression and probabilities")
-        for field_name in [first.target, first.sample, "clocksmith_fold", "fold"]:
+        fields = [first.target, first.sample, "clocksmith_fold", "fold"]
+        # Pooled row numbers can agree even when the underlying cell types differ.
+        if first.compatibility.get("pooled_by") != r.compatibility.get("pooled_by"):
+            raise DataError("Compare grouped studies with the same pooling and cell type column")
+        fields.extend(first.compatibility.get("pooled_by", ()))
+        for field_name in fields:
             if (
                 field_name
                 and (field_name in first.predictions or field_name in r.predictions)
@@ -303,10 +310,74 @@ def _check_alignment(results: Sequence[TransferResult]) -> TransferResult:
     return first
 
 
+def _comparison_input(result: TransferResult | Benchmark) -> TransferResult:
+    """Read a grouped study's outer predictions, checking them against its plan."""
+    if isinstance(result, TransferResult):
+        return result
+    if not isinstance(result, Benchmark):
+        raise DataError("Pass a completed benchmark or a transfer result for each clock")
+    plan = result.plan
+    study = plan.study
+    sample = study.sample
+    table = result.predictions
+    obs = study.cells.obs
+    if (
+        sample is None
+        or not table.index.is_unique
+        or not table.columns.is_unique
+        or len(table) != len(obs)
+        or not obs.index.isin(table.index).all()
+        or not {sample, study.age, "clocksmith_fold", "clocksmith_model"} <= set(table)
+    ):
+        raise DataError("Compare the complete held-out predictions from each grouped study")
+    pooled_by = []
+    if study.aggregation:
+        pooled_by.append("n_cells")
+        if study.aggregation["by_cell_type"] and study.cell_type:
+            pooled_by.append(study.cell_type)
+    expected = obs.loc[table.index, [sample, study.age, *pooled_by]]
+    for key in expected:
+        if key not in table or not table[key].astype(str).equals(expected[key].astype(str)):
+            raise DataError(f"Held-out {key} values differ from the study")
+    classes = set()
+    if plan.task == "classification":
+        classes = {"probability_" + label for label in obs[study.age].astype(str).unique()}
+    if classes != set(probability_columns(table)):
+        raise DataError("Held-out probabilities differ from the planned task or age classes")
+    folds = {unit: f.number for f in plan.folds for unit in f.test}
+    if not table["clocksmith_fold"].equals(expected[sample].astype(str).map(folds)):
+        raise DataError("Held-out predictions differ from the planned test folds")
+    choices = result.choices
+    allowed = set(plan.variants) | ({"ensemble"} if plan.weights else set())
+    if (
+        not {"fold", "selected"} <= set(choices)
+        or not choices["fold"].is_unique
+        or set(choices["fold"]) != set(folds.values())
+        or not set(choices["selected"]) <= allowed
+        or not table["clocksmith_model"].equals(
+            table["clocksmith_fold"].map(choices.set_index("fold")["selected"])
+        )
+    ):
+        raise DataError("Held-out predictions differ from the selected recipes")
+    method = next(iter(plan.variants)) if len(plan.variants) == 1 else "validation selection"
+    result_info = {"pooled_by": pooled_by} if pooled_by else {}
+    return TransferResult(
+        table, study.age, study.units, sample, f"Grouped test folds · {method}", result_info
+    )
+
+
 def compare_clocks(
-    results: Mapping[str, TransferResult], *, reference: str, seed: int = 42, repeats: int = 2000
+    results: Mapping[str, TransferResult | Benchmark],
+    *,
+    reference: str,
+    seed: int = 42,
+    repeats: int = 2000,
 ) -> pd.DataFrame:
-    """Compare fixed clocks on identical held-out observations and samples.
+    """Compare clocks on identical held-out observations and samples.
+
+    Supply one grouped benchmark per fixed recipe, or predictions for the
+    same external cohort. A multi-model benchmark contributes the predictions
+    of the validation winner in each fold. Its score measures model selection.
 
     The primary metric is accuracy per sample for classification and absolute
     error of each sample mean for regression. Delta is the equal-sample average
@@ -316,9 +387,8 @@ def compare_clocks(
     """
     if len(results) < 2 or reference not in results or repeats < 1:
         raise DataError("Choose at least two clocks, a named reference and positive repeats")
-    base = _check_alignment(
-        [results[reference], *(v for k, v in results.items() if k != reference)]
-    )
+    inputs = {name: _comparison_input(result) for name, result in results.items()}
+    base = _check_alignment([inputs[reference], *(v for k, v in inputs.items() if k != reference)])
     sample = base._sample(None)
     table = base.predictions
     columns = probability_columns(table)
@@ -326,7 +396,7 @@ def compare_clocks(
     direction = 1 if columns else -1
     paired = {}
     rows: dict[str, dict[str, Any]] = {}
-    for name, result in results.items():
+    for name, result in inputs.items():
         if result.compatibility.get("overlap"):
             raise DataError(f"{name} contains samples used in training")
         # Recompute class calls in the reference label order, including exact ties.

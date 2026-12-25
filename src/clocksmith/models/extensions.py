@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable, Sequence
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import numpy as np
 from sklearn.linear_model import ElasticNet, Lasso, LogisticRegression, Ridge
 
 from .._typing import Matrix
-from ..config import Config
+from ..config import Config, ModelName
 from ..errors import ConfigError
 
 _FACTORIES: dict[str, tuple[str, Callable[..., Any]]] = {}
@@ -40,6 +40,18 @@ def adapter(name: str) -> dict[str, str]:
         raise ConfigError(f"Register adapter {name!r} in this Python process first")
     kind = _FACTORIES[name][0]
     return {"model.name": "custom_torch" if kind == "torch" else "custom", "model.adapter": name}
+
+
+def study_model(name: str) -> dict[str, str]:
+    """Resolve a study name without silently replacing a registered adapter."""
+    if name not in get_args(ModelName):
+        return adapter(name)
+    if name in _FACTORIES:
+        raise ConfigError(
+            f"Both a built-in model and a registered adapter use {name!r}. "
+            "Give the adapter a versioned name in a fresh Python session."
+        )
+    return {"model.name": name}
 
 
 def construct(config: Config, **shape: int) -> Any:

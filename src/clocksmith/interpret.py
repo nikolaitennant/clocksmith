@@ -85,7 +85,7 @@ def _shap_values(model: Any, background: np.ndarray, cells: np.ndarray, seed: in
     else:
         # We already sampled the training cells. SHAP's default masker samples again.
         reference = shap.maskers.Independent(background, max_samples=len(background))
-        if model.name in {"logistic", "ridge", "lasso", "elastic_net"}:
+        if model.name in {"linear", "logistic", "ridge", "lasso", "elastic_net"}:
             values = shap.LinearExplainer(model.estimator, reference).shap_values(cells)
         elif model.name == "ordinal":
             # Explain each fitted logit before the monotonic probability projection.

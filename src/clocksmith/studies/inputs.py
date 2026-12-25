@@ -314,8 +314,15 @@ def pseudobulk(
     for name in fields[1:]:
         checked_ids(frame[name], f"IDs in '{name}'")
     groups = frame.groupby(fields, observed=True, sort=False)
-    if extra and groups[extra].nunique().gt(1).any().any():
-        raise DataError("Some requested metadata vary within a pseudobulk sample")
+    if extra:
+        conflicts = groups[extra].nunique().gt(1).any()
+        if conflicts.any():
+            names = ", ".join(repr(k) for k in conflicts.index[conflicts])
+            raise DataError(
+                f"Within groups defined by {fields}, values vary in {names}. "
+                "Check the annotations before pooling. If a donor spans technical batches, "
+                "keep the cells separate and group the study by donor."
+            )
     codes = groups.ngroup().to_numpy()
     matrix = sparse.csr_matrix(cast(Any, data.X), dtype=np.float64)
     if (

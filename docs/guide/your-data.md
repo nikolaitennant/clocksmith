@@ -12,6 +12,10 @@ clocksmith inspect my_cells.h5ad
 Check the suggested fields against the study records. For a test on new
 donors, choose the donor ID even if each donor has several library IDs.
 If both `age` and `AGE` exist, specify the exact name for the age you mean.
+If the barcode `AAAC-1` occurs in two libraries from one person, cell IDs
+such as `D01:L1:AAAC-1` and `D01:L2:AAAC-1` distinguish the cells. Both
+rows still have `donor_id="D01"`. Keep these IDs consistent across files.
+
 The example below assumes ages in years and a raw count layer called `counts`.
 
 ```python
@@ -22,12 +26,37 @@ study = cs.prepare(
     units="years", layer="counts",
 )
 print(study.retention().head())
+study.report("results/review")
 ```
 
-Use `layer="X"` if the raw counts are in `.X`. Keep all cells from a donor in
-the same partition in a [grouped study](studies.md). For a goal such as
-classifying cell types within one dataset, the single-run example below
-uses a cell-level split.
+Use `layer="X"` if the raw counts are in `.X`. Open `results/review/review.html`
+and check the numbers of donors and cells against your records.
+
+## Predict a numeric age
+
+You can start with one cohort. Even if every donor has a different age,
+regression can estimate age in years. This example sums raw counts per donor
+and holds out whole donors. Choose enough donors for each training fold to
+contain at least two different ages.
+
+```python
+baseline = study.bulk().benchmark(
+    models=["ridge"], task="regression", folds=3,
+    device="cpu", output="results/donor-ridge",
+)
+print(baseline.scores()["unit_mae"])
+```
+
+Open `results/donor-ridge/index.html`. Check the errors in `samples.csv`,
+then compare with the depth control in `controls.csv`. See
+[how to compare fixed models](studies.md#compare-fixed-models).
+
+Pooling needs a single value per donor for the age and any retained batch
+and sex columns. If the same donor spans technical batches, review those
+records. To keep the individual cells and still hold out whole donors,
+use `study.benchmark(...)` with the same options and a fresh output folder.
+The model now learns from cells. The reported `unit_mae` still gives each
+donor one vote after averaging its predictions.
 
 ## Start from two spreadsheets
 

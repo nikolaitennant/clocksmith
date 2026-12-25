@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Fit ordinary least squares with `linear` and `task="regression"`. Existing
+  regression studies using `logistic` still work.
+- Pass completed grouped studies to `compare_clocks` to compare held-out
+  predictions on the same samples. Reports explain when test scores
+  measure model selection.
+- Start the build-a-clock notebook with a numeric-age baseline. Pooling
+  errors now identify the conflicting annotations.
+
 ## 0.4.1
 
 ### Comparing clocks with simple controls

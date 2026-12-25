@@ -19,14 +19,16 @@ from ..config import Config, ModelName, Task
 from ..data.genes import select_genes
 from ..data.quality import profile_ids
 from ..errors import ConfigError, DataError
-from ..models.extensions import adapter, cnn_settings
+from ..models.extensions import cnn_settings, study_model
 from .folds import Fold, Groups, rotations
 from .study import Study
 
 Models = str | Sequence[str] | Mapping[str, Mapping[str, Any]]
 WEIGHTS = Mapping[str, float]
 MINIMIZE = {"mae", "unit_mae", "brier"}
-NAMES = tuple(n for n in get_args(ModelName) if not n.startswith("custom"))
+# Keep historical "all" plans and their ensemble weights reproducible.
+# In regression the original logistic entry already fits ordinary least squares.
+NAMES = tuple(n for n in get_args(ModelName) if not n.startswith("custom") and n != "linear")
 ALLOWED = {
     "training",
     "cnn",
@@ -76,15 +78,19 @@ def _variants(
                     "preprocessing fixed."
                 )
         name = opts.get("model.name", label)
-        if name not in get_args(ModelName):
-            opts.update(adapter(name))
-        else:
-            opts["model.name"] = name
+        opts.update(study_model(name))
         if name == "ordinal" and not numeric:
             raise DataError("Ordinal models need distinct numeric ages")
         if name == "cnn":
             opts = {**cnn_settings(complexity), **opts}
         variants[label] = opts
+    if task == "regression" and {"linear", "logistic"} <= {
+        v["model.name"] for v in variants.values()
+    }:
+        raise ConfigError(
+            "In regression 'linear' and 'logistic' both fit ordinary least squares. "
+            "Choose 'linear' once."
+        )
     return variants
 
 

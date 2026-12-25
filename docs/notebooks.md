@@ -17,7 +17,7 @@ JupyterLab opens the quick start. Select another notebook from `examples` in the
 | Notebook | What you will do |
 |---|---|
 | `quickstart.ipynb` | Build a [ridge clock](quickstart.md) and check predictions for animals held out of training. |
-| `build-a-clock.ipynb` | [Plan an experiment](guide/studies.md), compare controls and see how cell composition affects predicted age. |
+| `build-a-clock.ipynb` | Estimate numeric ages with one cohort, then [compare age classifiers](guide/studies.md) and try a second cohort. |
 | `compare-clocks.ipynb` | Score two clocks on the same animals and check whether [SHAP rankings](guide/evaluation.md) survive a change of seed. |
 | `transfer.ipynb` | Save a clock, check input compatibility and [test an independent cohort](guide/transfer.md). |
 | `validate-a-clock.ipynb` | Compare saved cell features with RNA baselines, inspect missing controls, put [intervals on predictions](guide/transfer.md) and [check gene trends in another cohort](guide/replication.md). |

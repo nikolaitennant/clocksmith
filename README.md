@@ -55,7 +55,7 @@ print(result.predictions.head())
 print(round(result.scores()["unit_mae"], 2))  # 3.29 months in the example
 ```
 
-To try two [models](https://nikolaitennant.com/clocksmith/guide/models.html), use `models=["ridge", "elastic_net"]` and a new output folder. In each fold, Clocksmith uses separate validation animals to choose a model. The reported test error then measures how well that selection process worked.
+To let Clocksmith choose a [model](https://nikolaitennant.com/clocksmith/guide/models.html), try `models=["ridge", "elastic_net"]` in a new output folder. Each fold uses validation animals to choose between the two models and their average. For a test score per model, [run each one on the same folds](https://nikolaitennant.com/clocksmith/guide/studies.html#compare-fixed-models).
 
 Prefer a notebook? Run `python -m pip install "clocksmith[lab]"` followed by `clocksmith launch`. Select **Run → Run All Cells** in the [quickstart](examples/quickstart.ipynb).
 
@@ -65,9 +65,11 @@ Run `clocksmith inspect my_cells.h5ad` to see the available matrices and labels.
 
 | Cell ID | donor_id | donor_age |
 |---|---|---:|
-| cell_01 | D01 | 42 |
-| cell_02 | D01 | 42 |
-| cell_03 | D02 | 67 |
+| D01:L1:AAAC-1 | D01 | 42 |
+| D01:L2:AAAC-1 | D01 | 42 |
+| D02:L1:ATTC-1 | D02 | 67 |
+
+Here the same barcode occurs in two libraries. Include the library in the cell ID and keep `donor_id` as the grouping column.
 
 ```python
 import clocksmith as cs
@@ -81,14 +83,24 @@ study.report("results/review")
 
 Use `layer="X"` if the raw counts are in `.X`. Open `results/review/review.html` and check the donor count against your records. If you have multiple libraries per donor, use the donor ID to keep them together.
 
-When you're ready, run the `study.bulk().benchmark(...)` call above with a new output folder. The error will now be in years. For other formats, see [paired CSV files](https://nikolaitennant.com/clocksmith/guide/your-data.html#start-from-two-spreadsheets) or [10x and Matrix Market](https://nikolaitennant.com/clocksmith/guide/studies.html#counts-and-labels).
+With enough independent donors, fit a baseline. Regression works even when every donor has a different age.
+
+```python
+baseline = study.bulk().benchmark(
+    models=["ridge"], task="regression", folds=3,
+    device="cpu", output="results/donor-ridge",
+)
+print(baseline.scores()["unit_mae"])  # Mean absolute error in years per donor
+```
+
+See the [input guide](https://nikolaitennant.com/clocksmith/guide/your-data.html) for paired CSV files or [10x and Matrix Market](https://nikolaitennant.com/clocksmith/guide/studies.html#counts-and-labels) for sparse counts.
 
 ## Build a clock
 
 | Research task | Start here |
 |---|---|
 | Use your own AnnData or `.h5ad` file | [Check sample labels, duplicate profiles and batch effects](examples/check-data.ipynb) |
-| Compare models on the same donors | [Fit a baseline](examples/build-a-clock.ipynb), then try [your own estimator](https://nikolaitennant.com/clocksmith/guide/studies.html#change-the-model) |
+| Build a clock | [Fit a baseline](examples/build-a-clock.ipynb), then try [your own estimator](https://nikolaitennant.com/clocksmith/guide/studies.html#change-the-model) |
 | Choose genes for follow-up | [Compare rankings across fits](examples/compare-clocks.ipynb) and [check the trends in a second study](https://nikolaitennant.com/clocksmith/guide/replication.html) |
 | Test a trained clock elsewhere | [Freeze the model](examples/transfer.ipynb) and [evaluate predictions on a new cohort](examples/validate-a-clock.ipynb) |
 | Repeat the analysis | [Save the study design](examples/study.yaml), [inspect the splits](https://nikolaitennant.com/clocksmith/guide/studies.html) and [resume a queue](https://nikolaitennant.com/clocksmith/guide/experiments.html) |

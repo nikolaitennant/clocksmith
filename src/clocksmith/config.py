@@ -33,6 +33,7 @@ ModelName = Literal[
     "gene_cnn",
     "mlp",
     "gated_mlp",
+    "linear",
     "logistic",
     "random_forest",
     "xgboost",
@@ -289,6 +290,13 @@ class ModelConfig:
     options: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        if self.name == "linear" and self.task != "regression":
+            raise ConfigError(
+                "For ordinary least squares set task='regression'. "
+                "Use 'logistic' to classify age groups."
+            )
+        if self.name == "linear" and self.options:
+            raise ConfigError("Use 'linear' without model.options or choose a regularized model.")
         if self.name == "ordinal" and self.task != "classification":
             raise ConfigError("Ordinal models need ordered numerical classes")
         if (self.name in ("custom", "custom_torch")) != bool(self.adapter):

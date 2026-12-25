@@ -35,7 +35,7 @@ def numeric_state(model: Any, name: str) -> bytes:
     elif name == "ordinal":
         data["coef"] = np.vstack([t.coef_ for t in model.models])
         data["bias"] = np.concatenate([t.intercept_ for t in model.models])
-    elif name in {"ridge", "lasso", "elastic_net", "logistic"}:
+    elif name in {"ridge", "lasso", "elastic_net", "linear", "logistic"}:
         data["coef"] = np.asarray(model.coef_)
         data["bias"] = np.asarray(model.intercept_)
     else:

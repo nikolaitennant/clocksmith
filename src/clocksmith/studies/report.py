@@ -376,6 +376,12 @@ def _study_header(result: Benchmark, samples: int) -> str:
     )
     if source := p.details.get("source"):
         body += f"<p>{escape(str(source))}</p>"
+    if len(p.variants) > 1:
+        body += (
+            "<p>In each fold, validation samples chose the recipe used on the test samples. "
+            "The test scores below measure that selection process. To get a test score for "
+            "each recipe, run each one separately using the same folds.</p>"
+        )
     body += _warnings(list(s.check.warnings))
     if s.parent:
         body += '<p><a href="input-cells/review.html">Review input cells</a>.</p>'

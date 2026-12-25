@@ -39,7 +39,7 @@ Read `review.html` before launching a queue. Omit optional fields that you lack.
 | Labelled CSV or TSV | The first column holds observation IDs. Set `genes_in_rows=True` to transpose a gene by cell table. |
 | Separate annotations | Supply `metadata="samples.tsv"` or an indexed DataFrame with one row per exact observation ID. Prefix recurring barcodes with their sample identity at the source. |
 
-Duplicate IDs, blank IDs and mismatched annotation sets require a decision. Resolve gene aliases against the appropriate genome annotation before fitting. The loader never silently deduplicates or combines features.
+Duplicate IDs, blank IDs and mismatched annotation sets require a decision. For recurring barcodes, include the library in the cell identifier even when multiple libraries come from one donor. Keep the original donor ID for grouping. Resolve gene aliases against the appropriate genome annotation before fitting. The loader never silently deduplicates or combines features.
 
 ### Choose a processing recipe
 
@@ -55,9 +55,14 @@ Variable genes are selected in training data separately for each fold. Auto neve
 
 ## Compare candidates fairly
 
+Choose a question first. To get one test score per model, use
+[fixed models](#compare-fixed-models). To check how well a procedure
+chooses a model for new samples, put the candidates in a single study.
+This example classifies age groups with multiple independent animals in each group.
+
 ```python
 models = {
-    "linear": {"model.name": "ridge"},
+    "ridge": {},
     "ordinal": {},
     "dense": {"model.name": "mlp", "mlp.hidden_layers": [64, 32]},
     "compact": {"model.name": "cnn", **cs.cnn_settings("small")},
@@ -94,23 +99,80 @@ Other objectives include `accuracy`, `macro_f1`, `brier` and `mae`. The validati
 
 ### Change the model
 
-See [models](models.md) for the eleven built-in choices. `models="all"` includes applicable built-ins, omitting ordinal for nonnumeric targets or regression and XGBoost where unavailable or on macOS. Prefer a small, prespecified list. The default ridge and logistic classifiers can fit the same L2 model. Avoid giving identical choices duplicate votes.
+See [models](models.md) for the built-in choices. `models="all"` includes applicable built-ins, omitting ordinal for nonnumeric targets or regression and XGBoost where unavailable or on macOS. Prefer a small, prespecified list. The default ridge and logistic classifiers can fit the same L2 model. Avoid giving identical choices duplicate votes.
 
 ```python
 from sklearn.linear_model import LogisticRegression
 
-def make_linear(*, seed, strength=0.25):
+def make_classifier(*, seed, strength=0.25):
     return LogisticRegression(C=strength, max_iter=5000, random_state=seed)
 
-cs.register_model("linear-v1", make_linear)
+cs.register_model("classifier-v1", make_classifier)
 custom = cs.plan(
     study,
-    models={"linear-v1": {"model.options": {"strength": 0.1}}, "mlp": {}},
+    models={"classifier-v1": {"model.options": {"strength": 0.1}}, "mlp": {}},
     output="results/custom",
 )
 ```
 
 A scikit-learn factory creates a fresh estimator for each fit and accepts the same dense or sparse feature matrix as the built-ins. Classification requires `predict_proba` and encoded `classes_` in order. Regression must return one finite number per row. For PyTorch use `kind="torch"` and accept `seed`, `n_genes` and `n_outputs`. Return a fresh `nn.Module` mapping a batch of expression vectors to logits or one regression output. Register the same versioned factory before restoring a custom network. Change the name when its implementation changes. Configuration files never import arbitrary Python paths. Load joblib files only from trusted sources.
+
+## Compare fixed models
+
+Suppose you want to know whether an elastic net predicts age more accurately
+than ridge regression on the same animals. Decide which models to compare
+before you look at their test scores. Run one study per model and reuse
+the test groups. Each group also takes a turn as the validation group.
+
+```python
+import clocksmith as cs
+
+animals = cs.prepare(
+    cs.datasets.synthetic(), age="age", sample="animal", units="months", layer="X",
+).bulk()
+ridge = animals.benchmark(
+    models=["ridge"], task="regression", folds=3,
+    device="cpu", output="results/fixed-ridge",
+)
+folds = [list(f.test) for f in ridge.plan.folds]
+elastic = animals.benchmark(
+    models=["elastic_net"], task="regression", folds=folds,
+    device="cpu", output="results/fixed-elastic",
+)
+for name, fit in {"ridge": ridge, "elastic": elastic}.items():
+    print(name, fit.scores()["unit_mae"])
+```
+
+These are average errors in months per animal. Compare `splits.csv` in
+the two folders to check the assignments. To try a neural network, use
+`models=["mlp"]` in another run with the same `folds` and a new folder.
+
+**On the development branch after 0.4.1**, pass these studies directly
+to `compare_clocks` for paired differences.
+
+```python
+paired = cs.compare_clocks({"ridge": ridge, "elastic": elastic}, reference="ridge")
+print(paired[["unit_mae", "delta", "wins", "ties", "losses"]])
+```
+
+**With 0.4.1 from PyPI**, use the prediction tables from the same runs.
+Keep their observation IDs and fold columns.
+
+```python
+results = {
+    name: cs.import_predictions(
+        fit.predictions, target="age", sample="animal", units="months",
+        provenance="Held-out animals from the same three folds",
+    )
+    for name, fit in {"ridge": ridge, "elastic": elastic}.items()
+}
+paired = cs.compare_clocks(results, reference="ridge")
+print(paired[["unit_mae", "delta", "wins", "ties", "losses"]])
+```
+
+For regression a negative `delta` means lower error than ridge. Each animal
+counts once. The interval treats the fits as fixed. If you use these results
+to choose a model, evaluate that choice on fresh data before claiming a gain.
 
 ### Three experiments worth trying
 

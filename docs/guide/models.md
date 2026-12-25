@@ -1,6 +1,6 @@
 # Models
 
-`model.name` selects one of eleven built-in models. [Grouped studies](studies.md) compare candidates on the same data and split. A row can represent a cell, nucleus or summed sample.
+`model.name` selects the estimator. [Grouped studies](studies.md) compare candidates on the same data and split. A row can represent a cell, nucleus or summed sample.
 
 | Name | What it is |
 |---|---|
@@ -12,12 +12,26 @@
 | `lasso` | L1 regularization for sparse coefficients |
 | `elastic_net` | Combine L1 and L2 regularization |
 | `ordinal` | Fit cumulative thresholds for ordered numeric age classes |
-| `logistic` | Logistic (or linear) regression |
+| `linear` | Ordinary least squares for regression, available on the development branch after 0.4.1 |
+| `logistic` | Logistic classification or the original name for ordinary least squares in regression |
 | `random_forest` | Random forest |
 | `xgboost` | Gradient-boosted trees (needs the `xgboost` extra) |
 
 `model.task` is `classification` (the default; one class per age) or
 `regression` (age as a number).
+
+## Ordinary linear regression
+
+To predict a numeric age with no penalty, set `task="regression"` and
+`models=["linear"]` in a grouped study. With **Clocksmith 0.4.1**, use
+`models=["logistic"]` and the same regression task. Both names select
+scikit-learn's `LinearRegression`. The classifier settings have no effect
+on that fit. For compatibility, `models="all"` keeps the original name and
+fits ordinary least squares once.
+
+With more genes than independent training samples, many sets of coefficients
+can fit the same ages. Compare with [ridge on the same donors](studies.md#compare-fixed-models)
+before interpreting individual gene weights.
 
 ## `cnn`
 

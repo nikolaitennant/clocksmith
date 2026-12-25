@@ -6,6 +6,16 @@ run, the run identifies the age, and no amount of held-out accuracy will tell
 you so. This page lists the checks clocksmith provides, in the order to run
 them.
 
+## If you ran a grouped study
+
+Open the study's `index.html`. Check `splits.csv` to see which donors
+were held out, `samples.csv` for individual errors and `controls.csv`
+for the predictor named `depth`. The [quick start](../quickstart.md)
+shows how to interpret that comparison. When libraries share a donor,
+keep them together with `sample="donor_id"` in `cs.prepare`.
+
+The commands below cover data checks and individual training runs.
+
 ## 1. Look for confounders
 
 ```bash
@@ -90,7 +100,7 @@ per class, since depth differences are the commonest technical giveaway.
 
 ## 2. Compare against predictors that know no biology
 
-Every evaluation writes baselines into `metrics.json` (see
+Single-run evaluation writes baselines into `metrics.json` (see
 [](evaluation.md)). The one to watch is `sequencing_depth`. If a model that
 sees only total counts and genes detected beats the majority-class baseline
 by a wide margin, depth is doing part of the work, and the clock's own score
@@ -118,7 +128,9 @@ not.
 
 With a random holdout, the evaluation nuclei come from the same libraries
 (and the same animals) as the training nuclei, so a model can score well by
-recognising libraries. A grouped holdout removes that route:
+recognising libraries. Choose the independent unit for the question.
+Use `group_by: donor_id` to test new donors. For a test of unseen libraries
+where the same animal does not contribute to multiple libraries, use
 
 ```yaml
 holdout:
