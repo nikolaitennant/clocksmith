@@ -125,6 +125,7 @@ def test_retention_counts_whole_samples_and_lost_cell_types(clocks, query, tmp_p
     assert counts["min_cells"] == 10
     assert any("excluded" in w.lower() for w in check["warnings"])
     report = result.publication_report(tmp_path)
+    assert "Across 17 samples," in report.read_text("utf8")
     for path in [report, tmp_path / "methods.md"]:
         text = path.read_text("utf8")
         assert "17 of 18 samples" in text

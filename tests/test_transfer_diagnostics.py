@@ -95,6 +95,25 @@ def test_error_cancellation_and_group_boundaries():
     pd.testing.assert_frame_equal(stratified, other)
 
 
+def test_imported_report_shows_cancellation_without_changing_tables(tmp_path):
+    clock = readings(example())
+    html = clock.publication_report(tmp_path).read_text(encoding="utf8")
+    assert "Across 4 samples, 2 estimates were above the recorded age, 2 below and 0 equal" in html
+    assert "mean signed error (estimate minus age) was +0 years" in html
+    assert "mean absolute error was 15 years" in html
+    assert not clock.tables
+
+
+def test_unlabeled_and_invalid_imports_do_not_report_fabricated_bias(tmp_path):
+    clock = readings(example().drop(columns="age"))
+    html = clock.publication_report(tmp_path / "unknown").read_text(encoding="utf8")
+    assert "signed error" not in html
+    clock = readings(example().assign(age=[10, 20, 30, 40, 60]))
+    html = clock.publication_report(tmp_path / "conflict").read_text(encoding="utf8")
+    assert "signed error" not in html
+    assert "Sample errors unavailable" in html
+
+
 def test_group_membership_alone_can_look_predictive():
     table = pd.DataFrame(
         {
@@ -152,6 +171,55 @@ def test_batch_averages_can_beat_both_a_training_age_and_a_site_average():
     assert joint.mae.eq(5).all()
     assert joint.shared_prediction.tolist() == [35, 75, 75, 35]
     assert joint.mae_saved.eq(0).all()
+    assert result.age_errors(shared_by=["site", "batch"]).mae_saved.item() == 0
+    assert result.age_errors(shared_by="site").mae_saved.item() == 15
+
+
+def test_pooled_age_errors_weight_donors_and_keep_the_full_group_reference():
+    data = example().assign(
+        site=["a", "a", "a", "a", "b"],
+        batch=[1, 1, 1, 1, 1],
+        predicted=[10, 30, 30, 40, 60],
+    )
+    clock = readings(data)
+    groups = ["site", "batch"]
+    pooled = clock.age_errors(shared_by=groups)
+    assert pooled.samples.item() == 4
+    assert pooled.singletons.item() == 1
+    assert pooled.mae_saved.item() == 5
+    assert "shared_prediction" not in pooled
+    bands = clock.age_errors(shared_by=groups, cuts=[40, 50])
+    assert bands.samples.tolist() == [2, 1, 1]
+    assert bands.singletons.tolist() == [0, 0, 1]
+    assert bands.shared_mae.tolist() == [5, 10, 0]
+    assert bands.mae_saved.tolist() == [5, 10, 0]
+    pd.testing.assert_frame_equal(
+        bands, readings(data.iloc[::-1]).age_errors(shared_by="site", cuts=[40, 50])
+    )
+
+
+def test_pooled_improvement_can_hide_worse_predictions_for_younger_samples():
+    data = pd.DataFrame(
+        {
+            "donor": list("abcd"),
+            "site": ["a", "a", "b", "b"],
+            "age": [10, 60, 10, 60],
+            "predicted": [0, 30, 0, 30],
+        }
+    )
+    clock = readings(data)
+    assert clock.age_errors(shared_by="site").mae_saved.item() == 5
+    bands = clock.age_errors(shared_by="site", cuts=[40])
+    assert bands.mae_saved.tolist() == [-5, 15]
+    assert bands.mean_error.tolist() == [-10, -30]
+
+
+@pytest.mark.parametrize("field", ["age", "predicted", "donor", "unknown", [], ["site", "site"]])
+def test_shared_group_validation(field):
+    with pytest.raises(cs.DataError):
+        readings(example()).age_errors(shared_by=field)
+    with pytest.raises(cs.DataError, match="pooled"):
+        readings(example()).age_errors(by="site", shared_by="site")
 
 
 def test_joint_groups_preserve_donor_weights_and_do_not_join_labels_as_text():

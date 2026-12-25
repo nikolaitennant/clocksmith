@@ -98,6 +98,40 @@ those from a real signal.
 `confounders.csv` has the table; `report.html` also shows sequencing depth
 per class, since depth differences are the commonest technical giveaway.
 
+### Do the sites cover comparable ages?
+
+**On the development branch after 0.4.1**, check this before fitting a clock.
+Choose a meaningful age difference and age bands in the units of your study.
+Use a sample table or `cells.obs` with globally unique donor IDs. Each donor
+counts once, however many rows it supplied.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+donors = pd.DataFrame({
+    "donor": list("abcdef"),
+    "site": ["A", "A", "B", "B", "C", "A"],
+    "age": [10, 19, 10, 20, 21, 40],
+})
+overlap = cs.age_overlap(
+    donors, age="age", sample="donor", by="site", max_gap=2, cuts=[20, 40],
+)
+print(overlap)
+```
+
+Of the two donors under 20 at site A, only one has a donor within two years
+at **every** other site. The 19-year-old has peers aged 20 and 21. The
+10-year-old has a peer at B but none at C. For this row, `samples` is 2,
+`with_peers` is 1 and `fraction` is 0.5. A band with no donors has an
+undefined fraction. A donor exactly on a cut starts the next band.
+
+The search includes both ends of the gap and crosses band boundaries.
+The default gap of zero requires equal ages. A single peer may count for
+many donors. Check the counts as well as the fractions. A site absent from
+the input cannot be checked, and overlap alone cannot rule out site effects.
+After scoring, [check errors by age and site](transfer.md#does-the-clock-recognise-the-site).
+
 ## 2. Compare against predictors that know no biology
 
 Single-run evaluation writes baselines into `metrics.json` (see

@@ -258,6 +258,12 @@ appear. Each animal contributes one mean prediction regardless of how
 many cells it supplied. Positive `mean_error` means the clock read too old.
 `mae` measures how far it missed in either direction.
 
+On the development branch after 0.4.1, grouped study reports and transfer
+reports with numeric ages show both measures alongside the number of
+sample estimates above, below or equal to the recorded age. These counts
+use unrounded sample means. To save a particular breakdown, call
+`test.age_errors(cuts=[6, 12]).to_csv("by-age.csv", index=False)`.
+
 If your file has one site per animal, keep the column when pooling.
 
 ```python
@@ -353,8 +359,33 @@ result keeps their names. Each donor must have one value for each field.
 A group of one gives zero savings by construction. With age cuts, add
 `samples` across the group's age bands to find how many donors set its
 reference. A single donor in one band can still be compared with that
-larger group. When combining rows, weight each row by its sample count.
-Check that ages vary enough within each group to assess the clock.
+larger group. Check that ages vary enough within each group to assess
+the clock.
+
+### Does the improvement hold at each age?
+
+Use `shared_by` in place of `by` for one row per occupied age band across
+sites. This option is on the development branch after 0.4.1. It calculates
+one reference per site and batch using **all** ages, then averages the
+errors in each band with one vote per donor. It does this even when
+groups have different sizes.
+
+```python
+bands = result.age_errors(cuts=[50], shared_by=["site", "batch"])
+print(bands[["age_band", "samples", "singletons", "mean_error", "mae_saved"]])
+```
+
+In the example above, both bands contain four donors and both save zero
+years. `singletons` counts donors alone in their site and batch across all
+ages. Their individual and shared predictions are necessarily identical.
+
+A negative `mae_saved` means individual predictions did worse than the
+group reference in that band. The signed `mean_error` answers a different
+question. A positive value means the clock overestimated age on average.
+Check [age overlap](checks.md#do-the-sites-cover-comparable-ages) before
+attributing differences between bands to age. The shared prediction uses
+the evaluation cohort, so it cannot serve as a prospective prediction for
+a new donor.
 
 ## Check whether calibration helps
 

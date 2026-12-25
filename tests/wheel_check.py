@@ -104,6 +104,11 @@ def installed_test() -> None:
     joint = transfer.age_errors(by=["site", "batch"], compare_shared=True)
     assert joint.set_index("site").samples.to_dict() == {"east": 1, "west": 2}
     assert joint.set_index("site").shared_prediction.to_dict() == {"east": 9, "west": 5}
+    pooled = transfer.age_errors(shared_by=["site", "batch"])
+    assert pooled.singletons.item() == 1
+    np.testing.assert_allclose(pooled.mae_saved, [-2 / 3])
+    overlap = cs.age_overlap(readings, sample="animal", age="age", by="site", max_gap=5)
+    assert overlap.set_index("group").with_peers.to_dict() == {"east": 1, "west": 1}
 
     # Exercise the installed package with freshly resolved pandas and the bundled chart.
     def cohort(seed: int) -> cs.AgeTrajectory:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 import pandas as pd
@@ -11,23 +11,31 @@ from scipy import stats
 from ..accelerate import calibrate
 from ..data.quality import checked_ids
 from ..errors import DataError
+from .overlap import age_bands
 
 _METHODS = {"native": "reading", "linear": "linear", "bounded": "calibrated"}
 
 
-def _age_bands(cuts: object) -> pd.IntervalIndex:
-    if not isinstance(cuts, Iterable) or isinstance(cuts, str | bytes):
-        raise DataError("Supply a sequence of age cut points")
-    points = list(cuts)
-    if any(
-        isinstance(x, bool) or not isinstance(x, int | float | np.integer | np.floating)
-        for x in points
-    ):
-        raise DataError("Use numeric age cut points")
-    edges = np.array(points, dtype=float)
-    if not np.isfinite(edges).all() or (edges[1:] <= edges[:-1]).any():
-        raise DataError("Use strictly increasing finite age cut points")
-    return pd.IntervalIndex.from_breaks([-np.inf, *edges, np.inf], closed="left")
+def _shared_errors(
+    values: pd.DataFrame, keys: list[str], pooled: bool
+) -> dict[str, tuple[str, str]]:
+    """Compute references across ages before summarizing individual errors."""
+    metrics = {}
+    # Use one estimate per sample. Observed age bands must never set the reference.
+    estimates = values.estimate.astype(float)
+    if keys:
+        reference = estimates.groupby([values[key] for key in keys], observed=True)
+        values["shared"] = reference.transform("mean")
+        if pooled:
+            values["singleton"] = reference.transform("size").eq(1)
+            metrics["singletons"] = ("singleton", "sum")
+    else:
+        values["shared"] = estimates.mean()
+    values["shared_error"] = (values.shared - values.observed).abs()
+    if not pooled:
+        metrics["shared_prediction"] = ("shared", "first")
+    metrics["shared_mae"] = ("shared_error", "mean")
+    return metrics
 
 
 def grouped_errors(
@@ -37,6 +45,7 @@ def grouped_errors(
     cuts: Sequence[float],
     groups: Sequence[str],
     compare_shared: bool,
+    pooled: bool,
 ) -> pd.DataFrame:
     """Group the per-sample readings without reweighting samples by cell count."""
     if units.empty or "error" not in units:
@@ -64,16 +73,10 @@ def grouped_errors(
         "mae": ("mae", "mean"),
     }
     if compare_shared:
-        # Use one estimate per sample. Observed age bands must never set the reference.
-        estimates = values.estimate.astype(float)
-        values["shared"] = (
-            estimates.groupby([values[key] for key in keys], observed=True).transform("mean")
-            if keys
-            else estimates.mean()
-        )
-        values["shared_error"] = (values.shared - values.observed).abs()
-        metrics["shared_prediction"] = ("shared", "first")
-        metrics["shared_mae"] = ("shared_error", "mean")
+        metrics.update(_shared_errors(values, keys, pooled))
+    if pooled:
+        groups = ()
+        keys = []
     names = ["group"] if len(groups) == 1 else list(groups)
     reserved = {"age_band", *metrics}
     if compare_shared:
@@ -81,7 +84,7 @@ def grouped_errors(
     for name in names:
         if name in reserved:
             raise DataError(f"Rename grouping column {name!r} to avoid an age report field")
-    values["age_band"] = pd.cut(values.observed, _age_bands(cuts))
+    values["age_band"] = pd.cut(values.observed, age_bands(cuts))
     result = values.groupby([*keys, "age_band"], observed=True, as_index=False).agg(**metrics)
     if compare_shared:
         result["mae_saved"] = result.shared_mae - result.mae

@@ -75,6 +75,11 @@ class TransferResult:
         check_folds(self.predictions, key)
         return score(self.predictions, self.target, key)
 
+    def _scored_samples(self, sample: str | None = None) -> tuple[str, pd.DataFrame]:
+        key = self._sample(sample)
+        check_folds(self.predictions, key)
+        return key, sample_scores(self.predictions, self.target, key)
+
     def age_errors(
         self,
         *,
@@ -82,6 +87,7 @@ class TransferResult:
         by: str | Sequence[str] | None = None,
         sample: str | None = None,
         compare_shared: bool = False,
+        shared_by: str | Sequence[str] | None = None,
     ) -> pd.DataFrame:
         """Summarize signed and absolute age errors with one vote per sample.
 
@@ -98,13 +104,22 @@ class TransferResult:
         ``mae_saved`` means individual estimates reduced absolute error.
         This retrospective comparison depends on the samples being evaluated.
 
+        To report one row per age band across groups, use ``shared_by``
+        instead of ``by``. This also enables the comparison. Each sample
+        keeps its group's shared prediction. ``singletons`` counts samples
+        with no other member in their reference group across all ages.
+
         Only occupied groups are returned. No model or age correction is fit.
         For numeric age classes, estimates are probability-weighted ages.
         """
         from .calibration import grouped_errors
 
-        key = self._sample(sample)
-        groups = _group_columns(by)
+        key, units = self._scored_samples(sample)
+        pooled = shared_by is not None
+        if pooled and by is not None:
+            raise DataError("Use by for separate group rows or shared_by for pooled errors")
+        groups = _group_columns(shared_by if pooled else by)
+        compare_shared = compare_shared or pooled
         if compare_shared and any(
             name in (self.target, key) or prediction_field(name) for name in groups
         ):
@@ -112,12 +127,10 @@ class TransferResult:
                 "Use a group such as study site for the shared prediction. "
                 "Use cuts to report errors by observed age."
             )
-        check_folds(self.predictions, key)
-        units = sample_scores(self.predictions, self.target, key)
-        return grouped_errors(units, self.predictions, key, cuts, groups, compare_shared)
+        return grouped_errors(units, self.predictions, key, cuts, groups, compare_shared, pooled)
 
     def _validation_tables(self) -> dict[str, pd.DataFrame]:
-        samples = sample_scores(self.predictions, self.target, self._sample(None))
+        _, samples = self._scored_samples()
         return {
             "samples": samples.reset_index(),
             "performance": pd.DataFrame([self.scores()]),

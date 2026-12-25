@@ -336,7 +336,10 @@ def test_age_ranges_use_only_the_training_donors_and_never_clip(cells, tmp_path)
     assert set(out.index[out.estimate_outside]) == {"s0", "s3", "s8", "s9", "s10", "s11"}
     assert out.loc["s3", "estimate"] == 400
     assert result.scores() == original
-    assert "6 of 12 sample estimates" in (tmp_path / "index.html").read_text("utf8")
+    html = (tmp_path / "index.html").read_text("utf8")
+    assert "6 of 12 sample estimates" in html
+    assert "5 estimates were above the recorded age, 5 below and 2 equal" in html
+    assert "mean signed error" in html
 
 
 def test_yaml_and_resume(cells, tmp_path, capsys):

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Check age overlap across sites before training with `age_overlap`. Each
+  sample counts once and empty age bands remain visible.
+- Use `age_errors(shared_by=["site", "batch"], cuts=[50])` to compare
+  individual predictions with each group's mean across age bands.
+  Numeric age reports show how often the clock overestimated or
+  underestimated age alongside signed and absolute errors.
 - Refresh the version in editable installs when `uv sync` sees a new commit or tag.
 - Use `age_errors(compare_shared=True, by="site")` to check whether individual
   estimates improve on one shared prediction per site. Pass

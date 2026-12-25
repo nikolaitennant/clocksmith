@@ -31,6 +31,7 @@ from .studies.embeddings import EmbeddingResult, embedding_benchmark
 from .studies.engine import Benchmark, benchmark, run_plan, train_by
 from .studies.inputs import inspect_data, pseudobulk, read_data
 from .studies.metadata import metadata_controls
+from .studies.overlap import age_overlap
 from .studies.plan import Plan, plan
 from .studies.pooling import PoolingResult, pooling_benchmark
 from .studies.replication import GeneReplication, RankedPanels, rank_gene_panels, replicate_genes
@@ -70,6 +71,7 @@ __all__ = [
     "__version__",
     "acceleration",
     "adapter",
+    "age_overlap",
     "age_trajectory",
     "benchmark",
     "calibrate",

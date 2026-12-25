@@ -99,7 +99,7 @@ See the [input guide](https://nikolaitennant.com/clocksmith/guide/your-data.html
 
 | Research task | Start here |
 |---|---|
-| Use your own AnnData or `.h5ad` file | [Check sample labels, duplicate profiles and batch effects](examples/check-data.ipynb) |
+| Use your own AnnData or `.h5ad` file | [Check labels, duplicates and batch effects](examples/check-data.ipynb), then [compare ages across sites](https://nikolaitennant.com/clocksmith/guide/checks.html#do-the-sites-cover-comparable-ages) |
 | Build a clock | [Fit a baseline](examples/build-a-clock.ipynb), then try [your own estimator](https://nikolaitennant.com/clocksmith/guide/studies.html#change-the-model) |
 | Choose genes for follow-up | [Compare rankings across fits](examples/compare-clocks.ipynb) and [check the trends in a second study](https://nikolaitennant.com/clocksmith/guide/replication.html) |
 | Test a trained clock elsewhere | [Freeze the model](examples/transfer.ipynb) and [evaluate predictions on a new cohort](examples/validate-a-clock.ipynb) |

@@ -125,6 +125,22 @@ def _figure(fig: Figure, folder: Path, name: str, alt: str) -> str:
     return f'<img alt="{escape(alt)}" src="data:image/png;base64,{image}">'
 
 
+def _age_bias(units: pd.DataFrame, units_name: str) -> str:
+    """Describe both error directions alongside the absolute error."""
+    if "error" not in units:
+        return ""
+    errors = units["error"]
+    label = escape(units_name)
+    return (
+        f"<p>Across {len(errors)} samples, {errors.gt(0).sum()} estimates were above "
+        f"the recorded age, {errors.lt(0).sum()} below and {errors.eq(0).sum()} equal. "
+        "Counts use unrounded sample means. "
+        f"The mean signed error (estimate minus age) was {errors.mean():+.3g} {label}. "
+        f"The mean absolute error was {errors.abs().mean():.3g} {label}. "
+        "Check the pattern across ages. Opposite errors can cancel in the signed mean.</p>"
+    )
+
+
 def _sample_plot(units: pd.DataFrame, folder: Path, units_name: str) -> str:
     fig = Figure(figsize=(8, 3.5), layout="constrained")
     ax = fig.subplots()
@@ -310,6 +326,7 @@ def _held_out_results(result: Benchmark, units: pd.DataFrame, unit_intervals: pd
             f'of {len(units)} samples. See <a href="samples.csv">samples.csv</a> for the '
             "limits and original estimates. All estimates contribute to the errors.</p>"
         )
+    body += _age_bias(units, p.study.units)
     body += _table(unit_intervals) + _sample_plot(units, p.output, p.study.units)
     return body
 
@@ -534,6 +551,19 @@ def _query_methods(check: dict[str, Any]) -> list[str]:
     return notes
 
 
+def _transfer_bias(result: TransferResult) -> str:
+    """Include labeled imports even when they have no validation tables."""
+    if "samples" in result.tables:
+        return _age_bias(result.tables["samples"], result.units)
+    if result.target not in result.predictions or result.sample is None:
+        return ""
+    try:
+        _, samples = result._scored_samples()
+    except DataError as exc:
+        return _warnings([f"Sample errors unavailable. {exc}"])
+    return _age_bias(samples, result.units)
+
+
 def _render_transfer(result: TransferResult, folder: Path) -> Path:
     """Save native scores, coverage, censoring and independent-unit estimates."""
     result.predictions.to_csv(folder / "predictions.csv", index_label="observation")
@@ -546,6 +576,7 @@ def _render_transfer(result: TransferResult, folder: Path) -> Path:
         f"{escape(result.units)}</p>"
     )
     body += _warnings(result.compatibility.get("warnings", []))
+    body += _transfer_bias(result)
     if "coverage" in result.compatibility:
         body += f"<p>Model gene coverage {result.compatibility['coverage']:.1%}</p>"
     methods = [

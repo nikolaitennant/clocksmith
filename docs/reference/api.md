@@ -139,6 +139,7 @@ See [the study guide](../guide/studies.md) for a complete experiment.
 
 ```{eval-rst}
 .. autofunction:: clocksmith.inspect_data
+.. autofunction:: clocksmith.age_overlap
 .. autofunction:: clocksmith.read_data
 .. autofunction:: clocksmith.prepare
 .. autoclass:: clocksmith.Study
