@@ -147,26 +147,11 @@ These are average errors in months per animal. Compare `splits.csv` in
 the two folders to check the assignments. To try a neural network, use
 `models=["mlp"]` in another run with the same `folds` and a new folder.
 
-**On the development branch after 0.4.1**, pass these studies directly
-to `compare_clocks` for paired differences.
+Pass both studies to `compare_clocks` to count how often each clock was closer
+to an animal’s recorded age.
 
 ```python
 paired = cs.compare_clocks({"ridge": ridge, "elastic": elastic}, reference="ridge")
-print(paired[["unit_mae", "delta", "wins", "ties", "losses"]])
-```
-
-**With 0.4.1 from PyPI**, use the prediction tables from the same runs.
-Keep their observation IDs and fold columns.
-
-```python
-results = {
-    name: cs.import_predictions(
-        fit.predictions, target="age", sample="animal", units="months",
-        provenance="Held-out animals from the same three folds",
-    )
-    for name, fit in {"ridge": ridge, "elastic": elastic}.items()
-}
-paired = cs.compare_clocks(results, reference="ridge")
 print(paired[["unit_mae", "delta", "wins", "ties", "losses"]])
 ```
 

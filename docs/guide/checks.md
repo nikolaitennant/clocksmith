@@ -100,7 +100,7 @@ per class, since depth differences are the commonest technical giveaway.
 
 ### Do the sites cover comparable ages?
 
-**On the development branch after 0.4.1**, check this before fitting a clock.
+Before fitting a clock, check which ages the sites have in common.
 Choose a meaningful age difference and age bands in the units of your study.
 Use a sample table or `cells.obs` with globally unique donor IDs. Each donor
 counts once, however many rows it supplied.

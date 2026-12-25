@@ -12,7 +12,7 @@
 | `lasso` | L1 regularization for sparse coefficients |
 | `elastic_net` | Combine L1 and L2 regularization |
 | `ordinal` | Fit cumulative thresholds for ordered numeric age classes |
-| `linear` | Ordinary least squares for regression, available on the development branch after 0.4.1 |
+| `linear` | Ordinary least squares for regression |
 | `logistic` | Logistic classification or the original name for ordinary least squares in regression |
 | `random_forest` | Random forest |
 | `xgboost` | Gradient-boosted trees (needs the `xgboost` extra) |
@@ -23,8 +23,8 @@
 ## Ordinary linear regression
 
 To predict a numeric age with no penalty, set `task="regression"` and
-`models=["linear"]` in a grouped study. With **Clocksmith 0.4.1**, use
-`models=["logistic"]` and the same regression task. Both names select
+`models=["linear"]` in a grouped study. Older studies may use
+`models=["logistic"]` with the same regression task. Both names select
 scikit-learn's `LinearRegression`. The classifier settings have no effect
 on that fit. For compatibility, `models="all"` keeps the original name and
 fits ordinary least squares once.

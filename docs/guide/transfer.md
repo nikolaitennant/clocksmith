@@ -258,7 +258,7 @@ appear. Each animal contributes one mean prediction regardless of how
 many cells it supplied. Positive `mean_error` means the clock read too old.
 `mae` measures how far it missed in either direction.
 
-On the development branch after 0.4.1, grouped study reports and transfer
+Grouped study reports and transfer
 reports with numeric ages show both measures alongside the number of
 sample estimates above, below or equal to the recorded age. These counts
 use unrounded sample means. To save a particular breakdown, call
@@ -282,10 +282,9 @@ and 16 months at the other. A clock that always predicts 5 at the first
 site and 15 at the second misses by just one month on average. It gives
 the same age to both animals at each site.
 
-**On the development branch after 0.4.1**, use `compare_shared=True` to
-check how much individual estimates help within each site. With 0.4.1,
-apply the [shared prediction calculation](#do-individual-predictions-help)
-separately to each site's samples.
+Use `compare_shared=True` to check how much individual estimates help
+within each site. Clocksmith repeats the [shared prediction calculation](#do-individual-predictions-help)
+separately for each site's samples.
 
 ```python
 import pandas as pd
@@ -328,8 +327,7 @@ reference and answer a different question.
 ### Could the clock be recognising a batch?
 
 Two sites might both have a batch labelled `1`. Keep the site and batch
-together when they identify a processing group. On the development branch
-after 0.4.1, pass both names to `by`.
+together when they identify a processing group. Pass both names to `by`.
 
 ```python
 import pandas as pd
@@ -365,7 +363,7 @@ the clock.
 ### Does the improvement hold at each age?
 
 Use `shared_by` in place of `by` for one row per occupied age band across
-sites. This option is on the development branch after 0.4.1. It calculates
+sites. Clocksmith calculates
 one reference per site and batch using **all** ages, then averages the
 errors in each band with one vote per donor. It does this even when
 groups have different sizes.
@@ -388,6 +386,16 @@ the evaluation cohort, so it cannot serve as a prospective prediction for
 a new donor.
 
 ## Check whether calibration helps
+
+Suppose three animals are 2, 5 and 8 months old. A clock predicts 4, 5
+and 6 months. Its average signed error is zero because the two misses
+cancel. A correction that gives 3, 6 and 9 months reduces the mean
+absolute error from 1.33 months to 1 month, yet it overestimates every
+age. Both versions rank the animals in the same order.
+
+Check absolute error, signed error and age bands together. To test a
+correction on another study, fit and choose it using only the development
+data. Keep it fixed when you score the new samples.
 
 A curve can appear accurate if it drops difficult samples. Use a separate cohort of known controls to check how often a calibration returns an estimate. With a collection date per animal, exclude all animals from the same date together.
 
