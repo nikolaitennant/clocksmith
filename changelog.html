@@ -279,7 +279,8 @@
 <ul class="simple">
 <li><p>Refresh the version in editable installs when <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span></code> sees a new commit or tag.</p></li>
 <li><p>Use <code class="docutils literal notranslate"><span class="pre">age_errors(compare_shared=True,</span> <span class="pre">by=&quot;site&quot;)</span></code> to check whether individual
-estimates improve on one shared prediction per site.</p></li>
+estimates improve on one shared prediction per site. Pass
+<code class="docutils literal notranslate"><span class="pre">by=[&quot;site&quot;,</span> <span class="pre">&quot;batch&quot;]</span></code> to check within each site’s processing batches.</p></li>
 <li><p>Fit ordinary least squares with <code class="docutils literal notranslate"><span class="pre">linear</span></code> and <code class="docutils literal notranslate"><span class="pre">task=&quot;regression&quot;</span></code>. Existing
 regression studies using <code class="docutils literal notranslate"><span class="pre">logistic</span></code> still work.</p></li>
 <li><p>Pass completed grouped studies to <code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> to compare held-out

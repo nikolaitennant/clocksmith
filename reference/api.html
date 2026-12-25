@@ -2860,7 +2860,9 @@ They assume independent samples and cannot validate training provenance.</p>
 <p>Average predictions within each sample first. Positive mean error
 means estimates were too old. Split by observed age with increasing
 cut points in the target units. A value equal to a cut starts the next
-band. Optionally group by one sample annotation, such as a study site.</p>
+band. Group by a sample annotation or a combination such as
+<code class="docutils literal notranslate"><span class="pre">by=[&quot;site&quot;,</span> <span class="pre">&quot;batch&quot;]</span></code>. One annotation gives a <code class="docutils literal notranslate"><span class="pre">group</span></code> column.
+Multiple annotations keep their names and form joint groups.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">compare_shared=True</span></code>, assign each sample the mean prediction
 for its group (or the whole cohort) before applying age cuts.
 <code class="docutils literal notranslate"><span class="pre">shared_mae</span></code> measures error for that shared prediction. Positive
@@ -2872,7 +2874,7 @@ For numeric age classes, estimates are probability-weighted ages.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>cuts</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>)</p></li>
-<li><p><strong>by</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>by</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 <li><p><strong>sample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>compare_shared</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
 </ul>
