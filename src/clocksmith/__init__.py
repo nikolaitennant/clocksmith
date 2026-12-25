@@ -1,11 +1,14 @@
 """clocksmith: build aging clocks from single-cell RNA-seq and check what they learned."""
 
+import sys as _sys
+
 from . import datasets
 from ._version import __version__
 from .accelerate import Calibration, acceleration, calibrate
-from .clocks import export_clock, fetch_clock
+from .batch_correction import frozen
+from .clocks import export_clock, fetch_clock, pretrained
+from .clocks.pretrained import load_pretrained, package_clock
 from .config import Config, load_config
-from .contrasts import directional_overlap, read_gmt
 from .data.checks import DataCheck, check
 from .data.holdout import create_holdout
 from .data.quality import qc_cells
@@ -13,16 +16,18 @@ from .errors import ClocksmithError, ConfigError, DataError
 from .genes import (
     coefficient_coverage,
     compare_rankings,
+    contrasts,
     differential_expression,
+    directional_overlap,
     gene_importance,
     gene_overlap,
     ranking_sensitivity,
     ranking_stability,
+    read_gmt,
 )
 from .interpret import ExplanationPanel, explain_replicates
 from .models.extensions import adapter, cnn_settings, register_model
-from .pipeline import TrainResult, evaluate, find_run, load_run, predict, train
-from .pretrained import load_pretrained, package_clock
+from .pipeline import TrainResult, evaluate, find_run, load_run, plots, predict, train
 from .results import runs
 from .search import compare as queue
 from .studies.analysis import enrich
@@ -127,3 +132,9 @@ __all__ = [
     "train",
     "train_by",
 ]
+
+# Existing notebooks may import these modules directly by their 0.5.0 paths.
+_sys.modules[__name__ + ".contrasts"] = contrasts
+_sys.modules[__name__ + ".frozen"] = frozen
+_sys.modules[__name__ + ".plots"] = plots
+_sys.modules[__name__ + ".pretrained"] = pretrained

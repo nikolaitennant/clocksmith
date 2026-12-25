@@ -9,9 +9,9 @@ from typing import Any, Literal, get_args
 import numpy as np
 from sklearn.linear_model import ElasticNet, Lasso, LogisticRegression, Ridge
 
-from .._typing import Matrix
 from ..config import Config, ModelName
 from ..errors import ConfigError
+from ..utils.types import Matrix
 
 _FACTORIES: dict[str, tuple[str, Callable[..., Any]]] = {}
 SIZES = {"small": (16,), "medium": (32, 64), "large": (32, 64, 128), "timeflies": (32, 64, 128)}

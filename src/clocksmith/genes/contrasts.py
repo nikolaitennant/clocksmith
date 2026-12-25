@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .errors import DataError
-from .genes import _panel_ranks, gene_importance
+from ..errors import DataError
+from .rankings import _panel_ranks, gene_importance
 
 
 def directional_overlap(

@@ -15,14 +15,15 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from . import pipeline, plots, results
-from ._typing import Matrix
+from . import pipeline, results
 from .config import Config
 from .data import io
 from .data.prepare import Preprocessor, filter_cells, training_rows
 from .errors import ClocksmithError, DataError
 from .files import IMPORTANCE_FILE, PREPROCESSOR_FILE, SHAP_FILE
 from .models.files import SHAPE_FILE, SKLEARN_FILE, WEIGHTS_FILE, XGBOOST_FILE
+from .pipeline import plots
+from .utils.types import Matrix
 
 logger = logging.getLogger(__name__)
 

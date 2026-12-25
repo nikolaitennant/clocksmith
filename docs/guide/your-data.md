@@ -32,6 +32,13 @@ study.report("results/review")
 Use `layer="X"` if the raw counts are in `.X`. Open `results/review/review.html`
 and check the numbers of donors and cells against your records.
 
+If Clocksmith reports fractional values, check how the matrix was produced.
+Even tiny differences from whole numbers can trigger this check after a file
+conversion. Prefer the original count layer. Never round normalised or
+imputed values to create counts. For a matrix you already transformed,
+use `preprocessing="manual"` and document the transformation. Pseudobulk
+and sample-level expression tests require raw counts.
+
 ## Predict a numeric age
 
 You can start with one cohort. Even if every donor has a different age,

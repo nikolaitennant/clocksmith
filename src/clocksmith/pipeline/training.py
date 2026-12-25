@@ -18,8 +18,10 @@ import joblib
 import numpy as np
 import yaml
 
-from .. import evaluation, plots, results
+from .. import evaluation, results
 from .._version import __version__
+from ..batch_correction.frozen import STAMP, TRANSFORM
+from ..batch_correction.frozen import fingerprint as transform_fingerprint
 from ..config import Config
 from ..data import io
 from ..data.checks import inspect_cells
@@ -39,9 +41,8 @@ from ..files import (
     PREPROCESSOR_FILE,
     RUN_FILE,
 )
-from ..frozen import STAMP, TRANSFORM
-from ..frozen import fingerprint as transform_fingerprint
 from ..models.base import Model, build_model
+from . import plots
 from .runs import _read_json, _resolve, _write_json, load_cells
 from .scoring import evaluate
 

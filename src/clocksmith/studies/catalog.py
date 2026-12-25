@@ -127,7 +127,7 @@ def gallery(folder: str | Path, *, checkout: str | Path | None = None) -> Path:
     from urllib.parse import quote
 
     from ..launcher import _source
-    from .report import _page
+    from .report.common import page
 
     path = Path(folder).resolve()
     path.mkdir(exist_ok=True, parents=True)
@@ -190,4 +190,4 @@ def gallery(folder: str | Path, *, checkout: str | Path | None = None) -> Path:
         + "</dl></div>"
     )
     body += link(source / "docs/guide/models.md", "Architecture settings")
-    return _page(path / "catalog.html", "Clocksmith", body, [])
+    return page(path / "catalog.html", "Clocksmith", body, [])

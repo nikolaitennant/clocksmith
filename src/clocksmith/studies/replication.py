@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ..errors import DataError
-from ..genes import _panel_ranks, compare_rankings, gene_importance, ranking_stability
+from ..genes.rankings import _panel_ranks, compare_rankings, gene_importance, ranking_stability
 from .trajectory import AgeTrajectory
 
 Ranking = str | Path | pd.Series | pd.DataFrame
@@ -108,7 +108,7 @@ class GeneReplication:
 
     def report(self, output: str | Path) -> Path:
         """Write a portable HTML review and editable study tables."""
-        from .replication_report import write_replication
+        from .report.replication import write_replication
 
         return write_replication(self, Path(output))
 

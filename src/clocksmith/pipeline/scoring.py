@@ -11,7 +11,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from .. import evaluation, plots, results
+from .. import evaluation, results
+from ..batch_correction.frozen import transform_counts
 from ..config import Config
 from ..data import io
 from ..data.holdout import split_evidence
@@ -29,8 +30,8 @@ from ..files import (
     PREDICTIONS_FILE,
     RUN_FILE,
 )
-from ..frozen import transform_counts
 from ..models.base import Model
+from . import plots
 from .runs import _read_json, _write_json, load_cells, load_run, load_run_config
 
 logger = logging.getLogger(__name__)

@@ -12,6 +12,8 @@
   change in the archive. Existing archives are unchanged.
 - Add a runnable grouped study configuration and show how to pair cell and
   pseudobulk errors by animal.
+- Group gene analysis, batch correction, clock archives, reports and
+  external validation into packages. Existing public imports still work.
 
 ## 0.5.0
 

@@ -11,10 +11,10 @@ from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.utils._param_validation import InvalidParameterError
 
-from .._typing import Matrix
 from ..config import Config, Task
 from ..errors import ClocksmithError, ConfigError
 from ..utils.openmp import refuse_openmp_clash
+from ..utils.types import Matrix
 from .extensions import construct, logistic_regression, regularized
 from .files import SKLEARN_FILE, XGBOOST_FILE
 from .history import History

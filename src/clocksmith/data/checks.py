@@ -13,9 +13,9 @@ import pandas as pd
 from scipy import sparse
 from scipy.sparse.csgraph import connected_components
 
-from .._sorting import natural_key
 from ..config import Config
 from ..errors import DataError
+from ..utils.sorting import natural_key
 from . import io
 from .holdout import with_groups
 from .prepare import filter_cells, target_values

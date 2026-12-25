@@ -25,10 +25,10 @@ import scanpy as sc
 from scipy import sparse
 from sklearn.model_selection import train_test_split
 
-from .._sorting import natural_key
-from .._typing import Matrix
 from ..config import Config, Task
 from ..errors import DataError
+from ..utils.sorting import natural_key
+from ..utils.types import Matrix
 
 logger = logging.getLogger(__name__)
 

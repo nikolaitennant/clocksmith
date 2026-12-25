@@ -15,10 +15,10 @@ import pandas as pd
 import scanpy as sc
 from matplotlib.figure import Figure
 
-from ._sorting import natural_key
 from .config import Config
 from .data import io
 from .data.prepare import filter_cells
+from .utils.sorting import natural_key
 
 logger = logging.getLogger(__name__)
 

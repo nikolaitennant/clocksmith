@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
-from .._typing import Matrix
 from ..config import Config
+from ..utils.types import Matrix
 
 if TYPE_CHECKING:
     from .history import History

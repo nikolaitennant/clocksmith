@@ -12,9 +12,9 @@ import pandas as pd
 from scipy import sparse
 from scipy.special import softmax
 
-from .data.prepare import SCVI_LAYER
-from .data.quality import require_ids
-from .errors import DataError
+from ..data.prepare import SCVI_LAYER
+from ..data.quality import require_ids
+from ..errors import DataError
 
 TRANSFORM = "scvi-transform.npz"
 STAMP = "clocksmith_scvi_transform"

@@ -11,8 +11,8 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ._typing import Matrix
 from .config import Task
+from .utils.types import Matrix
 
 
 def classification_metrics(

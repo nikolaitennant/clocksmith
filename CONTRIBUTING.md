@@ -6,24 +6,34 @@ The Python package lives in [src/clocksmith](src/clocksmith/). Start with
 [`__init__.py`](src/clocksmith/__init__.py) to find the implementation of a
 public function, or [`cli/parser.py`](src/clocksmith/cli/parser.py) for a command.
 
+Group code by the operation a researcher is trying to perform. A single
+module is enough for shared configuration, exceptions or a small dataset.
+Use a package when an operation has several parts that can change separately.
+For example, fitting a correction needs scVI, while applying its saved
+transform only needs the numerical arrays.
+
 | If you want to change… | Start here, relative to `src/clocksmith/` |
 | --- | --- |
 | How counts are checked and turned into model inputs | `data/checks.py`, `data/quality.py`, `data/prepare.py` |
 | Which genes the model sees during training | `data/genes.py` |
+| How scVI is fitted and reused | `batch_correction/fit.py`, `batch_correction/frozen.py` |
 | What happens when you run a command | `cli/studies.py` for grouped studies and the demo, `cli/runs.py` for individual runs |
 | Training, evaluation and prediction | `pipeline/training.py` for fitting, `pipeline/scoring.py` for applying a fitted model |
 | Finding and loading a saved run | `pipeline/runs.py`, `config.py`, `results.py` |
 | An estimator or network | `models/base.py` for the interface, `models/classical.py`, `models/networks.py` or `models/extensions.py` for implementations |
 | How samples stay together during model selection | `studies/folds.py`, `studies/tuning.py`, `studies/engine.py` |
-| Whether a cohort matches a saved clock | `studies/query.py` for sample identity, pooling and gene coverage |
-| Predictions and scores for that cohort | `studies/transfer.py` for predictions, `studies/combine.py` for scoring, `studies/report.py` for output |
-| How gene rankings are explained and compared | `interpret.py`, `genes.py`, `studies/replication.py` |
+| Sharing a fitted clock | `clocks/archive.py` for one run, `clocks/pretrained.py` for a study or ensemble |
+| Whether a cohort matches a saved clock | `studies/transfer/query.py` for sample identity, pooling and gene coverage |
+| Predictions and paired comparisons | `studies/transfer/clock.py`, `studies/transfer/predictions.py`, `studies/transfer/comparison.py` |
+| Computing scores and reporting results | `studies/combine.py` for scores, `studies/report/` for the cohort, benchmark, transfer and gene reports |
+| How gene rankings are explained and compared | `interpret.py`, `genes/rankings.py`, `studies/replication.py` |
+| Comparing expression or checking an assay | `genes/expression.py`, `genes/contrasts.py`, `genes/coverage.py` |
 
 To trace the ridge clock in the [transfer notebook](examples/transfer.ipynb),
 start with `prepare` and `Study.bulk` in `studies/study.py`. The call to
 `benchmark` creates a plan in `studies/plan.py` and runs it in
 `studies/engine.py`. The notebook saves and reloads the clock through
-`pretrained.py` before calling `Clock.validate` in `studies/transfer.py`.
+`clocks/pretrained.py` before calling `Clock.validate` in `studies/transfer/clock.py`.
 See [the external validation tests](tests/test_external_validation.py) for
 examples of inputs that should fail.
 

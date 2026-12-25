@@ -17,12 +17,12 @@ from typing import Any
 import anndata as ad
 import numpy as np
 
-from .config import Config
-from .data import io
-from .data.holdout import held_out_mask, with_groups
-from .data.prepare import SCVI_LAYER, filter_cells, target_values, training_rows
-from .eda import confounders
-from .errors import ClocksmithError, DataError
+from ..config import Config
+from ..data import io
+from ..data.holdout import held_out_mask, with_groups
+from ..data.prepare import SCVI_LAYER, filter_cells, target_values, training_rows
+from ..eda import confounders
+from ..errors import ClocksmithError, DataError
 from .frozen import STAMP, TRANSFORM, fingerprint, freeze_scvi, transform_counts
 
 logger = logging.getLogger(__name__)

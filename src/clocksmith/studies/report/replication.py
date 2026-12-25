@@ -9,10 +9,10 @@ from typing import Any
 
 import pandas as pd
 
-from .._version import __version__
-from .replication import GeneReplication
-from .report import _page, _table, _warnings
-from .trajectory import AgeTrajectory
+from ..._version import __version__
+from ..replication import GeneReplication
+from ..trajectory import AgeTrajectory
+from . import common
 
 
 def _study_tables(study: AgeTrajectory, genes: pd.Index) -> dict[str, pd.DataFrame]:
@@ -144,7 +144,7 @@ def write_replication(result: GeneReplication, path: Path) -> Path:
         "<p>Do genes that change with age in the source move in the same direction in "
         "the target? These comparisons describe gene trends. They do not measure "
         "prediction accuracy or identify causes of aging.</p>"
-        + _warnings(list(result.warnings))
+        + common.warnings(list(result.warnings))
         + "<h2>Fixed gene panels</h2>"
         + _overview(result)
         + "<p>Each match earns one point and a tie earns half. The bar shows points out of "
@@ -161,7 +161,7 @@ def write_replication(result: GeneReplication, path: Path) -> Path:
         )
         + _chart(result, genes)
         + "<h2>Samples at each age</h2>"
-        + _table(pd.DataFrame(design))
+        + common.table(pd.DataFrame(design))
         + "<h2>Sensitivity to a single sample</h2>"
         "<p>See the influence files for the change per gene after individual samples are "
         "omitted. An extreme value can alter the size of a change even if its sign holds.</p>"
@@ -173,11 +173,11 @@ def write_replication(result: GeneReplication, path: Path) -> Path:
         rows = result.omissions.drop(columns="sample").sort_values(
             "delta", key=lambda x: x.abs(), ascending=False
         )
-        body += _table(rows, limit=10)
+        body += common.table(rows, limit=10)
     else:
         body += "<p>No jointly measured endpoint genes.</p>"
     if result.rankings:
-        body += "<h2>Gene selection in the source</h2>" + _table(
+        body += "<h2>Gene selection in the source</h2>" + common.table(
             result.rankings.comparison[["left", "right", "universe", "spearman", "overlap"]]
         )
-    return _page(path / "index.html", "Gene replication", body, links)
+    return common.page(path / "index.html", "Gene replication", body, links)

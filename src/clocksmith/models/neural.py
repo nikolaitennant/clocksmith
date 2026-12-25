@@ -11,10 +11,10 @@ import numpy as np
 import torch
 from torch import nn
 
-from .._typing import Matrix
 from ..config import Config, Task
 from ..utils.device import resolve_device
 from ..utils.openmp import refuse_openmp_clash
+from ..utils.types import Matrix
 from . import training
 from .files import SHAPE_FILE, WEIGHTS_FILE
 from .history import History

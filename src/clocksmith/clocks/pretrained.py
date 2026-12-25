@@ -13,11 +13,11 @@ from typing import Any
 
 import numpy as np
 
-from .clocks import _read_source, export_clock, fetch_clock
-from .data.prepare import Preprocessor
-from .errors import ClocksmithError
-from .files import PREPROCESSOR_FILE
-from .studies.transfer import Clock, load_clock
+from ..data.prepare import Preprocessor
+from ..errors import ClocksmithError
+from ..files import PREPROCESSOR_FILE
+from ..studies.transfer import Clock, load_clock
+from .archive import _read_source, export_clock, fetch_clock
 
 MANIFEST = "pretrained.json"
 

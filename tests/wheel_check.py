@@ -9,6 +9,8 @@ from pathlib import Path
 
 def installed_test() -> None:
     """Check imports, packaged defaults, training, artifact verification and prediction."""
+    from importlib import import_module, resources
+
     import anndata as ad
     import numpy as np
     import pandas as pd
@@ -16,6 +18,14 @@ def installed_test() -> None:
     import clocksmith as cs
 
     assert Path(cs.__file__).is_relative_to(Path(sys.prefix))
+    for old, current in (
+        ("contrasts", "genes.contrasts"),
+        ("frozen", "batch_correction.frozen"),
+        ("plots", "pipeline.plots"),
+        ("pretrained", "clocks.pretrained"),
+    ):
+        assert import_module(f"clocksmith.{old}") is import_module(f"clocksmith.{current}")
+    assert resources.files("clocksmith.studies.report").joinpath("trajectory.js").is_file()
     assert cs.load_config().batch_correction.portable
     assert "gated_mlp" in cs.catalog()["models"]
     gallery = cs.gallery(Path("catalog")).read_text(encoding="utf-8")

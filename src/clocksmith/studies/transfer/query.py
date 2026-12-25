@@ -10,13 +10,13 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from ..data.prepare import Preprocessor
-from ..data.quality import _blocks, checked_ids
-from ..errors import DataError
-from ..files import PREPROCESSOR_FILE
-from ..frozen import TRANSFORM, required_genes
-from .inputs import Source, cell_quality, explicit_source, profile_counts, pseudobulk, read_data
-from .study import prediction_field, reject_predictions
+from ...batch_correction.frozen import TRANSFORM, required_genes
+from ...data.prepare import Preprocessor
+from ...data.quality import _blocks, checked_ids
+from ...errors import DataError
+from ...files import PREPROCESSOR_FILE
+from ..inputs import Source, cell_quality, explicit_source, profile_counts, pseudobulk, read_data
+from ..study import prediction_field, reject_predictions
 
 
 def _empty_profiles(cells: ad.AnnData, genes: set[str], total_counts: pd.Series) -> tuple[int, int]:

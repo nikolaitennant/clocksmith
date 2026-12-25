@@ -9,8 +9,8 @@ from typing import Any, cast
 import numpy as np
 from scipy.special import expit, softmax
 
-from .._typing import Matrix
 from ..errors import ClocksmithError
+from ..utils.types import Matrix
 
 ARRAY_FILE = "estimator.npz"
 

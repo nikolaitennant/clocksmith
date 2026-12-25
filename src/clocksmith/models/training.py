@@ -13,10 +13,10 @@ import torch
 from scipy import sparse
 from torch import nn
 
-from .._typing import Matrix
 from ..config import Task, TrainingConfig
 from ..errors import ClocksmithError
 from ..utils.device import resolve_device
+from ..utils.types import Matrix
 from .history import History
 
 logger = logging.getLogger(__name__)

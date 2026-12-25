@@ -26,9 +26,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ._sorting import natural_key
 from .data.quality import checked_ids
 from .errors import DataError
+from .utils.sorting import natural_key
 
 logger = logging.getLogger(__name__)
 

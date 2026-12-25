@@ -8,10 +8,10 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score
 
-from .._sorting import natural_key
 from ..data.quality import checked_ids
 from ..errors import DataError
 from ..evaluation import expected_value
+from ..utils.sorting import natural_key
 
 
 def probability_columns(table: pd.DataFrame) -> list[str]:
