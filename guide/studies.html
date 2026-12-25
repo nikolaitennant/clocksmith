@@ -435,41 +435,137 @@ This example classifies age groups with multiple independent animals in each gro
 </section>
 <section id="compare-fixed-models">
 <h2>Compare fixed models<a class="headerlink" href="#compare-fixed-models" title="Link to this heading">¶</a></h2>
-<p>Suppose you want to know whether an elastic net predicts age more accurately
-than ridge regression on the same animals. Decide which models to compare
-before you look at their test scores. Run one study per model and reuse
-the test groups. Each group also takes a turn as the validation group.</p>
+<p>Does a wider neural network predict age more accurately? Would the answer
+change if you used raw counts? Pick the comparisons before looking at scores.
+<code class="docutils literal notranslate"><span class="pre">compare_recipes</span></code> fits each model with each requested transform and holds out
+the same animals for every fit in a fold.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
 
 <span class="n">cell_study</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
     <span class="n">cs</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">synthetic</span><span class="p">(),</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">animals</span> <span class="o">=</span> <span class="n">cell_study</span><span class="o">.</span><span class="n">bulk</span><span class="p">()</span>
-<span class="n">ridge</span> <span class="o">=</span> <span class="n">animals</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span>
-    <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/fixed-ridge&quot;</span><span class="p">,</span>
+<span class="n">models</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="p">{},</span>
+    <span class="s2">&quot;narrow&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;cnn&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">cs</span><span class="o">.</span><span class="n">cnn_settings</span><span class="p">(</span><span class="n">filters</span><span class="o">=</span><span class="p">[</span><span class="mi">16</span><span class="p">],</span> <span class="n">dense</span><span class="o">=</span><span class="p">[</span><span class="mi">32</span><span class="p">])},</span>
+    <span class="s2">&quot;wide&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;cnn&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">cs</span><span class="o">.</span><span class="n">cnn_settings</span><span class="p">(</span><span class="n">filters</span><span class="o">=</span><span class="p">[</span><span class="mi">64</span><span class="p">],</span> <span class="n">dense</span><span class="o">=</span><span class="p">[</span><span class="mi">32</span><span class="p">])},</span>
+<span class="p">}</span>
+<span class="n">comparison</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_recipes</span><span class="p">(</span>
+    <span class="n">animals</span><span class="p">,</span> <span class="n">models</span><span class="p">,</span> <span class="n">preprocessing</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;log&quot;</span><span class="p">,</span> <span class="s2">&quot;raw&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span>
+    <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seeds</span><span class="o">=</span><span class="p">[</span><span class="mi">42</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span> <span class="n">settings</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;training.epochs&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
+    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/comparison&quot;</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="o">.</span><span class="n">grid</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">results/comparison/index.html</span></code>. Each entry in the grid is the mean
+absolute error in months per animal. Lower is better.</p>
+<ul class="simple">
+<li><p><strong>Read down a column</strong> to compare the two networks with the same inputs.
+Only the number of filters changes. Ridge is a simpler reference model.</p></li>
+<li><p><strong>Read across a row</strong> to compare raw counts with counts scaled to 10,000
+per profile and transformed with log1p. Here a profile is one animal’s
+summed counts.</p></li>
+<li><p><strong>Check the depth control.</strong> In this simulation older animals tend to have
+more total counts. A clock can use that clue without learning much about
+which genes change with age.</p></li>
+</ul>
+<p>This short example makes 36 fits. It illustrates the workflow on simulated
+counts. For a quicker comparison, use <code class="docutils literal notranslate"><span class="pre">models=[&quot;ridge&quot;,</span> <span class="pre">&quot;elastic_net&quot;]</span></code> and
+omit <code class="docutils literal notranslate"><span class="pre">preprocessing</span></code> to keep the transform from <code class="docutils literal notranslate"><span class="pre">prepare</span></code>. You can also hold
+one model fixed with <code class="docutils literal notranslate"><span class="pre">models=&quot;ridge&quot;</span></code> and vary only preprocessing. Supply a
+study prepared from counts to change transforms. Keep manually processed
+values on their original scale.</p>
+<p>For a batch correction comparison, pass <code class="docutils literal notranslate"><span class="pre">batch=</span></code> to <code class="docutils literal notranslate"><span class="pre">prepare</span></code> and use
+<code class="docutils literal notranslate"><span class="pre">preprocessing=[&quot;log&quot;,</span> <span class="pre">&quot;scvi&quot;]</span></code> with the <a class="reference internal" href="../installation.html"><span class="std std-doc">optional scVI dependencies</span></a>.
+Every batch must occur in each training fold. Only scVI uses <code class="docutils literal notranslate"><span class="pre">correction=</span></code>
+settings. Budget for a correction fit per model, fold and seed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">comparison</span><span class="o">.</span><span class="n">scores</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;lower&quot;</span><span class="p">,</span> <span class="s2">&quot;upper&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
+<span class="n">ridge</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">benchmarks</span><span class="p">[</span><span class="s2">&quot;log/ridge&quot;</span><span class="p">]</span>
 <span class="n">folds</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">test</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">ridge</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">folds</span><span class="p">]</span>
-<span class="n">elastic</span> <span class="o">=</span> <span class="n">animals</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span>
-    <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;elastic_net&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="n">folds</span><span class="p">,</span>
-    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/fixed-elastic&quot;</span><span class="p">,</span>
+</pre></div>
+</div>
+<p>The first model with the first transform is the reference, here <code class="docutils literal notranslate"><span class="pre">log/ridge</span></code>.
+A negative <code class="docutils literal notranslate"><span class="pre">delta</span></code> means less error than the reference. For classification
+the score is the average fraction correct per animal, so positive is better.
+Predictions are averaged across seeds before scoring. The intervals resample
+paired animals, holding the fitted clocks fixed. To change the reference
+for a specific comparison, pass the relevant entries from
+<code class="docutils literal notranslate"><span class="pre">comparison.benchmarks</span></code> to <code class="docutils literal notranslate"><span class="pre">cs.compare_clocks</span></code>.</p>
+<p>A gain on these animals is a reason to test the idea on fresh animals.
+For model selection within each fold, use <a class="reference internal" href="#compare-candidates-fairly">a single benchmark</a>.
+To ask whether the same genes matter in another study, see
+<a class="reference internal" href="replication.html"><span class="std std-doc">gene replication</span></a>.</p>
+<section id="can-two-clocks-improve-on-either-one-alone">
+<h3>Can two clocks improve on either one alone?<a class="headerlink" href="#can-two-clocks-improve-on-either-one-alone" title="Link to this heading">¶</a></h3>
+<p>Choose two clocks and their weights before looking at the test scores.
+For example, compare a ridge clock on log counts with a network on raw
+counts using the fitted models above. No additional training is needed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ridge</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">benchmarks</span><span class="p">[</span><span class="s2">&quot;log/ridge&quot;</span><span class="p">]</span>
+<span class="n">network</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">benchmarks</span><span class="p">[</span><span class="s2">&quot;raw/narrow&quot;</span><span class="p">]</span>
+<span class="n">blend</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">ensemble</span><span class="p">([</span><span class="n">ridge</span><span class="p">,</span> <span class="n">network</span><span class="p">])</span>
+<span class="n">paired</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;network&quot;</span><span class="p">:</span> <span class="n">network</span><span class="p">,</span> <span class="s2">&quot;blend&quot;</span><span class="p">:</span> <span class="n">blend</span><span class="p">},</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fit</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fit</span><span class="o">.</span><span class="n">scores</span><span class="p">()[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
 </pre></div>
 </div>
-<p>These are average errors in months per animal. Compare <code class="docutils literal notranslate"><span class="pre">splits.csv</span></code> in
-the two folders to check the assignments. To try a neural network, use
-<code class="docutils literal notranslate"><span class="pre">models=[&quot;mlp&quot;]</span></code> in another run with the same <code class="docutils literal notranslate"><span class="pre">folds</span></code> and a new folder.</p>
-<p>Pass both studies to <code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> to count how often each clock was closer
-to an animal’s recorded age.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">paired</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">({</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">},</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
+<p>Check the blend against <strong>both</strong> individual clocks. It can help when their
+errors offset one another. When both overestimate the same animals, averaging
+can preserve that bias. Reusing the test results to pick weights makes that
+score exploratory. Learn weights on separate training or validation predictions
+and reserve a new test cohort for the final comparison.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ensemble</span></code> averages numeric ages or class probabilities. For unequal weights,
+pass <code class="docutils literal notranslate"><span class="pre">weights=[2,</span> <span class="pre">1]</span></code> to give the first clock twice the weight. A benchmark
+contributes the held-out predictions of each fold’s validation winner. The
+returned result contains predictions for this cohort. Keep the component
+clocks and the weights to apply the same rule to future samples.</p>
+<p>The clocks may use different genes or assays. The predictions must describe
+the same observations, samples, age units, target and test folds. Verify the
+meaning of age groups and the origin of each model. For separate assays,
+first obtain one aligned reading per shared animal. Never pair unrelated
+cells by row number. A senescence score and a chronological age estimate
+answer different questions and cannot be averaged into an age.</p>
+</section>
+<section id="do-the-same-genes-keep-coming-up">
+<h3>Do the same genes keep coming up?<a class="headerlink" href="#do-the-same-genes-keep-coming-up" title="Link to this heading">¶</a></h3>
+<p>Two clocks can have similar accuracy and rely on different genes. With
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;clocksmith[shap]&quot;</span></code>, follow the comparison above with:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">evidence</span> <span class="o">=</span> <span class="n">comparison</span><span class="o">.</span><span class="n">explain</span><span class="p">(</span><span class="n">per_sample</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">evidence</span><span class="o">.</span><span class="n">sensitivity</span><span class="p">(</span><span class="n">top</span><span class="o">=</span><span class="mi">10</span><span class="p">)[[</span><span class="s2">&quot;left&quot;</span><span class="p">,</span> <span class="s2">&quot;right&quot;</span><span class="p">,</span> <span class="s2">&quot;factor&quot;</span><span class="p">,</span> <span class="s2">&quot;shared&quot;</span><span class="p">]])</span>
+<span class="n">genes</span> <span class="o">=</span> <span class="n">evidence</span><span class="o">.</span><span class="n">stability</span><span class="p">(</span><span class="n">top</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">genes</span><span class="p">[[</span><span class="s2">&quot;top_count&quot;</span><span class="p">,</span> <span class="s2">&quot;best_rank&quot;</span><span class="p">,</span> <span class="s2">&quot;worst_rank&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>
+<span class="n">genes</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">&quot;results/comparison/genes.csv&quot;</span><span class="p">)</span>
+<span class="n">evidence</span><span class="o">.</span><span class="n">panels</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">&quot;results/comparison/panels.csv&quot;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>For regression a negative <code class="docutils literal notranslate"><span class="pre">delta</span></code> means lower error than ridge. Each animal
-counts once. The interval treats the fits as fixed. If you use these results
-to choose a model, evaluate that choice on fresh data before claiming a gain.</p>
+<p>Each animal in this example has one pooled profile. For individual cells,
+increase <code class="docutils literal notranslate"><span class="pre">per_sample</span></code> and repeat with a different seed to check sampling
+variability. Every eligible sample must have enough observations. Each
+held-out sample counts equally, even when folds differ in size. Clocksmith
+checks the original predictions and reuses the fitted models. The SHAP
+background comes only from training samples in the corresponding fold.</p>
+<ul class="simple">
+<li><p>Read <code class="docutils literal notranslate"><span class="pre">shared</span></code> as the number of genes in both top lists when one setting
+changes. A tie across the cutoff or zero importance can prevent a comparison.</p></li>
+<li><p>Read <code class="docutils literal notranslate"><span class="pre">top_count</span></code> as the number of recipes that select the gene. The scores
+average absolute contributions across outputs and training seeds before
+ranking. Use <code class="docutils literal notranslate"><span class="pre">evidence.by_seed[&quot;raw/wide&quot;]</span></code> to inspect individual fits.</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">evidence.coverage</span></code> first if you selected variable genes. Only genes
+fitted in every run have comparable ranks. This workflow requires the
+original inputs and excludes scVI-corrected comparisons.</p></li>
+</ul>
+<p>For a cell-level comparison, pass a boolean Series indexed by the study’s
+observation IDs. For example, <code class="docutils literal notranslate"><span class="pre">subset=study.cells.obs[&quot;sex&quot;].eq(&quot;female&quot;)</span></code>
+restricts both the test and reference panels. Supply <code class="docutils literal notranslate"><span class="pre">background=</span></code> with
+a separate mask and keep <code class="docutils literal notranslate"><span class="pre">seed</span></code> and <code class="docutils literal notranslate"><span class="pre">subset</span></code> fixed to change just the training
+reference. Check the saved IDs in <code class="docutils literal notranslate"><span class="pre">panels</span></code> before interpreting a difference.
+Each fold needs eligible test and training samples.</p>
+<p>These scores describe the individual models. For a neural classifier, SHAP
+explains class scores before softmax. A gene may rank highly because of cell
+type, sample preparation or a correlated feature. To investigate an age trend,
+measure the direction and size of the change in independent samples.</p>
+</section>
 <section id="compare-individual-cells-with-pseudobulk">
 <h3>Compare individual cells with pseudobulk<a class="headerlink" href="#compare-individual-cells-with-pseudobulk" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> requires matching observation IDs and the same pooling.
@@ -764,6 +860,8 @@ Python construction. Register custom factories in Python first.</p>
 </ul>
 </li>
 <li><a class="reference internal" href="#compare-fixed-models">Compare fixed models</a><ul>
+<li><a class="reference internal" href="#can-two-clocks-improve-on-either-one-alone">Can two clocks improve on either one alone?</a></li>
+<li><a class="reference internal" href="#do-the-same-genes-keep-coming-up">Do the same genes keep coming up?</a></li>
 <li><a class="reference internal" href="#compare-individual-cells-with-pseudobulk">Compare individual cells with pseudobulk</a></li>
 <li><a class="reference internal" href="#other-experiments">Other experiments</a></li>
 <li><a class="reference internal" href="#check-what-explains-the-score">Check what explains the score</a></li>
@@ -790,7 +888,7 @@ Python construction. Register custom factories in Python first.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
+</div><script src="../_static/documentation_options.js?v=eddd8149"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

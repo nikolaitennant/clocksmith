@@ -633,6 +633,136 @@ in by if you need a separate profile for each library.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="clocksmith.compare_recipes">
+<span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">compare_recipes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">study</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">models</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">preprocessing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'classification'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seeds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split_seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">complexity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'medium'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'results/comparison'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.compare_recipes" title="Link to this definition">¶</a></dt>
+<dd><p>Test every specified model with each preprocessing choice on identical folds.</p>
+<p>Use the same model names or named settings as in plan. Omit preprocessing
+to keep the study transform, or give a list such as [“log”, “raw”] for
+counts. The correction settings apply only to scVI fits. The first
+model with the first transform is the reference.
+Each recipe averages its seeds before scoring. Every sample counts once.</p>
+<p>Inspect result.grid for sample-level accuracy or mean absolute error and
+result.scores for paired differences from the reference. If these scores
+guide model selection, evaluate the choice on new data.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>study</strong> (<a class="reference internal" href="#clocksmith.Study" title="clocksmith.studies.study.Study"><em>Study</em></a>)</p></li>
+<li><p><strong>models</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em>]</em><em>]</em>)</p></li>
+<li><p><strong>preprocessing</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><em>Literal</em></a><em>[</em><em>'inspect'</em><em>, </em><em>'auto'</em><em>, </em><em>'manual'</em><em>, </em><em>'raw'</em><em>, </em><em>'log'</em><em>, </em><em>'scvi'</em><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>task</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><em>Literal</em></a><em>[</em><em>'classification'</em><em>, </em><em>'regression'</em><em>]</em>)</p></li>
+<li><p><strong>folds</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>seeds</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em>)</p></li>
+<li><p><strong>split_seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>complexity</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>settings</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>correction</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>output</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#clocksmith.RecipeComparison" title="clocksmith.studies.recipes.RecipeComparison"><em>RecipeComparison</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="clocksmith.RecipeComparison">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">RecipeComparison</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scores</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">benchmarks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.RecipeComparison" title="Link to this definition">¶</a></dt>
+<dd><p>Held-out scores, paired differences and the benchmark for each fixed recipe.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>scores</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>benchmarks</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="#clocksmith.Benchmark" title="clocksmith.studies.engine.Benchmark"><em>Benchmark</em></a><em>]</em>)</p></li>
+<li><p><strong>output</strong> (<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="clocksmith.RecipeComparison.grid">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">grid</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">DataFrame</span></span><a class="headerlink" href="#clocksmith.RecipeComparison.grid" title="Link to this definition">¶</a></dt>
+<dd><p>Show the primary score by model and preprocessing in the requested order.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.RecipeComparison.explain">
+<span class="sig-name descname"><span class="pre">explain</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">per_sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.RecipeComparison.explain" title="Link to this definition">¶</a></dt>
+<dd><p>Compare SHAP gene rankings on the same observations for every fitted recipe.</p>
+<p>Draw per_sample observations per eligible sample in each test and training
+group. Pass an observation-indexed boolean Series as subset to restrict both
+panels. Pass a separate background mask to change only the training reference.
+Keep seed fixed across references to explain the same held-out observations.</p>
+<p>Requires the shap extra and original uncorrected inputs. Each sample counts
+equally. The result describes the component fits before prediction averaging.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>per_sample</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>subset</strong> (<em>Series</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>background</strong> (<em>Series</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#clocksmith.RecipeExplanations" title="clocksmith.studies.explanations.RecipeExplanations"><em>RecipeExplanations</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="clocksmith.RecipeExplanations">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">RecipeExplanations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">importance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by_seed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">design</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">panels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coverage</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.RecipeExplanations" title="Link to this definition">¶</a></dt>
+<dd><p>Held-out mean absolute SHAP scores, identified panels and gene coverage.</p>
+<p>Columns of importance identify recipes. Columns of by_seed identify a
+recipe and training seed. Both tables use the genes fitted in every run.
+Coverage gives the number of fitted and shared genes for each run.
+Panels records the role, fold, sample and observation ID of every draw.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>importance</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>by_seed</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>design</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>panels</strong> (<em>DataFrame</em>)</p></li>
+<li><p><strong>coverage</strong> (<em>DataFrame</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.RecipeExplanations.stability">
+<span class="sig-name descname"><span class="pre">stability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">top</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.RecipeExplanations.stability" title="Link to this definition">¶</a></dt>
+<dd><p>Count how many recipes place each gene in the top list.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>top</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="clocksmith.RecipeExplanations.sensitivity">
+<span class="sig-name descname"><span class="pre">sensitivity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">top</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.RecipeExplanations.sensitivity" title="Link to this definition">¶</a></dt>
+<dd><p>Compare recipes that differ only in model or preprocessing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>top</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.run_plan">
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">run_plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">p</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.run_plan" title="Link to this definition">¶</a></dt>
 <dd><p>Run or resume a validated plan and automatically render the evidence.</p>
@@ -2914,11 +3044,14 @@ No credentials, downloaded Python factories or training rosters are required.</p
 <dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.ensemble">
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">ensemble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.ensemble" title="Link to this definition">¶</a></dt>
-<dd><p>Pool same-unit external predictions with strict identity and metadata checks.</p>
+<dd><p>Average matched age estimates or class probabilities with fixed weights.</p>
+<p>Pass completed benchmarks on the same test folds or external predictions
+on the same observations. A benchmark contributes its held-out predictions,
+including any validation choices. Choose weights before using test scores.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>results</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference internal" href="#clocksmith.TransferResult" title="clocksmith.studies.transfer.predictions.TransferResult"><em>TransferResult</em></a><em>]</em>)</p></li>
+<li><p><strong>results</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference internal" href="#clocksmith.TransferResult" title="clocksmith.studies.transfer.predictions.TransferResult"><em>TransferResult</em></a><em> | </em><a class="reference internal" href="#clocksmith.Benchmark" title="clocksmith.studies.engine.Benchmark"><em>Benchmark</em></a><em>]</em>)</p></li>
 <li><p><strong>weights</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
 </dd>
@@ -3210,6 +3343,17 @@ with no guarantee for a subgroup or a change of population.</p>
 </ul>
 </li>
 <li><a class="reference internal" href="#clocksmith.benchmark"><code class="docutils literal notranslate"><span class="pre">benchmark()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.compare_recipes"><code class="docutils literal notranslate"><span class="pre">compare_recipes()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.RecipeComparison"><code class="docutils literal notranslate"><span class="pre">RecipeComparison</span></code></a><ul>
+<li><a class="reference internal" href="#clocksmith.RecipeComparison.grid"><code class="docutils literal notranslate"><span class="pre">RecipeComparison.grid</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.RecipeComparison.explain"><code class="docutils literal notranslate"><span class="pre">RecipeComparison.explain()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clocksmith.RecipeExplanations"><code class="docutils literal notranslate"><span class="pre">RecipeExplanations</span></code></a><ul>
+<li><a class="reference internal" href="#clocksmith.RecipeExplanations.stability"><code class="docutils literal notranslate"><span class="pre">RecipeExplanations.stability()</span></code></a></li>
+<li><a class="reference internal" href="#clocksmith.RecipeExplanations.sensitivity"><code class="docutils literal notranslate"><span class="pre">RecipeExplanations.sensitivity()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#clocksmith.run_plan"><code class="docutils literal notranslate"><span class="pre">run_plan()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.read_plan"><code class="docutils literal notranslate"><span class="pre">read_plan()</span></code></a></li>
 <li><a class="reference internal" href="#clocksmith.run_study"><code class="docutils literal notranslate"><span class="pre">run_study()</span></code></a></li>
@@ -3390,7 +3534,7 @@ with no guarantee for a subgroup or a change of population.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
+</div><script src="../_static/documentation_options.js?v=eddd8149"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
