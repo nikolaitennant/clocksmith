@@ -308,7 +308,7 @@
 <td><p>Fit cumulative thresholds for ordered numeric age classes</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">linear</span></code></p></td>
-<td><p>Ordinary least squares for regression, available on the development branch after 0.4.1</p></td>
+<td><p>Ordinary least squares for regression</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">logistic</span></code></p></td>
 <td><p>Logistic classification or the original name for ordinary least squares in regression</p></td>
@@ -327,8 +327,8 @@
 <section id="ordinary-linear-regression">
 <h2>Ordinary linear regression<a class="headerlink" href="#ordinary-linear-regression" title="Link to this heading">¶</a></h2>
 <p>To predict a numeric age with no penalty, set <code class="docutils literal notranslate"><span class="pre">task=&quot;regression&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">models=[&quot;linear&quot;]</span></code> in a grouped study. With <strong>Clocksmith 0.4.1</strong>, use
-<code class="docutils literal notranslate"><span class="pre">models=[&quot;logistic&quot;]</span></code> and the same regression task. Both names select
+<code class="docutils literal notranslate"><span class="pre">models=[&quot;linear&quot;]</span></code> in a grouped study. Older studies may use
+<code class="docutils literal notranslate"><span class="pre">models=[&quot;logistic&quot;]</span></code> with the same regression task. Both names select
 scikit-learn’s <code class="docutils literal notranslate"><span class="pre">LinearRegression</span></code>. The classifier settings have no effect
 on that fit. For compatibility, <code class="docutils literal notranslate"><span class="pre">models=&quot;all&quot;</span></code> keeps the original name and
 fits ordinary least squares once.</p>
@@ -498,7 +498,7 @@ there.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -495,7 +495,7 @@ aged exactly six months enters the middle band. Only occupied bands
 appear. Each animal contributes one mean prediction regardless of how
 many cells it supplied. Positive <code class="docutils literal notranslate"><span class="pre">mean_error</span></code> means the clock read too old.
 <code class="docutils literal notranslate"><span class="pre">mae</span></code> measures how far it missed in either direction.</p>
-<p>On the development branch after 0.4.1, grouped study reports and transfer
+<p>Grouped study reports and transfer
 reports with numeric ages show both measures alongside the number of
 sample estimates above, below or equal to the recorded age. These counts
 use unrounded sample means. To save a particular breakdown, call
@@ -515,10 +515,9 @@ range. It does not establish faster or slower biological aging.</p>
 and 16 months at the other. A clock that always predicts 5 at the first
 site and 15 at the second misses by just one month on average. It gives
 the same age to both animals at each site.</p>
-<p><strong>On the development branch after 0.4.1</strong>, use <code class="docutils literal notranslate"><span class="pre">compare_shared=True</span></code> to
-check how much individual estimates help within each site. With 0.4.1,
-apply the <a class="reference internal" href="#do-individual-predictions-help">shared prediction calculation</a>
-separately to each site’s samples.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">compare_shared=True</span></code> to check how much individual estimates help
+within each site. Clocksmith repeats the <a class="reference internal" href="#do-individual-predictions-help">shared prediction calculation</a>
+separately for each site’s samples.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
 
@@ -582,8 +581,7 @@ reference and answer a different question.</p>
 <section id="could-the-clock-be-recognising-a-batch">
 <h3>Could the clock be recognising a batch?<a class="headerlink" href="#could-the-clock-be-recognising-a-batch" title="Link to this heading">¶</a></h3>
 <p>Two sites might both have a batch labelled <code class="docutils literal notranslate"><span class="pre">1</span></code>. Keep the site and batch
-together when they identify a processing group. On the development branch
-after 0.4.1, pass both names to <code class="docutils literal notranslate"><span class="pre">by</span></code>.</p>
+together when they identify a processing group. Pass both names to <code class="docutils literal notranslate"><span class="pre">by</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
 
@@ -616,7 +614,7 @@ the clock.</p>
 <section id="does-the-improvement-hold-at-each-age">
 <h3>Does the improvement hold at each age?<a class="headerlink" href="#does-the-improvement-hold-at-each-age" title="Link to this heading">¶</a></h3>
 <p>Use <code class="docutils literal notranslate"><span class="pre">shared_by</span></code> in place of <code class="docutils literal notranslate"><span class="pre">by</span></code> for one row per occupied age band across
-sites. This option is on the development branch after 0.4.1. It calculates
+sites. Clocksmith calculates
 one reference per site and batch using <strong>all</strong> ages, then averages the
 errors in each band with one vote per donor. It does this even when
 groups have different sizes.</p>
@@ -638,6 +636,14 @@ a new donor.</p>
 </section>
 <section id="check-whether-calibration-helps">
 <h2>Check whether calibration helps<a class="headerlink" href="#check-whether-calibration-helps" title="Link to this heading">¶</a></h2>
+<p>Suppose three animals are 2, 5 and 8 months old. A clock predicts 4, 5
+and 6 months. Its average signed error is zero because the two misses
+cancel. A correction that gives 3, 6 and 9 months reduces the mean
+absolute error from 1.33 months to 1 month, yet it overestimates every
+age. Both versions rank the animals in the same order.</p>
+<p>Check absolute error, signed error and age bands together. To test a
+correction on another study, fit and choose it using only the development
+data. Keep it fixed when you score the new samples.</p>
 <p>A curve can appear accurate if it drops difficult samples. Use a separate cohort of known controls to check how often a calibration returns an estimate. With a collection date per animal, exclude all animals from the same date together.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">test</span> <span class="o">=</span> <span class="n">clock</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span>
     <span class="s2">&quot;controls.h5ad&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;mouse&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span> <span class="s2">&quot;date&quot;</span><span class="p">,</span> <span class="s2">&quot;sex&quot;</span><span class="p">]</span>
@@ -768,7 +774,7 @@ a new donor.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

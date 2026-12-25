@@ -458,22 +458,9 @@ the test groups. Each group also takes a turn as the validation group.</p>
 <p>These are average errors in months per animal. Compare <code class="docutils literal notranslate"><span class="pre">splits.csv</span></code> in
 the two folders to check the assignments. To try a neural network, use
 <code class="docutils literal notranslate"><span class="pre">models=[&quot;mlp&quot;]</span></code> in another run with the same <code class="docutils literal notranslate"><span class="pre">folds</span></code> and a new folder.</p>
-<p><strong>On the development branch after 0.4.1</strong>, pass these studies directly
-to <code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> for paired differences.</p>
+<p>Pass both studies to <code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> to count how often each clock was closer
+to an animal’s recorded age.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">paired</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">({</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">},</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
-</pre></div>
-</div>
-<p><strong>With 0.4.1 from PyPI</strong>, use the prediction tables from the same runs.
-Keep their observation IDs and fold columns.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">results</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">name</span><span class="p">:</span> <span class="n">cs</span><span class="o">.</span><span class="n">import_predictions</span><span class="p">(</span>
-        <span class="n">fit</span><span class="o">.</span><span class="n">predictions</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span>
-        <span class="n">provenance</span><span class="o">=</span><span class="s2">&quot;Held-out animals from the same three folds&quot;</span><span class="p">,</span>
-    <span class="p">)</span>
-    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fit</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-<span class="p">}</span>
-<span class="n">paired</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
 </pre></div>
 </div>
@@ -757,7 +744,7 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
+</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
