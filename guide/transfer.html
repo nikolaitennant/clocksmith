@@ -504,6 +504,77 @@ many cells it supplied. Positive <code class="docutils literal notranslate"><spa
 errors can arise when predictions cluster toward the center of the age
 range. It does not establish faster or slower biological aging.</p>
 </section>
+<section id="does-the-clock-recognise-the-site">
+<h2>Does the clock recognise the site?<a class="headerlink" href="#does-the-clock-recognise-the-site" title="Link to this heading">¶</a></h2>
+<p>Imagine two sites with animals aged 4 and 6 months at one site, and 14
+and 16 months at the other. A clock that always predicts 5 at the first
+site and 15 at the second misses by just one month on average. It gives
+the same age to both animals at each site.</p>
+<p><strong>On the development branch after 0.4.1</strong>, use <code class="docutils literal notranslate"><span class="pre">compare_shared=True</span></code> to
+check how much individual estimates help within each site. With 0.4.1,
+apply the <a class="reference internal" href="#do-individual-predictions-help">shared prediction calculation</a>
+separately to each site’s samples.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="n">estimates</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">&quot;animal&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;a&quot;</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">,</span> <span class="s2">&quot;c&quot;</span><span class="p">,</span> <span class="s2">&quot;d&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;site&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;west&quot;</span><span class="p">,</span> <span class="s2">&quot;west&quot;</span><span class="p">,</span> <span class="s2">&quot;east&quot;</span><span class="p">,</span> <span class="s2">&quot;east&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;age&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">14</span><span class="p">,</span> <span class="mi">16</span><span class="p">],</span>
+    <span class="s2">&quot;predicted&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">15</span><span class="p">],</span>
+<span class="p">})</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">import_predictions</span><span class="p">(</span>
+    <span class="n">estimates</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">provenance</span><span class="o">=</span><span class="s2">&quot;simulation&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">age_errors</span><span class="p">(</span><span class="n">compare_shared</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">age_errors</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="s2">&quot;site&quot;</span><span class="p">,</span> <span class="n">compare_shared</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Reference</p></th>
+<th class="head text-right"><p>Shared prediction</p></th>
+<th class="head text-right"><p>Shared error</p></th>
+<th class="head text-right"><p>Clock error</p></th>
+<th class="head text-right"><p>Error saved</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>All animals</p></td>
+<td class="text-right"><p>10</p></td>
+<td class="text-right"><p>5</p></td>
+<td class="text-right"><p>1</p></td>
+<td class="text-right"><p>4</p></td>
+</tr>
+<tr class="row-odd"><td><p>West</p></td>
+<td class="text-right"><p>5</p></td>
+<td class="text-right"><p>1</p></td>
+<td class="text-right"><p>1</p></td>
+<td class="text-right"><p>0</p></td>
+</tr>
+<tr class="row-even"><td><p>East</p></td>
+<td class="text-right"><p>15</p></td>
+<td class="text-right"><p>1</p></td>
+<td class="text-right"><p>1</p></td>
+<td class="text-right"><p>0</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All values are in months. A positive <code class="docutils literal notranslate"><span class="pre">mae_saved</span></code> means individual estimates
+reduced mean absolute error compared with the shared prediction. The apparent
+four-month advantage disappears within sites.</p>
+<p>Check <code class="docutils literal notranslate"><span class="pre">mean_error</span></code> alongside <code class="docutils literal notranslate"><span class="pre">mae_saved</span></code>. Suppose the true ages are 20 and
+30 months and the clock predicts 5 and 15. It gets the order right. Yet
+the individual estimates and a shared guess of 10 both miss by 15 months
+on average. Zero savings alone cannot tell you whether the clock can rank
+animals by age.</p>
+<p>Choose the study population and sites before examining errors. With
+<code class="docutils literal notranslate"><span class="pre">cuts=[6,</span> <span class="pre">12]</span></code>, the shared prediction stays fixed across age bands within
+each site. Filtering the input to older animals first would change that
+reference and answer a different question.</p>
+</section>
 <section id="check-whether-calibration-helps">
 <h2>Check whether calibration helps<a class="headerlink" href="#check-whether-calibration-helps" title="Link to this heading">¶</a></h2>
 <p>A curve can appear accurate if it drops difficult samples. Use a separate cohort of known controls to check how often a calibration returns an estimate. With a collection date per animal, exclude all animals from the same date together.</p>
@@ -618,6 +689,7 @@ range. It does not establish faster or slower biological aging.</p>
 </li>
 <li><a class="reference internal" href="#do-individual-predictions-help">Do individual predictions help?</a></li>
 <li><a class="reference internal" href="#do-errors-cancel-across-ages">Do errors cancel across ages?</a></li>
+<li><a class="reference internal" href="#does-the-clock-recognise-the-site">Does the clock recognise the site?</a></li>
 <li><a class="reference internal" href="#check-whether-calibration-helps">Check whether calibration helps</a></li>
 <li><a class="reference internal" href="#put-intervals-on-individual-predictions">Put intervals on individual predictions</a></li>
 </ul>
