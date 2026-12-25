@@ -274,29 +274,89 @@
         <article role="main" id="furo-main-content">
           <section id="configuration">
 <h1>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">¶</a></h1>
-<p>A run is described by one configuration, built in layers. Later layers win:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Goal</p></th>
+<th class="head"><p>Command</p></th>
+<th class="head"><p>Settings</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Test on unseen donors across several folds</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">study</span> <span class="pre">study.yaml</span></code></p></td>
+<td><p>The study file you supply</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fit one model on one split</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">train</span> <span class="pre">cells.h5ad</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">clocksmith.yaml</span></code> in the working directory if present, or a file supplied with <code class="docutils literal notranslate"><span class="pre">-c</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="a-grouped-study">
+<h2>A grouped study<a class="headerlink" href="#a-grouped-study" title="Link to this heading">¶</a></h2>
+<p>Recreate the <a class="reference internal" href="../quickstart.html"><span class="std std-doc">quick start</span></a> in an empty directory.
+First save the simulated counts for 18 animals.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import clocksmith as cs; cs.datasets.synthetic().write_h5ad(&#39;animals.h5ad&#39;)&quot;</span>
+</pre></div>
+</div>
+<p>Save this as <code class="docutils literal notranslate"><span class="pre">study.yaml</span></code> alongside <code class="docutils literal notranslate"><span class="pre">animals.h5ad</span></code>. Relative paths in the
+file start from the folder containing the YAML.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">data</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">animals.h5ad</span>
+<span class="nt">prepare</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">age</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">age</span>
+<span class="w">  </span><span class="nt">sample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">animal</span>
+<span class="w">  </span><span class="nt">units</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">months</span>
+<span class="w">  </span><span class="nt">layer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">X</span>
+<span class="nt">bulk</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<span class="nt">benchmark</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">models</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ridge</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">task</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">regression</span>
+<span class="w">  </span><span class="nt">folds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">  </span><span class="nt">device</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cpu</span>
+<span class="w">  </span><span class="nt">output</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">results/animals</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">bulk:</span> <span class="pre">{}</span></code> sums raw counts per animal. Omit that line to train on individual
+cells while keeping each animal together in the <a class="reference internal" href="studies.html#compare-candidates-fairly"><span class="std std-ref">folds</span></a>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml<span class="w"> </span>--review
+clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml<span class="w"> </span>--dry-run
+clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml
+</pre></div>
+</div>
+<p>The first command writes <code class="docutils literal notranslate"><span class="pre">results/animals/review.html</span></code>. The second previews
+three fits. The last fits the models and writes <code class="docutils literal notranslate"><span class="pre">results/animals/index.html</span></code>.
+Compare the ridge error with sequencing depth alone. For <a class="reference internal" href="your-data.html"><span class="std std-doc">your own data</span></a>,
+change the input path, column names, units and count layer, and choose a new
+output folder.</p>
+</section>
+<section id="a-single-run">
+<h2>A single run<a class="headerlink" href="#a-single-run" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">init</span></code> writes the defaults for single runs. Later settings override
+earlier ones in this order.</p>
 <ol class="arabic simple">
-<li><p>the packaged defaults;</p></li>
-<li><p>your file: <code class="docutils literal notranslate"><span class="pre">./clocksmith.yaml</span></code> if it exists, or the one given with <code class="docutils literal notranslate"><span class="pre">-c</span></code>;</p></li>
-<li><p>a preset, if you name one with <code class="docutils literal notranslate"><span class="pre">--preset</span></code>;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">KEY=VALUE</span></code> settings on the command line.</p></li>
+<li><p>Packaged defaults</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">./clocksmith.yaml</span></code> if present, or the file given with <code class="docutils literal notranslate"><span class="pre">-c</span></code></p></li>
+<li><p>A preset chosen with <code class="docutils literal notranslate"><span class="pre">--preset</span></code></p></li>
+<li><p>Command-line overrides supplied with <code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">KEY=VALUE</span></code></p></li>
 </ol>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>init<span class="w">                         </span><span class="c1"># write clocksmith.yaml to edit</span>
 clocksmith<span class="w"> </span>train<span class="w"> </span>cells.h5ad<span class="w"> </span>-s<span class="w"> </span>model.name<span class="o">=</span>mlp<span class="w"> </span>-s<span class="w"> </span>training.epochs<span class="o">=</span><span class="m">20</span>
-clocksmith<span class="w"> </span>train<span class="w"> </span>cells.h5ad<span class="w"> </span>--preset<span class="w"> </span>timeflies<span class="w"> </span>-s<span class="w"> </span><span class="nv">seed</span><span class="o">=</span><span class="m">11</span>
+clocksmith<span class="w"> </span>train<span class="w"> </span>cells.h5ad<span class="w"> </span>--preset<span class="w"> </span>timeflies<span class="w"> </span>-s<span class="w"> </span><span class="nv">seed</span><span class="o">=</span><span class="m">11</span><span class="w"> </span>-s<span class="w"> </span>data.name<span class="o">=</span>cells-paper
 </pre></div>
 </div>
-<p>A file only needs the keys it changes. A misspelt key, or a value of the
-wrong kind, is an error that names the key; nothing falls back to a default
-without saying so.</p>
-<p>From Python the same layers are arguments:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">config</span> <span class="o">=</span> <span class="n">clocksmith</span><span class="o">.</span><span class="n">load_config</span><span class="p">(</span><span class="s2">&quot;my.yaml&quot;</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;seed&quot;</span><span class="p">:</span> <span class="mi">11</span><span class="p">},</span> <span class="n">preset</span><span class="o">=</span><span class="s2">&quot;timeflies&quot;</span><span class="p">)</span>
-<span class="n">clocksmith</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+<p>Include only the keys you want to change. In Python, pass the file, preset
+and overrides to <code class="docutils literal notranslate"><span class="pre">load_config</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span>
 
-<span class="c1"># or, for the common settings, directly:</span>
-<span class="n">clocksmith</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="s2">&quot;cells.h5ad&quot;</span><span class="p">,</span> <span class="n">preset</span><span class="o">=</span><span class="s2">&quot;timeflies&quot;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span> <span class="n">sex</span><span class="o">=</span><span class="s2">&quot;male&quot;</span><span class="p">)</span>
+<span class="n">config</span> <span class="o">=</span> <span class="n">clocksmith</span><span class="o">.</span><span class="n">load_config</span><span class="p">(</span>
+    <span class="s2">&quot;clocksmith.yaml&quot;</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;seed&quot;</span><span class="p">:</span> <span class="mi">11</span><span class="p">,</span> <span class="s2">&quot;data.name&quot;</span><span class="p">:</span> <span class="s2">&quot;cells-paper&quot;</span><span class="p">},</span> <span class="n">preset</span><span class="o">=</span><span class="s2">&quot;timeflies&quot;</span>
+<span class="p">)</span>
+<span class="n">clocksmith</span><span class="o">.</span><span class="n">train</span><span class="p">(</span><span class="s2">&quot;cells.h5ad&quot;</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
 </pre></div>
 </div>
+</section>
 <section id="presets">
 <h2>Presets<a class="headerlink" href="#presets" title="Link to this heading">¶</a></h2>
 <dl class="simple myst">
@@ -316,7 +376,7 @@ use <code class="docutils literal notranslate"><span class="pre">clocksmith</spa
 </section>
 <section id="every-option">
 <h2>Every option<a class="headerlink" href="#every-option" title="Link to this heading">¶</a></h2>
-<p>This is the file <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">init</span></code> writes.</p>
+<p>These are the single-run settings written by <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">init</span></code>.</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># clocksmith configuration.</span>
 <span class="c1">#</span>
 <span class="c1"># Every key is optional: anything left out takes the value shown here.</span>
@@ -535,6 +595,8 @@ use <code class="docutils literal notranslate"><span class="pre">clocksmith</spa
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Configuration</a><ul>
+<li><a class="reference internal" href="#a-grouped-study">A grouped study</a></li>
+<li><a class="reference internal" href="#a-single-run">A single run</a></li>
 <li><a class="reference internal" href="#presets">Presets</a></li>
 <li><a class="reference internal" href="#every-option">Every option</a></li>
 </ul>
@@ -548,7 +610,7 @@ use <code class="docutils literal notranslate"><span class="pre">clocksmith</spa
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
+</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

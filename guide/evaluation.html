@@ -395,12 +395,18 @@ Change <code class="docutils literal notranslate"><span class="pre">seed</span><
 to test variation in the gradient approximation.</p>
 <p>If you already have SHAP tables, pass a mapping of names to CSV files or
 run folders directly to <code class="docutils literal notranslate"><span class="pre">cs.ranking_stability</span></code>. Every rank is calculated
-within the genes measured in all fits. Ties use gene ID order. Include
+within the genes measured in all fits. Tied genes share their average rank. Include
 <code class="docutils literal notranslate"><span class="pre">reference=gene_ids</span></code> to mark membership in a published list. All reference
 IDs must be measured. Use a stated mapping for renamed or missing genes.
 The table reports the fraction of fits containing each gene in the top N,
 its rank for each fit and its best, worst and mean ranks. Rank stability
 measures agreement between fits. Testing a mechanism requires separate evidence.</p>
+<p>If a model gives only 12 genes nonzero importance, a top 100 list could
+include 88 arbitrary genes. When a tie crosses the cutoff, <code class="docutils literal notranslate"><span class="pre">compare_rankings</span></code>
+sets <code class="docutils literal notranslate"><span class="pre">supported=False</span></code> and withholds the overlap and Fisher p-value. You can
+still inspect Spearman correlation if both rankings vary. For a fixed list,
+<code class="docutils literal notranslate"><span class="pre">ranking_stability</span></code> asks you to choose a cutoff that keeps ties together.
+Choose it using the source fits before looking at the validation cohort.</p>
 </section>
 <section id="select-a-gene-panel">
 <h2>Select a gene panel<a class="headerlink" href="#select-a-gene-panel" title="Link to this heading">¶</a></h2>
@@ -514,7 +520,7 @@ measures agreement between fits. Testing a mechanism requires separate evidence.
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
+</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -274,6 +274,20 @@
         <article role="main" id="furo-main-content">
           <section id="data">
 <h1>Data<a class="headerlink" href="#data" title="Link to this heading">¶</a></h1>
+<p>For a test on new animals or donors, start with <a class="reference internal" href="your-data.html"><span class="std std-doc">your own data</span></a>
+or run the <a class="reference internal" href="configuration.html#a-grouped-study"><span class="std std-ref">grouped study example</span></a>.
+Choose one <code class="docutils literal notranslate"><span class="pre">sample</span></code> ID per animal or donor in <code class="docutils literal notranslate"><span class="pre">cs.prepare</span></code>. The
+<a class="reference internal" href="studies.html#compare-candidates-fairly"><span class="std std-ref">grouped folds</span></a> keep all cells from
+that individual together during training, validation and testing.</p>
+<p>If one animal supplied several libraries, use <code class="docutils literal notranslate"><span class="pre">sample=&quot;animal&quot;</span></code> when
+pooling or testing differential expression. To inspect individual libraries,
+use <code class="docutils literal notranslate"><span class="pre">cs.pseudobulk(cells,</span> <span class="pre">sample=&quot;animal&quot;,</span> <span class="pre">by=[&quot;library&quot;],</span> <span class="pre">keep=[&quot;age&quot;])</span></code>
+and keep grouping by animal. Clocksmith checks common subject column names
+such as <code class="docutils literal notranslate"><span class="pre">donor_id</span></code> and <code class="docutils literal notranslate"><span class="pre">mouse_id</span></code>. Supply the identity of each animal even
+when the library IDs are unique.</p>
+<p>The settings below apply to single runs with <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">train</span></code> or <code class="docutils literal notranslate"><span class="pre">cs.train</span></code>.
+By default these commands hold out individual cells, so cells from one donor
+can appear in both training and testing.</p>
 <section id="what-a-dataset-needs">
 <h2>What a dataset needs<a class="headerlink" href="#what-a-dataset-needs" title="Link to this heading">¶</a></h2>
 <ul class="simple">
@@ -287,10 +301,9 @@ that are numbers are ordered as numbers: 5, 30, 50, 70.</p></li>
 <li><p>Unique cell names (<code class="docutils literal notranslate"><span class="pre">.obs_names</span></code>), since the held-out cells are recorded by
 name.</p></li>
 </ul>
-<p>clocksmith never writes into or beside your data. Everything it produces goes
-in the dataset’s results folder, <code class="docutils literal notranslate"><span class="pre">results/&lt;file</span> <span class="pre">name&gt;/</span></code>, described in
-<a class="reference internal" href="results.html"><span class="std std-doc">The results folder</span></a>. <code class="docutils literal notranslate"><span class="pre">data.name</span></code> changes the folder’s name, and must be set when
-the cells are passed in memory rather than as a file.</p>
+<p>By default, single runs write to the dataset’s <a class="reference internal" href="results.html#single-runs"><span class="std std-ref">results folder</span></a>,
+<code class="docutils literal notranslate"><span class="pre">results/&lt;file</span> <span class="pre">name&gt;/</span></code>. Set <code class="docutils literal notranslate"><span class="pre">data.name</span></code> to change the folder name or supply
+<code class="docutils literal notranslate"><span class="pre">dataset=&quot;my-study&quot;</span></code> when passing cells in memory to <code class="docutils literal notranslate"><span class="pre">cs.train</span></code>.</p>
 </section>
 <section id="choosing-the-expression-matrix">
 <h2>Choosing the expression matrix<a class="headerlink" href="#choosing-the-expression-matrix" title="Link to this heading">¶</a></h2>
@@ -472,7 +485,7 @@ before ranking genes.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
+</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

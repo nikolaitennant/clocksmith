@@ -274,7 +274,9 @@
         <article role="main" id="furo-main-content">
           <section id="build-and-test-an-aging-clock">
 <h1>Build and test an aging clock<a class="headerlink" href="#build-and-test-an-aging-clock" title="Link to this heading">¶</a></h1>
-<p>Clocksmith connects three questions. Can these samples support a clock? What does the clock learn on animals it has never seen? Does that signal travel to a second experiment?</p>
+<p>To test a clock on new animals, keep each animal’s cells together in every
+split. Start with the <a class="reference internal" href="../quickstart.html"><span class="std std-doc">Python quick start</span></a> or run the
+<a class="reference internal" href="configuration.html#a-grouped-study"><span class="std std-ref">same study from YAML</span></a>.</p>
 <p>Run <code class="docutils literal notranslate"><span class="pre">examples/build-a-clock.ipynb</span></code> from the checkout for a complete synthetic experiment, including an intervention that changes cell composition. The notebook downloads nothing. The <a class="reference internal" href="collection.html"><span class="std std-doc">collection</span></a> describes six research recipes and the source datasets.</p>
 <p>To compare donor-level pooling, save a versioned clock or validate a second cohort, follow <a class="reference internal" href="transfer.html"><span class="std std-doc">Freeze a clock</span></a> with <code class="docutils literal notranslate"><span class="pre">examples/transfer.ipynb</span></code>.</p>
 <section id="start-with-the-experimental-unit">
@@ -439,9 +441,10 @@ before you look at their test scores. Run one study per model and reuse
 the test groups. Each group also takes a turn as the validation group.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
 
-<span class="n">animals</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
+<span class="n">cell_study</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
     <span class="n">cs</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">synthetic</span><span class="p">(),</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
-<span class="p">)</span><span class="o">.</span><span class="n">bulk</span><span class="p">()</span>
+<span class="p">)</span>
+<span class="n">animals</span> <span class="o">=</span> <span class="n">cell_study</span><span class="o">.</span><span class="n">bulk</span><span class="p">()</span>
 <span class="n">ridge</span> <span class="o">=</span> <span class="n">animals</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span>
     <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
     <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/fixed-ridge&quot;</span><span class="p">,</span>
@@ -467,10 +470,43 @@ to an animal’s recorded age.</p>
 <p>For regression a negative <code class="docutils literal notranslate"><span class="pre">delta</span></code> means lower error than ridge. Each animal
 counts once. The interval treats the fits as fixed. If you use these results
 to choose a model, evaluate that choice on fresh data before claiming a gain.</p>
-<section id="three-experiments-worth-trying">
-<h3>Three experiments worth trying<a class="headerlink" href="#three-experiments-worth-trying" title="Link to this heading">¶</a></h3>
+<section id="compare-individual-cells-with-pseudobulk">
+<h3>Compare individual cells with pseudobulk<a class="headerlink" href="#compare-individual-cells-with-pseudobulk" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> requires matching observation IDs and the same pooling.
+A cell model predicts 432 rows here, while the pseudobulk model predicts
+18. To compare the two, reuse the ridge folds above and pair the errors
+per animal in <code class="docutils literal notranslate"><span class="pre">samples.csv</span></code>. For the cell model, Clocksmith averages each
+animal’s predictions before taking the absolute error.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">per_cell</span> <span class="o">=</span> <span class="n">cell_study</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span>
+    <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="n">folds</span><span class="p">,</span>
+    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/fixed-ridge-cells&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">assert</span> <span class="n">per_cell</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">folds</span> <span class="o">==</span> <span class="n">ridge</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">folds</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">samples</span><span class="p">(</span><span class="n">fit</span><span class="p">):</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+        <span class="n">fit</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">output</span> <span class="o">/</span> <span class="s2">&quot;samples.csv&quot;</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">dtype</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;animal&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">},</span> <span class="n">keep_default_na</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">assert</span> <span class="n">rows</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">is_unique</span>
+    <span class="k">return</span> <span class="n">rows</span><span class="o">.</span><span class="n">sort_index</span><span class="p">()</span>
+
+<span class="n">cell</span><span class="p">,</span> <span class="n">bulk</span> <span class="o">=</span> <span class="n">samples</span><span class="p">(</span><span class="n">per_cell</span><span class="p">),</span> <span class="n">samples</span><span class="p">(</span><span class="n">ridge</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">cell</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">bulk</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">cell</span><span class="p">[</span><span class="s2">&quot;observed&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">bulk</span><span class="p">[</span><span class="s2">&quot;observed&quot;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">((</span><span class="n">cell</span><span class="p">[</span><span class="s2">&quot;mae&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">bulk</span><span class="p">[</span><span class="s2">&quot;mae&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>A negative value means the cell model had a smaller average error in months.
+For a comparison of summed counts, mean pooling and learned attention,
+see <a class="reference internal" href="replication.html#compare-pooling-on-the-same-animals"><span class="std std-ref">pooling on the same animals</span></a>.</p>
+</section>
+<section id="other-experiments">
+<h3>Other experiments<a class="headerlink" href="#other-experiments" title="Link to this heading">¶</a></h3>
 <ol class="arabic simple">
-<li><p>Compare cells against <code class="docutils literal notranslate"><span class="pre">study.bulk().benchmark(task=&quot;regression&quot;,</span> <span class="pre">models=[&quot;ridge&quot;,</span> <span class="pre">&quot;elastic_net&quot;],</span> <span class="pre">output=&quot;results/bulk&quot;)</span></code>. Pass the original test groups for a paired comparison. <code class="docutils literal notranslate"><span class="pre">study.bulk(by_cell_type=True,</span> <span class="pre">min_cells=20)</span></code> aggregates by sample and cell type while keeping every animal together. Raw counts are required. Retained sample metadata must be constant within each aggregate.</p></li>
+<li><p>For a study with cell type labels, <code class="docutils literal notranslate"><span class="pre">study.bulk(by_cell_type=True,</span> <span class="pre">min_cells=20)</span></code> aggregates by sample and cell type while keeping every animal together. Raw counts are required. Retained sample metadata must be constant within each aggregate.</p></li>
 <li><p>Train separate clocks with <code class="docutils literal notranslate"><span class="pre">cs.train_by(study,</span> <span class="pre">group=&quot;cell_type&quot;,</span> <span class="pre">models=[&quot;ridge&quot;,</span> <span class="pre">&quot;mlp&quot;],</span> <span class="pre">output=&quot;results/types&quot;)</span></code>. Read <code class="docutils literal notranslate"><span class="pre">groups.csv</span></code> for groups with insufficient replication. Compare errors on shared samples before drawing conclusions.</p></li>
 <li><p>Compare the clock with the median or majority, depth, technical batch and cell-type composition controls. Each available control gets one feature row per subject. <code class="docutils literal notranslate"><span class="pre">permutations=1000</span></code> also shuffles numeric ages across held-out sample means with predictions fixed. This is a diagnostic. It does not refit the full selection pipeline under a null hypothesis.</p></li>
 </ol>
@@ -537,7 +573,8 @@ to choose a model, evaluate that choice on fresh data before claiming a gain.</p
 <p>If training used a named layer such as <code class="docutils literal notranslate"><span class="pre">counts</span></code>, the saved clock and its versioned package look for that layer in new data. This also applies when the study pooled cells after choosing the layer. Use <code class="docutils literal notranslate"><span class="pre">layer=&quot;X&quot;</span></code> only if the main matrix holds the equivalent measurements, or give the new layer name. For older packages, check the original study and specify the layer explicitly if the record is missing.</p>
 <p>The local clock averages the saved fits of the best mean-validation recipe across folds and seeds. Keep the whole study folder together. The reported outer scores belong to the selection procedure. Evaluate the pooled artifact on independent animals.</p>
 <p>Check gene coverage, absent high-importance genes, training age range, sample IDs, species, tissue, assay and feature namespace. Metadata checks compare supplied annotations. Missing declarations remain unknown. Duplicate names are rejected. Explicit <code class="docutils literal notranslate"><span class="pre">missing_genes=&quot;zero&quot;</span></code> treats absent genes as undetected and can change normalization. Prefer validation with the same genes masked before relying on this assumption. No automatic cross-species mapping occurs.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">clock.apply</span></code> for unlabelled data or native scores, and <code class="docutils literal notranslate"><span class="pre">clock.validate</span></code> for an external study with the original age column, compatible units and independent sample IDs. The latter rejects known overlapping IDs. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases. Pseudobulk clocks sum query counts by their recorded rule. Supply <code class="docutils literal notranslate"><span class="pre">keep=[&quot;arm&quot;,</span> <span class="pre">&quot;sex&quot;]</span></code> to retain constant annotations or <code class="docutils literal notranslate"><span class="pre">aggregated=True</span></code> for already summed counts.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">clock.apply</span></code> for unlabelled data or native scores, and <code class="docutils literal notranslate"><span class="pre">clock.validate</span></code> for an external study with the original age column, compatible units and independent sample IDs. Validation checks the requested ID column and the original training ID column when present. Keep the same donor identifiers across studies. Different identifiers can still refer to the same animals. A single older run may lack a training roster. Verify cohort independence yourself in those cases.</p>
+<p>Pseudobulk clocks sum query counts by their recorded rule. Supply <code class="docutils literal notranslate"><span class="pre">keep=[&quot;arm&quot;,</span> <span class="pre">&quot;sex&quot;]</span></code> to retain constant annotations or <code class="docutils literal notranslate"><span class="pre">aggregated=True</span></code> for already summed counts. When Clocksmith pools the original cells it checks that paired predictions use the same cell IDs in the same groups. For preaggregated data, verify the source cells yourself. Matching profile labels and counts alone cannot establish that the same cells contributed.</p>
 </section>
 <section id="compare-an-intervention">
 <h2>Compare an intervention<a class="headerlink" href="#compare-an-intervention" title="Link to this heading">¶</a></h2>
@@ -605,6 +642,10 @@ The <code class="docutils literal notranslate"><span class="pre">examples/compar
 </section>
 <section id="reproduce-and-share">
 <h2>Reproduce and share<a class="headerlink" href="#reproduce-and-share" title="Link to this heading">¶</a></h2>
+<p>Try the <a class="reference internal" href="configuration.html#a-grouped-study"><span class="std std-ref">minimal study file</span></a> on simulated
+data. For the commands below, adapt <code class="docutils literal notranslate"><span class="pre">examples/study.yaml</span></code> to the columns in
+<code class="docutils literal notranslate"><span class="pre">cells.h5ad</span></code> and save it next to the data as <code class="docutils literal notranslate"><span class="pre">study.yaml</span></code>. The last two
+commands require a second cohort with independent animal IDs.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>catalog
 clocksmith<span class="w"> </span>inspect<span class="w"> </span>cells.h5ad
 clocksmith<span class="w"> </span>study<span class="w"> </span>study.yaml<span class="w"> </span>--dry-run
@@ -615,7 +656,11 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
 clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<span class="w"> </span>independent.h5ad<span class="w"> </span>--sample<span class="w"> </span>animal<span class="w"> </span>--validate
 </pre></div>
 </div>
-<p>Copy <code class="docutils literal notranslate"><span class="pre">examples/study.yaml</span></code> next to the data and adjust the fields. File paths in a plan resolve relative to its location. The same study runs from <code class="docutils literal notranslate"><span class="pre">cs.run_study(&quot;study.yaml&quot;)</span></code>. Resume from the same file in the same environment. To regenerate a study from a saved plan use <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">study</span> <span class="pre">results/study/study.yaml</span></code>. In-memory studies need an equivalent source via <code class="docutils literal notranslate"><span class="pre">--data</span></code> or the original Python construction. Register custom factories in Python first.</p>
+<p>In Python, use <code class="docutils literal notranslate"><span class="pre">cs.read_plan(&quot;study.yaml&quot;).preview()</span></code> to check the queue and
+<code class="docutils literal notranslate"><span class="pre">cs.run_study(&quot;study.yaml&quot;)</span></code> to run it. Resume from the same file in the same
+environment. To rerun the saved plan, use <code class="docutils literal notranslate"><span class="pre">clocksmith</span> <span class="pre">study</span> <span class="pre">results/study/study.yaml</span></code>.
+In-memory studies need an equivalent source via <code class="docutils literal notranslate"><span class="pre">--data</span></code> or the original
+Python construction. Register custom factories in Python first.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -719,7 +764,8 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
 </ul>
 </li>
 <li><a class="reference internal" href="#compare-fixed-models">Compare fixed models</a><ul>
-<li><a class="reference internal" href="#three-experiments-worth-trying">Three experiments worth trying</a></li>
+<li><a class="reference internal" href="#compare-individual-cells-with-pseudobulk">Compare individual cells with pseudobulk</a></li>
+<li><a class="reference internal" href="#other-experiments">Other experiments</a></li>
 <li><a class="reference internal" href="#check-what-explains-the-score">Check what explains the score</a></li>
 <li><a class="reference internal" href="#record-tuning-folds">Record tuning folds</a></li>
 <li><a class="reference internal" href="#compare-gene-rankings-under-one-change-at-a-time">Compare gene rankings under one change at a time</a></li>
@@ -744,7 +790,7 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
+</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

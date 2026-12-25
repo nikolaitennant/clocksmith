@@ -293,6 +293,11 @@
 </section>
 <section id="save-a-complete-model">
 <h2>Save a complete model<a class="headerlink" href="#save-a-complete-model" title="Link to this heading">¶</a></h2>
+<p>Before sharing an archive, compare its predictions with the original fit on
+the same inputs. Older scikit-learn models can use multiclass one-vs-rest
+or binary multinomial probabilities. The numerical archive cannot represent
+those rules, so export stops for those fits. If you already shared one,
+check the class probabilities against the original run before using it again.</p>
 <p>Below, the model family is fixed in advance. The clock averages the saved fold fits. A separate training cohort is required for model selection if the final evaluation cohort must stay untouched.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fit</span> <span class="o">=</span> <span class="n">study</span><span class="o">.</span><span class="n">bulk</span><span class="p">()</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span><span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
                              <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/brain-study&quot;</span><span class="p">)</span>
@@ -774,7 +779,7 @@ data. Keep it fixed when you score the new samples.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
+</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -318,7 +318,8 @@
 <span class="n">choices</span><span class="o">.</span><span class="n">panels</span>
 </pre></div>
 </div>
-<p>For multiple SHAP runs use a mapping such as <code class="docutils literal notranslate"><span class="pre">{&quot;SHAP&quot;:</span> <span class="pre">{&quot;seed1&quot;:</span> <span class="pre">run_a,</span> <span class="pre">&quot;seed2&quot;:</span> <span class="pre">run_b}}</span></code>. Use the same background and probe cells across seeds. Supply nonnegative importances, taking absolute values before averaging across outputs. Compare methods over genes detected at either source endpoint and present in every supplied ranking. The <code class="docutils literal notranslate"><span class="pre">absolute_change</span></code> list selects the largest absolute differences in mean expression between the first and last source ages. Ties use gene ID order. The consensus for a method uses the mean rank over fits. See <code class="docutils literal notranslate"><span class="pre">choices.stability</span></code> for the number of times a gene reached the top list.</p>
+<p>For multiple SHAP runs use a mapping such as <code class="docutils literal notranslate"><span class="pre">{&quot;SHAP&quot;:</span> <span class="pre">{&quot;seed1&quot;:</span> <span class="pre">run_a,</span> <span class="pre">&quot;seed2&quot;:</span> <span class="pre">run_b}}</span></code>. Use the same background and probe cells across seeds. Supply nonnegative importances, taking absolute values before averaging across outputs.</p>
+<p>The comparison includes genes detected at either source endpoint and present in every ranking. The <code class="docutils literal notranslate"><span class="pre">absolute_change</span></code> panel uses the largest absolute differences in mean expression between the first and last source ages. Tied genes share their average rank. Each method’s consensus uses the mean rank over fits. Choose a cutoff that keeps ties together in each fit and in the consensus. See <code class="docutils literal notranslate"><span class="pre">choices.stability</span></code> for the number of times a gene reached the top list.</p>
 <p>Record the lists, sample definition, age windows, minimum coverage and planned checks before inspecting the target. A change after inspection makes the new comparison exploratory. A fresh cohort is needed for confirmation.</p>
 </section>
 <section id="test-the-fixed-lists">
@@ -429,7 +430,7 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7fa25fa2"></script>
+</div><script src="../_static/documentation_options.js?v=dbdadbbb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
