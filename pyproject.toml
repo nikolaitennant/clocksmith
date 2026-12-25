@@ -113,6 +113,10 @@ dev = [
     "clocksmith[xgboost,shap,tune]",
 ]
 
+[tool.uv]
+# Hatch derives the installed version from both the current commit and its tags.
+cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
+
 # The documentation toolchain needs a newer interpreter than the library.
 [tool.uv.dependency-groups]
 docs = {requires-python = ">=3.13"}

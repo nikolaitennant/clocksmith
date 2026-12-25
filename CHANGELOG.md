@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Refresh the version in editable installs when `uv sync` sees a new commit or tag.
 - Use `age_errors(compare_shared=True, by="site")` to check whether individual
   estimates improve on one shared prediction per site.
 - Fit ordinary least squares with `linear` and `task="regression"`. Existing
