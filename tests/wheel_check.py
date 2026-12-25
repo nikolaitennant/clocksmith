@@ -83,7 +83,13 @@ def installed_test() -> None:
 
     # Two cells from a single animal count once. An age on a cut starts the next band.
     readings = pd.DataFrame(
-        {"animal": ["a", "a", "b", "c"], "age": [3, 3, 5, 10], "predicted": [1, 3, 8, 9]}
+        {
+            "animal": ["a", "a", "b", "c"],
+            "age": [3, 3, 5, 10],
+            "predicted": [1, 3, 8, 9],
+            "site": ["west", "west", "west", "east"],
+            "batch": [1, 1, 1, 1],
+        }
     )
     transfer = cs.import_predictions(
         readings, sample="animal", target="age", units="months", provenance="simulation"
@@ -95,6 +101,9 @@ def installed_test() -> None:
     shared = transfer.age_errors(cuts=[10], compare_shared=True)
     np.testing.assert_allclose(shared.shared_prediction, [19 / 3, 19 / 3])
     np.testing.assert_allclose(shared.mae_saved, [1 / 3, 8 / 3])
+    joint = transfer.age_errors(by=["site", "batch"], compare_shared=True)
+    assert joint.set_index("site").samples.to_dict() == {"east": 1, "west": 2}
+    assert joint.set_index("site").shared_prediction.to_dict() == {"east": 9, "west": 5}
 
     # Exercise the installed package with freshly resolved pandas and the bundled chart.
     def cohort(seed: int) -> cs.AgeTrajectory:

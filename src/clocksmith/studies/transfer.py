@@ -25,6 +25,19 @@ from .query import check_folds, check_roles, prepare_query, sample_overlap
 from .study import prediction_field
 
 
+def _group_columns(by: str | Sequence[str] | None) -> Sequence[str]:
+    if by is None:
+        return ()
+    if not isinstance(by, Sequence) or len(by) == 0:
+        raise DataError("Supply one or more grouping column names or leave by unset")
+    groups = (by,) if isinstance(by, str) else tuple(by)
+    if any(not isinstance(name, str) or not name.strip() for name in groups):
+        raise DataError("Use non-empty grouping column names")
+    if len(set(groups)) != len(groups):
+        raise DataError("Use each grouping column only once")
+    return groups
+
+
 @dataclass
 class TransferResult:
     """A scored cohort with identity, provenance and comparison tables."""
@@ -66,7 +79,7 @@ class TransferResult:
         self,
         *,
         cuts: Sequence[float] = (),
-        by: str | None = None,
+        by: str | Sequence[str] | None = None,
         sample: str | None = None,
         compare_shared: bool = False,
     ) -> pd.DataFrame:
@@ -75,7 +88,9 @@ class TransferResult:
         Average predictions within each sample first. Positive mean error
         means estimates were too old. Split by observed age with increasing
         cut points in the target units. A value equal to a cut starts the next
-        band. Optionally group by one sample annotation, such as a study site.
+        band. Group by a sample annotation or a combination such as
+        ``by=["site", "batch"]``. One annotation gives a ``group`` column.
+        Multiple annotations keep their names and form joint groups.
 
         With ``compare_shared=True``, assign each sample the mean prediction
         for its group (or the whole cohort) before applying age cuts.
@@ -89,14 +104,17 @@ class TransferResult:
         from .calibration import grouped_errors
 
         key = self._sample(sample)
-        if compare_shared and by is not None and (by in (self.target, key) or prediction_field(by)):
+        groups = _group_columns(by)
+        if compare_shared and any(
+            name in (self.target, key) or prediction_field(name) for name in groups
+        ):
             raise DataError(
                 "Use a group such as study site for the shared prediction. "
                 "Use cuts to report errors by observed age."
             )
         check_folds(self.predictions, key)
         units = sample_scores(self.predictions, self.target, key)
-        return grouped_errors(units, self.predictions, key, cuts, by, compare_shared)
+        return grouped_errors(units, self.predictions, key, cuts, groups, compare_shared)
 
     def _validation_tables(self) -> dict[str, pd.DataFrame]:
         samples = sample_scores(self.predictions, self.target, self._sample(None))

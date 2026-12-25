@@ -319,6 +319,43 @@ Choose the study population and sites before examining errors. With
 each site. Filtering the input to older animals first would change that
 reference and answer a different question.
 
+### Could the clock be recognising a batch?
+
+Two sites might both have a batch labelled `1`. Keep the site and batch
+together when they identify a processing group. On the development branch
+after 0.4.1, pass both names to `by`.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+data = pd.DataFrame({
+    "donor": list("abcdefgh"),
+    "site": ["west"] * 4 + ["east"] * 4,
+    "batch": [1, 1, 2, 2] * 2,
+    "age": [30, 40, 70, 80, 70, 80, 30, 40],
+    "predicted": [35, 35, 75, 75, 75, 75, 35, 35],
+})
+result = cs.import_predictions(
+    data, sample="donor", target="age", units="years", provenance="simulation",
+)
+print(result.age_errors(by="site", compare_shared=True))
+print(result.age_errors(by=["site", "batch"], compare_shared=True))
+```
+
+At both sites, the clock misses by 5 years on average. Giving everyone at
+the site the same estimate of 55 misses by 20 years. The apparent 15-year
+saving disappears within batches. The two donors in each batch received
+identical predictions.
+
+With one grouping column the result uses `group`. With several, the
+result keeps their names. Each donor must have one value for each field.
+A group of one gives zero savings by construction. With age cuts, add
+`samples` across the group's age bands to find how many donors set its
+reference. A single donor in one band can still be compared with that
+larger group. When combining rows, weight each row by its sample count.
+Check that ages vary enough within each group to assess the clock.
+
 ## Check whether calibration helps
 
 A curve can appear accurate if it drops difficult samples. Use a separate cohort of known controls to check how often a calibration returns an estimate. With a collection date per animal, exclude all animals from the same date together.

@@ -131,6 +131,83 @@ def test_shared_prediction_counts_each_donor_once_before_cutting_by_age():
     assert one.mae_saved.item() == 0
 
 
+def test_batch_averages_can_beat_both_a_training_age_and_a_site_average():
+    data = pd.DataFrame(
+        {
+            "donor": list("abcdefgh"),
+            "site": ["a"] * 4 + ["b"] * 4,
+            "batch": [1, 1, 2, 2] * 2,
+            "age": [30, 40, 70, 80, 70, 80, 30, 40],
+            "predicted": [35, 35, 75, 75, 75, 75, 35, 35],
+        }
+    )
+    result = readings(data)
+    assert (data.age - 55).abs().mean() == 20
+    for column in ("site", "batch"):
+        assert result.age_errors(by=column, compare_shared=True).mae_saved.eq(15).all()
+
+    joint = result.age_errors(by=["site", "batch"], compare_shared=True)
+    assert joint.columns[:2].tolist() == ["site", "batch"]
+    assert joint.samples.tolist() == [2, 2, 2, 2]
+    assert joint.mae.eq(5).all()
+    assert joint.shared_prediction.tolist() == [35, 75, 75, 35]
+    assert joint.mae_saved.eq(0).all()
+
+
+def test_joint_groups_preserve_donor_weights_and_do_not_join_labels_as_text():
+    # The first two (site, batch) pairs would both become "a-b-c".
+    data = example().assign(
+        site=["a-b", "a-b", "a", "a-b", "a"],
+        batch=["c", "c", "b-c", "c", "b-c"],
+        predicted=[10, 30, 32, 40, 60],
+    )
+    data["batch"] = pd.Categorical(data.batch, categories=["b-c", "c", "unused"])
+    data["predicted"] = data.predicted.astype(np.float32)
+    report = readings(data).age_errors(by=["site", "batch"], cuts=[40], compare_shared=True)
+    assert report.samples.tolist() == [1, 1, 1, 1]
+    assert report.shared_prediction.tolist() == [46, 46, 30, 30]
+    assert report.mae_saved.tolist() == [14, 14, 10, 10]
+    other = readings(data.iloc[::-1]).age_errors(
+        by=("site", "batch"), cuts=[40], compare_shared=True
+    )
+    pd.testing.assert_frame_equal(report, other)
+    plain = readings(data).age_errors(by=["site", "batch"], cuts=[40])
+    pd.testing.assert_frame_equal(report[plain.columns], plain)
+    pd.testing.assert_frame_equal(
+        readings(data).age_errors(by=["site"]), readings(data).age_errors(by="site")
+    )
+
+
+def test_one_donor_in_a_band_can_still_belong_to_a_larger_batch():
+    data = example().assign(batch=[1, 1, 1, 1, 2], predicted=[10, 30, 32, 40, 60])
+    report = readings(data).age_errors(by=["site", "batch"], cuts=[40], compare_shared=True)
+    assert report.samples.tolist() == [1, 1, 1, 1]
+    # The two age bands at site a share a reference. Site b has two singleton batches.
+    assert report.shared_prediction.tolist() == [30, 30, 32, 60]
+    assert report.mae_saved.tolist() == [10, 10, 0, 0]
+
+
+@pytest.mark.parametrize("by", [[], ["site", "site"], ["site", " "], ["site", None], 1])
+def test_invalid_grouping_columns(by):
+    with pytest.raises(cs.DataError, match="grouping column"):
+        readings(example()).age_errors(by=by)
+
+
+def test_all_grouping_columns_require_independent_complete_sample_labels():
+    data = example().assign(batch=["x", "y", "z", "z", "y"], mae_saved=0)
+    for name in ["age", "predicted", "expected_age", "donor"]:
+        with pytest.raises(cs.DataError, match="site"):
+            readings(data).age_errors(by=["site", name], compare_shared=True)
+    with pytest.raises(cs.DataError, match="one 'batch'"):
+        readings(data).age_errors(by=["site", "batch"])
+    with pytest.raises(cs.DataError, match="complete"):
+        readings(data.assign(batch=None)).age_errors(by=["site", "batch"])
+    with pytest.raises(cs.DataError, match="missing"):
+        readings(data).age_errors(by=["site", "unknown"])
+    with pytest.raises(cs.DataError, match="Rename"):
+        readings(data).age_errors(by=["site", "mae_saved"], compare_shared=True)
+
+
 def test_ordering_and_absolute_error_are_different_questions():
     data = example().iloc[[0, 2]].copy()
     # Correct order, but both predictions are below both actual ages.

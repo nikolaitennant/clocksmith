@@ -35,7 +35,7 @@ def grouped_errors(
     predictions: pd.DataFrame,
     sample: str,
     cuts: Sequence[float],
-    by: str | None,
+    groups: Sequence[str],
     compare_shared: bool,
 ) -> pd.DataFrame:
     """Group the per-sample readings without reweighting samples by cell count."""
@@ -46,16 +46,16 @@ def grouped_errors(
     numeric = values[["observed", "estimate", "error"]].to_numpy(dtype=float, na_value=np.nan)
     if not np.isfinite(numeric).all():
         raise DataError("Age errors require finite ages and estimates")
-    keys = []
-    if by is not None:
-        if by not in predictions:
-            raise DataError(f"Grouping column {by!r} is missing")
-        group = checked_ids(predictions[by], "group labels")
+    # Temporary keys keep annotations such as "estimate" separate from the readings.
+    keys = [f"_group_{i}" for i in range(len(groups))]
+    for key, column in zip(keys, groups, strict=True):
+        if column not in predictions:
+            raise DataError(f"Grouping column {column!r} is missing")
+        group = checked_ids(predictions[column], "group labels")
         labels = group.groupby(predictions[sample].astype(str))
         if labels.nunique().ne(1).any():
-            raise DataError(f"Each sample needs one {by!r} value")
-        values["group"] = labels.first()
-        keys.append("group")
+            raise DataError(f"Each sample needs one {column!r} value")
+        values[key] = labels.first()
     metrics = {
         "samples": ("estimate", "size"),
         "mean_age": ("observed", "mean"),
@@ -67,17 +67,25 @@ def grouped_errors(
         # Use one estimate per sample. Observed age bands must never set the reference.
         estimates = values.estimate.astype(float)
         values["shared"] = (
-            estimates.mean() if by is None else estimates.groupby(values["group"]).transform("mean")
+            estimates.groupby([values[key] for key in keys], observed=True).transform("mean")
+            if keys
+            else estimates.mean()
         )
         values["shared_error"] = (values.shared - values.observed).abs()
         metrics["shared_prediction"] = ("shared", "first")
         metrics["shared_mae"] = ("shared_error", "mean")
+    names = ["group"] if len(groups) == 1 else list(groups)
+    reserved = {"age_band", *metrics}
+    if compare_shared:
+        reserved.add("mae_saved")
+    for name in names:
+        if name in reserved:
+            raise DataError(f"Rename grouping column {name!r} to avoid an age report field")
     values["age_band"] = pd.cut(values.observed, _age_bands(cuts))
-    keys.append("age_band")
-    result = values.groupby(keys, observed=True, as_index=False).agg(**metrics)
+    result = values.groupby([*keys, "age_band"], observed=True, as_index=False).agg(**metrics)
     if compare_shared:
         result["mae_saved"] = result.shared_mae - result.mae
-    return result
+    return result.rename(columns=dict(zip(keys, names, strict=True)))
 
 
 def _fit_controls(train: pd.DataFrame, held: pd.DataFrame) -> pd.DataFrame:
