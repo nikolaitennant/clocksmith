@@ -92,6 +92,9 @@ def installed_test() -> None:
     assert bands.samples.tolist() == [2, 1]
     np.testing.assert_allclose(bands.mean_error, [1, -1])
     np.testing.assert_allclose(bands.mae, [2, 1])
+    shared = transfer.age_errors(cuts=[10], compare_shared=True)
+    np.testing.assert_allclose(shared.shared_prediction, [19 / 3, 19 / 3])
+    np.testing.assert_allclose(shared.mae_saved, [1 / 3, 8 / 3])
 
     # Exercise the installed package with freshly resolved pandas and the bundled chart.
     def cohort(seed: int) -> cs.AgeTrajectory:

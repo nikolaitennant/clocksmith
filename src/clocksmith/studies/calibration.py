@@ -36,6 +36,7 @@ def grouped_errors(
     sample: str,
     cuts: Sequence[float],
     by: str | None,
+    compare_shared: bool,
 ) -> pd.DataFrame:
     """Group the per-sample readings without reweighting samples by cell count."""
     if units.empty or "error" not in units:
@@ -55,15 +56,28 @@ def grouped_errors(
             raise DataError(f"Each sample needs one {by!r} value")
         values["group"] = labels.first()
         keys.append("group")
+    metrics = {
+        "samples": ("estimate", "size"),
+        "mean_age": ("observed", "mean"),
+        "mean_prediction": ("estimate", "mean"),
+        "mean_error": ("error", "mean"),
+        "mae": ("mae", "mean"),
+    }
+    if compare_shared:
+        # Use one estimate per sample. Observed age bands must never set the reference.
+        estimates = values.estimate.astype(float)
+        values["shared"] = (
+            estimates.mean() if by is None else estimates.groupby(values["group"]).transform("mean")
+        )
+        values["shared_error"] = (values.shared - values.observed).abs()
+        metrics["shared_prediction"] = ("shared", "first")
+        metrics["shared_mae"] = ("shared_error", "mean")
     values["age_band"] = pd.cut(values.observed, _age_bands(cuts))
     keys.append("age_band")
-    return values.groupby(keys, observed=True, as_index=False).agg(
-        samples=("estimate", "size"),
-        mean_age=("observed", "mean"),
-        mean_prediction=("estimate", "mean"),
-        mean_error=("error", "mean"),
-        mae=("mae", "mean"),
-    )
+    result = values.groupby(keys, observed=True, as_index=False).agg(**metrics)
+    if compare_shared:
+        result["mae_saved"] = result.shared_mae - result.mae
+    return result
 
 
 def _fit_controls(train: pd.DataFrame, held: pd.DataFrame) -> pd.DataFrame:

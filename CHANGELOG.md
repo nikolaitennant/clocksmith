@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use `age_errors(compare_shared=True, by="site")` to check whether individual
+  estimates improve on one shared prediction per site.
 - Fit ordinary least squares with `linear` and `task="regression"`. Existing
   regression studies using `logistic` still work.
 - Pass completed grouped studies to `compare_clocks` to compare held-out

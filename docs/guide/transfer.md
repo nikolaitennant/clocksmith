@@ -269,6 +269,56 @@ The summary leaves predictions unchanged. An age trend in the
 errors can arise when predictions cluster toward the center of the age
 range. It does not establish faster or slower biological aging.
 
+## Does the clock recognise the site?
+
+Imagine two sites with animals aged 4 and 6 months at one site, and 14
+and 16 months at the other. A clock that always predicts 5 at the first
+site and 15 at the second misses by just one month on average. It gives
+the same age to both animals at each site.
+
+**On the development branch after 0.4.1**, use `compare_shared=True` to
+check how much individual estimates help within each site. With 0.4.1,
+apply the [shared prediction calculation](#do-individual-predictions-help)
+separately to each site's samples.
+
+```python
+import pandas as pd
+import clocksmith as cs
+
+estimates = pd.DataFrame({
+    "animal": ["a", "b", "c", "d"],
+    "site": ["west", "west", "east", "east"],
+    "age": [4, 6, 14, 16],
+    "predicted": [5, 5, 15, 15],
+})
+result = cs.import_predictions(
+    estimates, sample="animal", target="age", units="months", provenance="simulation",
+)
+print(result.age_errors(compare_shared=True))
+print(result.age_errors(by="site", compare_shared=True))
+```
+
+| Reference | Shared prediction | Shared error | Clock error | Error saved |
+|---|---:|---:|---:|---:|
+| All animals | 10 | 5 | 1 | 4 |
+| West | 5 | 1 | 1 | 0 |
+| East | 15 | 1 | 1 | 0 |
+
+All values are in months. A positive `mae_saved` means individual estimates
+reduced mean absolute error compared with the shared prediction. The apparent
+four-month advantage disappears within sites.
+
+Check `mean_error` alongside `mae_saved`. Suppose the true ages are 20 and
+30 months and the clock predicts 5 and 15. It gets the order right. Yet
+the individual estimates and a shared guess of 10 both miss by 15 months
+on average. Zero savings alone cannot tell you whether the clock can rank
+animals by age.
+
+Choose the study population and sites before examining errors. With
+`cuts=[6, 12]`, the shared prediction stays fixed across age bands within
+each site. Filtering the input to older animals first would change that
+reference and answer a different question.
+
 ## Check whether calibration helps
 
 A curve can appear accurate if it drops difficult samples. Use a separate cohort of known controls to check how often a calibration returns an estimate. With a collection date per animal, exclude all animals from the same date together.

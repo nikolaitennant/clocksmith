@@ -22,6 +22,7 @@ from .combine import bootstrap_deltas, combine, probability_columns, sample_scor
 from .engine import Benchmark
 from .inputs import Source
 from .query import check_folds, check_roles, prepare_query, sample_overlap
+from .study import prediction_field
 
 
 @dataclass
@@ -67,6 +68,7 @@ class TransferResult:
         cuts: Sequence[float] = (),
         by: str | None = None,
         sample: str | None = None,
+        compare_shared: bool = False,
     ) -> pd.DataFrame:
         """Summarize signed and absolute age errors with one vote per sample.
 
@@ -75,15 +77,26 @@ class TransferResult:
         cut points in the target units. A value equal to a cut starts the next
         band. Optionally group by one sample annotation, such as a study site.
 
+        With ``compare_shared=True``, assign each sample the mean prediction
+        for its group (or the whole cohort) before applying age cuts.
+        ``shared_mae`` measures error for that shared prediction. Positive
+        ``mae_saved`` means individual estimates reduced absolute error.
+        This retrospective comparison depends on the samples being evaluated.
+
         Only occupied groups are returned. No model or age correction is fit.
         For numeric age classes, estimates are probability-weighted ages.
         """
         from .calibration import grouped_errors
 
         key = self._sample(sample)
+        if compare_shared and by is not None and (by in (self.target, key) or prediction_field(by)):
+            raise DataError(
+                "Use a group such as study site for the shared prediction. "
+                "Use cuts to report errors by observed age."
+            )
         check_folds(self.predictions, key)
         units = sample_scores(self.predictions, self.target, key)
-        return grouped_errors(units, self.predictions, key, cuts, by)
+        return grouped_errors(units, self.predictions, key, cuts, by, compare_shared)
 
     def _validation_tables(self) -> dict[str, pd.DataFrame]:
         samples = sample_scores(self.predictions, self.target, self._sample(None))

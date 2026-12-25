@@ -95,6 +95,58 @@ def test_error_cancellation_and_group_boundaries():
     pd.testing.assert_frame_equal(stratified, other)
 
 
+def test_group_membership_alone_can_look_predictive():
+    table = pd.DataFrame(
+        {
+            "donor": ["a", "b", "c", "d"],
+            "site": ["west", "west", "east", "east"],
+            "age": [4, 6, 14, 16],
+            "predicted": [5, 5, 15, 15],
+        }
+    )
+    clock = readings(table)
+    assert "mae_saved" not in clock.age_errors()
+    pooled = clock.age_errors(compare_shared=True)
+    assert pooled.shared_prediction.item() == 10
+    assert pooled.shared_mae.item() == 5
+    assert pooled.mae_saved.item() == 4
+    sites = clock.age_errors(by="site", compare_shared=True).set_index("group")
+    assert sites.shared_prediction.to_dict() == {"west": 5, "east": 15}
+    assert sites.mae_saved.eq(0).all()
+
+
+def test_shared_prediction_counts_each_donor_once_before_cutting_by_age():
+    table = example().assign(predicted=[10, 30, 32, 40, 60])
+    # Site a contains donors with two and one cells, averaging 20 and 40.
+    # Site b contains donors averaging 32 and 60.
+    clock = readings(table)
+    report = clock.age_errors(by="site", cuts=[40], compare_shared=True)
+    assert report.shared_prediction.tolist() == [30, 30, 46, 46]
+    assert report.shared_mae.tolist() == [10, 10, 16, 14]
+    assert report.mae_saved.tolist() == [10, 10, 14, 14]
+    other = readings(table.iloc[::-1]).age_errors(by="site", cuts=[40], compare_shared=True)
+    pd.testing.assert_frame_equal(report, other)
+    one = readings(table.iloc[:2]).age_errors(compare_shared=True)
+    assert one.shared_prediction.item() == 20
+    assert one.mae_saved.item() == 0
+
+
+def test_ordering_and_absolute_error_are_different_questions():
+    data = example().iloc[[0, 2]].copy()
+    # Correct order, but both predictions are below both actual ages.
+    result = readings(data.assign(predicted=[5, 15])).age_errors(compare_shared=True)
+    assert result.mae.item() == 15
+    assert result.mae_saved.item() == 0
+    reversed_order = readings(data.assign(predicted=[30, 20])).age_errors(compare_shared=True)
+    assert reversed_order.mae_saved.item() == -5
+
+
+@pytest.mark.parametrize("column", ["age", "donor", "predicted"])
+def test_shared_reference_requires_independent_groups(column):
+    with pytest.raises(cs.DataError, match="site"):
+        readings(example()).age_errors(by=column, compare_shared=True)
+
+
 @pytest.mark.parametrize("cuts", [[1, 1], [3, 2], [np.inf], [np.nan], [True], "123", [[1]]])
 def test_bad_boundaries(cuts):
     with pytest.raises(cs.DataError, match="cut"):
@@ -125,6 +177,9 @@ def test_probability_weighted_numeric_age_only():
     )
     summary = readings(data, ["10", "20"]).age_errors(cuts=[20])
     np.testing.assert_allclose(summary.mean_error, [2, -1])
+    shared = readings(data, ["10", "20"]).age_errors(cuts=[20], compare_shared=True)
+    np.testing.assert_allclose(shared.shared_prediction, [15.5, 15.5])
+    np.testing.assert_allclose(shared.mae_saved, [3.5, 3.5])
     nonnumeric = data.rename(
         columns={"probability_10": "probability_young", "probability_20": "probability_old"}
     ).replace({"10": "young", "20": "old"})
