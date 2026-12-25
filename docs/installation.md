@@ -147,7 +147,7 @@ clocksmith init          # writes clocksmith.yaml, the full set of options
 
 ## Install a specific release
 
-For a reproducible study, pin a version with `python -m pip install "clocksmith==0.5.0"`. Include the notebooks with `python -m pip install "clocksmith[lab]==0.5.0"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install ./clocksmith-0.5.0-py3-none-any.whl`.
+For a reproducible study, pin a version with `python -m pip install "clocksmith==0.5.1"`. Include the notebooks with `python -m pip install "clocksmith[lab]==0.5.1"`. You can also download the wheel and checksums from [GitHub Releases](https://github.com/nikolaitennant/clocksmith/releases). In the download folder, run `python -m pip install ./clocksmith-0.5.1-py3-none-any.whl`.
 
 ## For development
 

@@ -2,14 +2,31 @@
 
 ## Unreleased
 
+## 0.5.1
+
+### Who should recheck earlier results?
+
+If several libraries came from one donor, rerun the affected analysis with
+the donor as the sample ID. Rebuild any splits that put one donor in more
+than one group. Save the new results in a separate folder. If a tie crossed
+the cutoff for a gene list, choose a cutoff that keeps tied genes together.
+
+For older multiclass one-vs-rest or binary multinomial logistic exports,
+compare probabilities with the original fit before reuse. Updating Clocksmith
+does not repair an existing archive.
+
+### Changes
+
 - Check donor identity before pooling or testing expression. External
-  validation checks the training ID column even if the query uses a different
-  sample column. Paired comparisons check pooled cell types and counts.
+  validation also checks the original training ID column when available.
+- When Clocksmith pools cells, paired comparisons now check that the same
+  cells contributed to each group. For preaggregated inputs, verify the
+  original cell IDs separately.
 - Give tied genes their average rank. Withhold overlap statistics when ties
   cross the cutoff and reject ambiguous fixed panels. Check nonnegative
   importance values before averaging over outputs.
-- Stop numerical export of older logistic fits whose probability rule would
-  change in the archive. Existing archives are unchanged.
+- Refuse numerical export when a logistic model's probability rule would
+  change in the archive.
 - Add a runnable grouped study configuration and show how to pair cell and
   pseudobulk errors by animal.
 - Group gene analysis, batch correction, clock archives, reports and
