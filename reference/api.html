@@ -2798,7 +2798,10 @@ No credentials, downloaded Python factories or training rosters are required.</p
 <dl class="py function">
 <dt class="sig sig-object py" id="clocksmith.compare_clocks">
 <span class="sig-prename descclassname"><span class="pre">clocksmith.</span></span><span class="sig-name descname"><span class="pre">compare_clocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeats</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clocksmith.compare_clocks" title="Link to this definition">¶</a></dt>
-<dd><p>Compare fixed clocks on identical held-out observations and samples.</p>
+<dd><p>Compare clocks on identical held-out observations and samples.</p>
+<p>Supply one grouped benchmark per fixed recipe, or predictions for the
+same external cohort. A multi-model benchmark contributes the predictions
+of the validation winner in each fold. Its score measures model selection.</p>
 <p>The primary metric is accuracy per sample for classification and absolute
 error of each sample mean for regression. Delta is the equal-sample average
 of candidate minus reference. Positive favors higher accuracy and negative
@@ -2807,7 +2810,7 @@ They assume independent samples and cannot validate training provenance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>results</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="#clocksmith.TransferResult" title="clocksmith.studies.transfer.TransferResult"><em>TransferResult</em></a><em>]</em>)</p></li>
+<li><p><strong>results</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><em>Mapping</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="#clocksmith.TransferResult" title="clocksmith.studies.transfer.TransferResult"><em>TransferResult</em></a><em> | </em><a class="reference internal" href="#clocksmith.Benchmark" title="clocksmith.studies.engine.Benchmark"><em>Benchmark</em></a><em>]</em>)</p></li>
 <li><p><strong>reference</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
 <li><p><strong>repeats</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
@@ -3246,7 +3249,7 @@ with no guarantee for a subgroup or a change of population.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=aa0f91e2"></script>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

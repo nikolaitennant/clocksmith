@@ -279,6 +279,15 @@ that is not always biology. If every nucleus of one age was sequenced in one
 run, the run identifies the age, and no amount of held-out accuracy will tell
 you so. This page lists the checks clocksmith provides, in the order to run
 them.</p>
+<section id="if-you-ran-a-grouped-study">
+<h2>If you ran a grouped study<a class="headerlink" href="#if-you-ran-a-grouped-study" title="Link to this heading">¶</a></h2>
+<p>Open the study’s <code class="docutils literal notranslate"><span class="pre">index.html</span></code>. Check <code class="docutils literal notranslate"><span class="pre">splits.csv</span></code> to see which donors
+were held out, <code class="docutils literal notranslate"><span class="pre">samples.csv</span></code> for individual errors and <code class="docutils literal notranslate"><span class="pre">controls.csv</span></code>
+for the predictor named <code class="docutils literal notranslate"><span class="pre">depth</span></code>. The <a class="reference internal" href="../quickstart.html"><span class="std std-doc">quick start</span></a>
+shows how to interpret that comparison. When libraries share a donor,
+keep them together with <code class="docutils literal notranslate"><span class="pre">sample=&quot;donor_id&quot;</span></code> in <code class="docutils literal notranslate"><span class="pre">cs.prepare</span></code>.</p>
+<p>The commands below cover data checks and individual training runs.</p>
+</section>
 <section id="look-for-confounders">
 <span id="1-look-for-confounders"></span><h2>1. Look for confounders<a class="headerlink" href="#look-for-confounders" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>clocksmith<span class="w"> </span>check<span class="w"> </span>cells.h5ad<span class="w"> </span>--sample<span class="w"> </span>library<span class="w"> </span>--batch<span class="w"> </span>dataset<span class="w"> </span>--group-by<span class="w"> </span>genotype<span class="w"> </span>sex
@@ -348,7 +357,7 @@ per class, since depth differences are the commonest technical giveaway.</p>
 </section>
 <section id="compare-against-predictors-that-know-no-biology">
 <span id="2-compare-against-predictors-that-know-no-biology"></span><h2>2. Compare against predictors that know no biology<a class="headerlink" href="#compare-against-predictors-that-know-no-biology" title="Link to this heading">¶</a></h2>
-<p>Every evaluation writes baselines into <code class="docutils literal notranslate"><span class="pre">metrics.json</span></code> (see
+<p>Single-run evaluation writes baselines into <code class="docutils literal notranslate"><span class="pre">metrics.json</span></code> (see
 <a class="reference internal" href="evaluation.html"><span class="std std-doc">Evaluation</span></a>). The one to watch is <code class="docutils literal notranslate"><span class="pre">sequencing_depth</span></code>. If a model that
 sees only total counts and genes detected beats the majority-class baseline
 by a wide margin, depth is doing part of the work, and the clock’s own score
@@ -372,7 +381,9 @@ not.</p>
 <span id="4-test-on-libraries-the-model-has-not-seen"></span><h2>4. Test on libraries the model has not seen<a class="headerlink" href="#test-on-libraries-the-model-has-not-seen" title="Link to this heading">¶</a></h2>
 <p>With a random holdout, the evaluation nuclei come from the same libraries
 (and the same animals) as the training nuclei, so a model can score well by
-recognising libraries. A grouped holdout removes that route:</p>
+recognising libraries. Choose the independent unit for the question.
+Use <code class="docutils literal notranslate"><span class="pre">group_by:</span> <span class="pre">donor_id</span></code> to test new donors. For a test of unseen libraries
+where the same animal does not contribute to multiple libraries, use</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">holdout</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">stratify_by</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">age</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">sex</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">group_by</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">library</span>
@@ -449,6 +460,7 @@ clocksmith<span class="w"> </span>train<span class="w"> </span>-s<span class="w"
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Checking what a clock has learned</a><ul>
+<li><a class="reference internal" href="#if-you-ran-a-grouped-study">If you ran a grouped study</a></li>
 <li><a class="reference internal" href="#look-for-confounders">1. Look for confounders</a></li>
 <li><a class="reference internal" href="#compare-against-predictors-that-know-no-biology">2. Compare against predictors that know no biology</a></li>
 <li><a class="reference internal" href="#take-the-confounder-out-and-see-what-is-left">3. Take the confounder out and see what is left</a></li>
@@ -465,7 +477,7 @@ clocksmith<span class="w"> </span>train<span class="w"> </span>-s<span class="w"
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=aa0f91e2"></script>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

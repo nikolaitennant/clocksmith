@@ -274,7 +274,7 @@
         <article role="main" id="furo-main-content">
           <section id="models">
 <h1>Models<a class="headerlink" href="#models" title="Link to this heading">¶</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">model.name</span></code> selects one of eleven built-in models. <a class="reference internal" href="studies.html"><span class="std std-doc">Grouped studies</span></a> compare candidates on the same data and split. A row can represent a cell, nucleus or summed sample.</p>
+<p><code class="docutils literal notranslate"><span class="pre">model.name</span></code> selects the estimator. <a class="reference internal" href="studies.html"><span class="std std-doc">Grouped studies</span></a> compare candidates on the same data and split. A row can represent a cell, nucleus or summed sample.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -307,13 +307,16 @@
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ordinal</span></code></p></td>
 <td><p>Fit cumulative thresholds for ordered numeric age classes</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">logistic</span></code></p></td>
-<td><p>Logistic (or linear) regression</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">linear</span></code></p></td>
+<td><p>Ordinary least squares for regression, available on the development branch after 0.4.1</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">random_forest</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">logistic</span></code></p></td>
+<td><p>Logistic classification or the original name for ordinary least squares in regression</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">random_forest</span></code></p></td>
 <td><p>Random forest</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">xgboost</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">xgboost</span></code></p></td>
 <td><p>Gradient-boosted trees (needs the <code class="docutils literal notranslate"><span class="pre">xgboost</span></code> extra)</p></td>
 </tr>
 </tbody>
@@ -321,6 +324,18 @@
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">model.task</span></code> is <code class="docutils literal notranslate"><span class="pre">classification</span></code> (the default; one class per age) or
 <code class="docutils literal notranslate"><span class="pre">regression</span></code> (age as a number).</p>
+<section id="ordinary-linear-regression">
+<h2>Ordinary linear regression<a class="headerlink" href="#ordinary-linear-regression" title="Link to this heading">¶</a></h2>
+<p>To predict a numeric age with no penalty, set <code class="docutils literal notranslate"><span class="pre">task=&quot;regression&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">models=[&quot;linear&quot;]</span></code> in a grouped study. With <strong>Clocksmith 0.4.1</strong>, use
+<code class="docutils literal notranslate"><span class="pre">models=[&quot;logistic&quot;]</span></code> and the same regression task. Both names select
+scikit-learn’s <code class="docutils literal notranslate"><span class="pre">LinearRegression</span></code>. The classifier settings have no effect
+on that fit. For compatibility, <code class="docutils literal notranslate"><span class="pre">models=&quot;all&quot;</span></code> keeps the original name and
+fits ordinary least squares once.</p>
+<p>With more genes than independent training samples, many sets of coefficients
+can fit the same ages. Compare with <a class="reference internal" href="studies.html#compare-fixed-models"><span class="std std-ref">ridge on the same donors</span></a>
+before interpreting individual gene weights.</p>
+</section>
 <section id="cnn">
 <h2><code class="docutils literal notranslate"><span class="pre">cnn</span></code><a class="headerlink" href="#cnn" title="Link to this heading">¶</a></h2>
 <p>Blocks of convolution, batch normalisation, ReLU and max pooling, then dense
@@ -465,6 +480,7 @@ there.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Models</a><ul>
+<li><a class="reference internal" href="#ordinary-linear-regression">Ordinary linear regression</a></li>
 <li><a class="reference internal" href="#cnn"><code class="docutils literal notranslate"><span class="pre">cnn</span></code></a></li>
 <li><a class="reference internal" href="#gene-cnn"><code class="docutils literal notranslate"><span class="pre">gene_cnn</span></code></a></li>
 <li><a class="reference internal" href="#dense-and-gated-networks">Dense and gated networks</a></li>
@@ -482,7 +498,7 @@ there.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=aa0f91e2"></script>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

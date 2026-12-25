@@ -455,6 +455,32 @@ prediction table so the sample summaries agree with the exported readings.</p>
 <p>Decide the error threshold, simple comparator, age ordering and required strata before inspecting results. Report sample-weighted metrics alongside cell-weighted ones. Examine each sex and study separately. If controls fail, stop the treatment analysis and audit gene mapping, missing features, depth and cell composition. Any cohort used to choose a repair becomes development data. Reserve a fresh cohort for the next validation.</p>
 </section>
 </section>
+<section id="do-individual-predictions-help">
+<h2>Do individual predictions help?<a class="headerlink" href="#do-individual-predictions-help" title="Link to this heading">¶</a></h2>
+<p>Suppose your new cohort is older than the training animals. A clock that
+gives every animal the same older age could beat the training median.
+For a regression clock, compare its predictions with assigning everyone
+the mean of its predictions in this cohort.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">samples</span> <span class="o">=</span> <span class="n">test</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">&quot;samples&quot;</span><span class="p">]</span>  <span class="c1"># One row per mouse from clock.validate</span>
+<span class="n">observed</span> <span class="o">=</span> <span class="n">samples</span><span class="p">[</span><span class="s2">&quot;observed&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+<span class="n">estimate</span> <span class="o">=</span> <span class="n">samples</span><span class="p">[</span><span class="s2">&quot;estimate&quot;</span><span class="p">]</span>
+<span class="n">individual_mae</span> <span class="o">=</span> <span class="p">(</span><span class="n">estimate</span> <span class="o">-</span> <span class="n">observed</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="n">shared_mae</span> <span class="o">=</span> <span class="p">(</span><span class="n">estimate</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">observed</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Individual error&quot;</span><span class="p">,</span> <span class="n">individual_mae</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Shared prediction error&quot;</span><span class="p">,</span> <span class="n">shared_mae</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Error saved per mouse&quot;</span><span class="p">,</span> <span class="n">shared_mae</span> <span class="o">-</span> <span class="n">individual_mae</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Positive savings mean the individual estimates reduced absolute error.
+For example, if the clock misses by 4 months and the shared prediction
+misses by 5, the saving is 1 month per mouse. With only one mouse the
+two predictions are identical by construction.</p>
+<p>This is a retrospective check. The shared prediction depends on the mix
+of animals in this cohort. Calculate it before splitting results by
+observed age. For a prospective comparison, fix the reference age in
+advance using independent, comparable controls. Check uncertainty and
+signed errors before interpreting small differences.</p>
+</section>
 <section id="do-errors-cancel-across-ages">
 <h2>Do errors cancel across ages?<a class="headerlink" href="#do-errors-cancel-across-ages" title="Link to this heading">¶</a></h2>
 <p>One mouse estimated six months too old and another six months too young
@@ -590,6 +616,7 @@ range. It does not establish faster or slower biological aging.</p>
 <li><a class="reference internal" href="#score-the-same-inputs">Score the same inputs</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#do-individual-predictions-help">Do individual predictions help?</a></li>
 <li><a class="reference internal" href="#do-errors-cancel-across-ages">Do errors cancel across ages?</a></li>
 <li><a class="reference internal" href="#check-whether-calibration-helps">Check whether calibration helps</a></li>
 <li><a class="reference internal" href="#put-intervals-on-individual-predictions">Put intervals on individual predictions</a></li>
@@ -604,7 +631,7 @@ range. It does not establish faster or slower biological aging.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=aa0f91e2"></script>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

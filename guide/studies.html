@@ -323,7 +323,7 @@
 </tbody>
 </table>
 </div>
-<p>Duplicate IDs, blank IDs and mismatched annotation sets require a decision. Resolve gene aliases against the appropriate genome annotation before fitting. The loader never silently deduplicates or combines features.</p>
+<p>Duplicate IDs, blank IDs and mismatched annotation sets require a decision. For recurring barcodes, include the library in the cell identifier even when multiple libraries come from one donor. Keep the original donor ID for grouping. Resolve gene aliases against the appropriate genome annotation before fitting. The loader never silently deduplicates or combines features.</p>
 </section>
 <section id="choose-a-processing-recipe">
 <h3>Choose a processing recipe<a class="headerlink" href="#choose-a-processing-recipe" title="Link to this heading">¶</a></h3>
@@ -358,8 +358,12 @@
 </section>
 <section id="compare-candidates-fairly">
 <h2>Compare candidates fairly<a class="headerlink" href="#compare-candidates-fairly" title="Link to this heading">¶</a></h2>
+<p>Choose a question first. To get one test score per model, use
+<a class="reference internal" href="#compare-fixed-models">fixed models</a>. To check how well a procedure
+chooses a model for new samples, put the candidates in a single study.
+This example classifies age groups with multiple independent animals in each group.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">models</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">&quot;linear&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;ridge&quot;</span><span class="p">},</span>
+    <span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="p">{},</span>
     <span class="s2">&quot;ordinal&quot;</span><span class="p">:</span> <span class="p">{},</span>
     <span class="s2">&quot;dense&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;mlp&quot;</span><span class="p">,</span> <span class="s2">&quot;mlp.hidden_layers&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">64</span><span class="p">,</span> <span class="mi">32</span><span class="p">]},</span>
     <span class="s2">&quot;compact&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.name&quot;</span><span class="p">:</span> <span class="s2">&quot;cnn&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">cs</span><span class="o">.</span><span class="n">cnn_settings</span><span class="p">(</span><span class="s2">&quot;small&quot;</span><span class="p">)},</span>
@@ -410,22 +414,72 @@
 <p>Other objectives include <code class="docutils literal notranslate"><span class="pre">accuracy</span></code>, <code class="docutils literal notranslate"><span class="pre">macro_f1</span></code>, <code class="docutils literal notranslate"><span class="pre">brier</span></code> and <code class="docutils literal notranslate"><span class="pre">mae</span></code>. The validation leaderboard weights folds equally. The outer predictions estimate performance of the entire selection process. Confidence intervals resample independent IDs with fixed predictions. They exclude the uncertainty from fitting new clocks. Never retune on the outer results and describe them as a fresh confirmation.</p>
 <section id="change-the-model">
 <h3>Change the model<a class="headerlink" href="#change-the-model" title="Link to this heading">¶</a></h3>
-<p>See <a class="reference internal" href="models.html"><span class="std std-doc">models</span></a> for the eleven built-in choices. <code class="docutils literal notranslate"><span class="pre">models=&quot;all&quot;</span></code> includes applicable built-ins, omitting ordinal for nonnumeric targets or regression and XGBoost where unavailable or on macOS. Prefer a small, prespecified list. The default ridge and logistic classifiers can fit the same L2 model. Avoid giving identical choices duplicate votes.</p>
+<p>See <a class="reference internal" href="models.html"><span class="std std-doc">models</span></a> for the built-in choices. <code class="docutils literal notranslate"><span class="pre">models=&quot;all&quot;</span></code> includes applicable built-ins, omitting ordinal for nonnumeric targets or regression and XGBoost where unavailable or on macOS. Prefer a small, prespecified list. The default ridge and logistic classifiers can fit the same L2 model. Avoid giving identical choices duplicate votes.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogisticRegression</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">make_linear</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">strength</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_classifier</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">,</span> <span class="n">strength</span><span class="o">=</span><span class="mf">0.25</span><span class="p">):</span>
     <span class="k">return</span> <span class="n">LogisticRegression</span><span class="p">(</span><span class="n">C</span><span class="o">=</span><span class="n">strength</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
 
-<span class="n">cs</span><span class="o">.</span><span class="n">register_model</span><span class="p">(</span><span class="s2">&quot;linear-v1&quot;</span><span class="p">,</span> <span class="n">make_linear</span><span class="p">)</span>
+<span class="n">cs</span><span class="o">.</span><span class="n">register_model</span><span class="p">(</span><span class="s2">&quot;classifier-v1&quot;</span><span class="p">,</span> <span class="n">make_classifier</span><span class="p">)</span>
 <span class="n">custom</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span>
     <span class="n">study</span><span class="p">,</span>
-    <span class="n">models</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;linear-v1&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.options&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;strength&quot;</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">}},</span> <span class="s2">&quot;mlp&quot;</span><span class="p">:</span> <span class="p">{}},</span>
+    <span class="n">models</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;classifier-v1&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;model.options&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;strength&quot;</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">}},</span> <span class="s2">&quot;mlp&quot;</span><span class="p">:</span> <span class="p">{}},</span>
     <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/custom&quot;</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
 </div>
 <p>A scikit-learn factory creates a fresh estimator for each fit and accepts the same dense or sparse feature matrix as the built-ins. Classification requires <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> and encoded <code class="docutils literal notranslate"><span class="pre">classes_</span></code> in order. Regression must return one finite number per row. For PyTorch use <code class="docutils literal notranslate"><span class="pre">kind=&quot;torch&quot;</span></code> and accept <code class="docutils literal notranslate"><span class="pre">seed</span></code>, <code class="docutils literal notranslate"><span class="pre">n_genes</span></code> and <code class="docutils literal notranslate"><span class="pre">n_outputs</span></code>. Return a fresh <code class="docutils literal notranslate"><span class="pre">nn.Module</span></code> mapping a batch of expression vectors to logits or one regression output. Register the same versioned factory before restoring a custom network. Change the name when its implementation changes. Configuration files never import arbitrary Python paths. Load joblib files only from trusted sources.</p>
 </section>
+</section>
+<section id="compare-fixed-models">
+<h2>Compare fixed models<a class="headerlink" href="#compare-fixed-models" title="Link to this heading">¶</a></h2>
+<p>Suppose you want to know whether an elastic net predicts age more accurately
+than ridge regression on the same animals. Decide which models to compare
+before you look at their test scores. Run one study per model and reuse
+the test groups. Each group also takes a turn as the validation group.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">clocksmith</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cs</span>
+
+<span class="n">animals</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span>
+    <span class="n">cs</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">synthetic</span><span class="p">(),</span> <span class="n">age</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span> <span class="n">layer</span><span class="o">=</span><span class="s2">&quot;X&quot;</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">bulk</span><span class="p">()</span>
+<span class="n">ridge</span> <span class="o">=</span> <span class="n">animals</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span>
+    <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ridge&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/fixed-ridge&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">folds</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">test</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">ridge</span><span class="o">.</span><span class="n">plan</span><span class="o">.</span><span class="n">folds</span><span class="p">]</span>
+<span class="n">elastic</span> <span class="o">=</span> <span class="n">animals</span><span class="o">.</span><span class="n">benchmark</span><span class="p">(</span>
+    <span class="n">models</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;elastic_net&quot;</span><span class="p">],</span> <span class="n">task</span><span class="o">=</span><span class="s2">&quot;regression&quot;</span><span class="p">,</span> <span class="n">folds</span><span class="o">=</span><span class="n">folds</span><span class="p">,</span>
+    <span class="n">device</span><span class="o">=</span><span class="s2">&quot;cpu&quot;</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">&quot;results/fixed-elastic&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fit</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">fit</span><span class="o">.</span><span class="n">scores</span><span class="p">()[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>These are average errors in months per animal. Compare <code class="docutils literal notranslate"><span class="pre">splits.csv</span></code> in
+the two folders to check the assignments. To try a neural network, use
+<code class="docutils literal notranslate"><span class="pre">models=[&quot;mlp&quot;]</span></code> in another run with the same <code class="docutils literal notranslate"><span class="pre">folds</span></code> and a new folder.</p>
+<p><strong>On the development branch after 0.4.1</strong>, pass these studies directly
+to <code class="docutils literal notranslate"><span class="pre">compare_clocks</span></code> for paired differences.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">paired</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">({</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">},</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
+</pre></div>
+</div>
+<p><strong>With 0.4.1 from PyPI</strong>, use the prediction tables from the same runs.
+Keep their observation IDs and fold columns.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">results</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">name</span><span class="p">:</span> <span class="n">cs</span><span class="o">.</span><span class="n">import_predictions</span><span class="p">(</span>
+        <span class="n">fit</span><span class="o">.</span><span class="n">predictions</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;age&quot;</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">&quot;animal&quot;</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">&quot;months&quot;</span><span class="p">,</span>
+        <span class="n">provenance</span><span class="o">=</span><span class="s2">&quot;Held-out animals from the same three folds&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fit</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;ridge&quot;</span><span class="p">:</span> <span class="n">ridge</span><span class="p">,</span> <span class="s2">&quot;elastic&quot;</span><span class="p">:</span> <span class="n">elastic</span><span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+<span class="p">}</span>
+<span class="n">paired</span> <span class="o">=</span> <span class="n">cs</span><span class="o">.</span><span class="n">compare_clocks</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="s2">&quot;ridge&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">paired</span><span class="p">[[</span><span class="s2">&quot;unit_mae&quot;</span><span class="p">,</span> <span class="s2">&quot;delta&quot;</span><span class="p">,</span> <span class="s2">&quot;wins&quot;</span><span class="p">,</span> <span class="s2">&quot;ties&quot;</span><span class="p">,</span> <span class="s2">&quot;losses&quot;</span><span class="p">]])</span>
+</pre></div>
+</div>
+<p>For regression a negative <code class="docutils literal notranslate"><span class="pre">delta</span></code> means lower error than ridge. Each animal
+counts once. The interval treats the fits as fixed. If you use these results
+to choose a model, evaluate that choice on fresh data before claiming a gain.</p>
 <section id="three-experiments-worth-trying">
 <h3>Three experiments worth trying<a class="headerlink" href="#three-experiments-worth-trying" title="Link to this heading">¶</a></h3>
 <ol class="arabic simple">
@@ -675,6 +729,9 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
 </li>
 <li><a class="reference internal" href="#compare-candidates-fairly">Compare candidates fairly</a><ul>
 <li><a class="reference internal" href="#change-the-model">Change the model</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#compare-fixed-models">Compare fixed models</a><ul>
 <li><a class="reference internal" href="#three-experiments-worth-trying">Three experiments worth trying</a></li>
 <li><a class="reference internal" href="#check-what-explains-the-score">Check what explains the score</a></li>
 <li><a class="reference internal" href="#record-tuning-folds">Record tuning folds</a></li>
@@ -700,7 +757,7 @@ clocksmith<span class="w"> </span>transfer<span class="w"> </span>results/study<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=aa0f91e2"></script>
+</div><script src="../_static/documentation_options.js?v=46ea0283"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
